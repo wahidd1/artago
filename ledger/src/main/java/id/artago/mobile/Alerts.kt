@@ -55,7 +55,10 @@ class SpendingAlerts(private val app: Artago) {
         }
         refresh()
         app.registerReceiver(object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = refresh()
+            override fun onReceive(context: Context, intent: Intent) {
+                refresh()
+                CashWidget.refresh(app)
+            }
         }, IntentFilter().apply {
             addAction(Intent.ACTION_DATE_CHANGED)
             addAction(Intent.ACTION_TIME_CHANGED)

@@ -1,0 +1,10 @@
+<resources>
+    <string name="widget_title">Artago · Arus kas</string>
+    <string name="widget_description">Pemasukan dan pengeluaran hari ini, minggu ini, atau bulan ini</string>
+    <string name="widget_in">↙ Pemasukan</string>
+    <string name="widget_out">↗ Pengeluaran</string>
+    <string name="widget_day">Hari ini</string>
+    <string name="widget_week">Minggu</string>
+    <string name="widget_month">Bulan</string>
+    <string name="widget_empty">Rp—</string>
+</resources>

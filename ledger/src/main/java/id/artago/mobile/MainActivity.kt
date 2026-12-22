@@ -41,6 +41,12 @@ class Book(app: Application) : AndroidViewModel(app) {
     val alerts = (app as Artago).alerts
     val planning = mutableStateOf(false)
     var hidden by mutableStateOf(options.hidden)
+        private set
+    fun toggleHidden() {
+        hidden = !hidden
+        options.hidden = hidden
+        CashWidget.refresh(getApplication())
+    }
     var partner: Suggestion? = null
     private val db = (app as Artago).database
     val store = db.store()
@@ -221,8 +227,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                         Brand()
                                         Spacer(Modifier.weight(1f))
                                         GlassButton({
-                                            book.hidden = !book.hidden
-                                            book.options.hidden = book.hidden
+                                            book.toggleHidden()
                                         }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
                                     }
                                     Spacer(Modifier.height(16.dp))

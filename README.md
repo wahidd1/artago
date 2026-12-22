@@ -2,6 +2,12 @@
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
+## Widget arus kas
+
+Di **Pengaturan → Tambah widget**, konfirmasi penempatan di layar utama. Jika launcher tidak mendukung pemasangan dari aplikasi, tekan lama area kosong di layar utama, buka **Widget**, lalu pilih **Artago · Arus kas**. Sisakan ruang 4 × 2.
+
+Ketuk **Hari ini**, **Minggu** (sejak Senin), atau **Bulan** (sejak tanggal 1). Setiap widget menyimpan pilihan sendiri. Ketuk area nominal untuk membuka Artago. Hanya transaksi tersimpan yang dihitung. **Sembunyikan saldo** ikut menutupi angka pada widget. Saat angka ditampilkan, orang yang melihat layar utama dapat membacanya. Android mengatur jadwal penyegaran berkala. Ketuk periode untuk menyegarkan langsung.
+
 ## Navigasi dan pengaturan
 
 Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Bilah navigasi mengambang di atas daftar. Konten dapat digulir di belakangnya. Pada Android 12 ke atas dengan akselerasi grafis, bagian di balik bilah tampak buram. Saat ditahan, indikator terangkat dan membesar. Tombol dan kartu mengikuti arah geseran pendek dan memantul saat dilepas. Cahaya lembut mengikuti titik sentuh di dalam komponen dan di tepinya. Tahan lalu tarik ke atas, bawah, kanan, kiri atau diagonal untuk meregangkan tombol asal. Geser langsung untuk menggulir daftar. Menahan tombol angka tidak mengubah nominal. Tahan tombol hapus untuk mengosongkan nominal.

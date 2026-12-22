@@ -38,8 +38,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Laporan", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Medium)
                 GlassButton({
-                    book.hidden = !book.hidden
-                    book.options.hidden = book.hidden
+                    book.toggleHidden()
                 }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
             }
             Spacer(Modifier.height(12.dp))

@@ -22,6 +22,7 @@ class Artago : Application() {
     override fun onCreate() {
         super.onCreate()
         alerts.start()
+        CashWidget.observe(this)
     }
 
     val database by lazy { Room.databaseBuilder(this, Ledger::class.java, "artago.db").build() }

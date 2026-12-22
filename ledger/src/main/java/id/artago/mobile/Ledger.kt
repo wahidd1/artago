@@ -180,6 +180,8 @@ interface Store {
         if (entry != null) save(entry)
     }
     @Query("SELECT * FROM Account ORDER BY active DESC, id") fun accounts(): Flow<List<Account>>
+    @Query("SELECT * FROM Entry WHERE time >= :start AND time < :end")
+    suspend fun widgetRows(start: Long, end: Long): List<Entry>
     @Query("SELECT * FROM Entry ORDER BY time DESC, id DESC") fun entries(): Flow<List<Entry>>
     @Upsert suspend fun save(account: Account)
     @Upsert suspend fun save(entry: Entry)

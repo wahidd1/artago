@@ -44,6 +44,35 @@ class GlassTest {
             throw e
         }
     }
+    private fun widgetPreview() {
+        val app = ui.activity.application as Artago
+        val today = java.time.LocalDate.now()
+        val store = app.database.store()
+        val zone = java.time.ZoneId.systemDefault()
+        for (mode in 0..2) {
+            val period = Period(preset(mode, today).from, today)
+            val rows = runBlocking { store.widgetRows(period.from.atStartOfDay(zone).toInstant().toEpochMilli(),
+                today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()) }
+            val amounts = rows.sumOf { it.incoming } to rows.sumOf { it.outgoing }
+            assertEquals(250000L to 18000L, amounts)
+            val view = CashWidget.render(app, 42, mode, period, amounts).apply(app, android.widget.FrameLayout(app))
+            fun amount(id: Int) = view.findViewById<android.widget.TextView>(id).text.toString()
+            assertEquals("Rp250.000", amount(R.id.cash_in))
+            assertEquals("Rp18.000", amount(R.id.cash_out))
+            val w = 1080
+            val h = 432
+            view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, w, h)
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            File("build/previews/widget-$mode.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            CashWidget.render(app, 42, mode, period, null).reapply(app, view)
+            assertEquals("••••••", amount(R.id.cash_in))
+            assertEquals("••••••", amount(R.id.cash_out))
+        }
+    }
+
     private fun sevenAccounts() {
         val store = (ui.activity.application as Artago).database.store()
         val labels = listOf("ShopeePay", "SeaBank", "Tunai", "Dana", "QRIS")
@@ -99,6 +128,7 @@ class GlassTest {
         icon.setBounds(0, 0, 48, 48)
         icon.draw(Canvas(small))
         File("build/previews/launcher-small.png").outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        widgetPreview()
         val still = screenshot("beranda")
         add.performTouchInput { down(center) }
         val touched = screenshot("sentuh")

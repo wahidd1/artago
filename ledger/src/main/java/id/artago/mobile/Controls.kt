@@ -57,6 +57,8 @@ fun Preferences(book: Book, accounts: List<Account>) {
         auto = value
         book.options.automatic = value
     }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showGuide by remember { mutableStateOf(false) }
     SettingsGroup("Keuangan & data") {
         SettingRow(Icons.Outlined.DateRange, "Target pengeluaran", green) { book.planning.value = true }
         if (accounts.any { it.active }) {
@@ -65,6 +67,16 @@ fun Preferences(book: Book, accounts: List<Account>) {
         }
         SettingDivider()
         SettingRow(Icons.Outlined.Lock, "Cadangan & pemulihan", Color(0xFFD0BEFF)) { book.open(BackupPage) }
+        SettingDivider()
+        SettingRow(Icons.Outlined.Home, "Tambah widget", green, "Arus kas di layar utama") {
+            val manager = android.appwidget.AppWidgetManager.getInstance(context)
+            showGuide = !runCatching {
+                manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(
+                    android.content.ComponentName(context, CashWidget::class.java), null, null)
+            }.getOrDefault(false)
+        }
+        if (showGuide) Text("Tekan lama area kosong di layar utama, pilih Widget, lalu cari Artago.",
+            Modifier.padding(16.dp), color = muted, fontSize = 14.sp)
     }
     SettingsGroup("Pencatatan pintar") {
         SettingRow(Icons.Outlined.Refresh, "Pencatatan otomatis", green,
