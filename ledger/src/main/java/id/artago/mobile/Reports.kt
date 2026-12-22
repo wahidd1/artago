@@ -56,7 +56,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().liquid(passive = true, radius = 26).frost(26, true).padding(18.dp),
+            Column(Modifier.fillMaxWidth().liquidFrost(26, strong = true, passive = true).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(data.period.caption(), color = green)
                 Text("Total pengeluaran", color = Color.White)
@@ -93,7 +93,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(group.entries, key = { it.id }) { entry ->
-                        Glass(Modifier.liquid().clickable(interactionSource = null, indication = null) { detail = null; book.open(entry) }) {
+                        Glass(Modifier.liquid(radius = 22, rim = true).clickable(interactionSource = null, indication = null) { detail = null; book.open(entry) }) {
                             Metric(entry.note.ifBlank { names[entry.source].orEmpty() }, entry.outgoing, coral)
                             Text(names[entry.source].orEmpty() + " · " + entry.local().format(dateFmt) + " · " +
                                 entry.local().format(clockFmt), color = muted, fontSize = 13.sp)

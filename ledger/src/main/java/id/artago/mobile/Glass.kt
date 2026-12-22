@@ -65,8 +65,13 @@ fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
     return clip(shape).polished(radius).background(Brush.linearGradient(colors))
 }
 
+// Keep the press overlay, clip, and fixed rim on the same radius.
+fun Modifier.liquidFrost(radius: Int = 22, strong: Boolean = false, passive: Boolean = false,
+    enabled: Boolean = true, gap: Dp = 10.dp): Modifier =
+    liquid(enabled, passive, radius, gap = gap, rim = true).frost(radius, strong)
+
 @Composable
-fun Glass(modifier: Modifier = Modifier.liquid(passive = true, radius = 22), body: @Composable ColumnScope.() -> Unit) {
+fun Glass(modifier: Modifier = Modifier.liquid(passive = true, radius = 22, rim = true), body: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().frost().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp), content = body)
 }
 
@@ -98,7 +103,7 @@ fun Section(title: String) {
 @Composable
 fun BalanceCard(data: MonthBalance, details: () -> Unit) {
     val total = data.total
-    Box(Modifier.fillMaxWidth().liquid(radius = 26).frost(26, true).clickable(interactionSource = null, indication = null, onClick = details)) {
+    Box(Modifier.fillMaxWidth().liquidFrost(26, strong = true).clickable(interactionSource = null, indication = null, onClick = details)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
@@ -152,7 +157,7 @@ fun CashFlow(entries: List<Entry>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(true, false).forEach { incoming ->
             val color = if (incoming) green else coral
-            Column(Modifier.weight(1f).liquid(passive = true, radius = 22).frost().padding(14.dp)) {
+            Column(Modifier.weight(1f).liquidFrost(passive = true).padding(14.dp)) {
                 Text(if (incoming) "↙  Pemasukan" else "↗  Pengeluaran", fontSize = 14.sp, color = color)
                 Spacer(Modifier.height(6.dp))
                 Money(rupiah(entries.sumOf { if (incoming) it.incoming else it.outgoing }), 22, modifier = Modifier.fillMaxWidth())
@@ -163,7 +168,7 @@ fun CashFlow(entries: List<Entry>) {
 
 @Composable
 fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
-    Row(Modifier.fillMaxWidth().liquid(radius = 20).frost(20).clickable(interactionSource = null, indication = null, onClick = edit).padding(14.dp),
+    Row(Modifier.fillMaxWidth().liquidFrost(20).clickable(interactionSource = null, indication = null, onClick = edit).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).frost(14, true), contentAlignment = Alignment.Center) {
             Text(account.name.take(1).uppercase(), color = green, fontWeight = FontWeight.Medium)
@@ -187,7 +192,7 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
 @Composable
 fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> Unit) {
     val color = when(e.kind) { Kind.IN -> green; Kind.OUT -> coral; Kind.MOVE -> Color(0xFFB7C7FF) }
-    Row(Modifier.fillMaxWidth().liquid(radius = 20).frost(20).clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp),
+    Row(Modifier.fillMaxWidth().liquidFrost(20).clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).background(color.copy(alpha = .13f), CircleShape), contentAlignment = Alignment.Center) {
             Text(when(e.kind) { Kind.IN -> "↙"; Kind.OUT -> "↗"; Kind.MOVE -> "⇄" }, color = color, fontSize = 21.sp)

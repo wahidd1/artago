@@ -10,6 +10,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.unit.*
@@ -24,6 +25,17 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalDensity
 
+// A stroke is centered on its path. Inset both the path and its radius by
+// half the width so its outer contour matches the fill, even on capsules.
+private fun DrawScope.innerRim(brush: Brush, corner: CornerRadius, width: Float,
+    origin: Offset = Offset.Zero, bounds: Size = size, alpha: Float = 1f) {
+    if (bounds.minDimension <= width) return
+    val inset = width / 2f
+    val radius = (minOf(corner.x, bounds.minDimension / 2f) - inset).coerceAtLeast(0f)
+    drawRoundRect(brush, origin + Offset(inset, inset), Size(bounds.width - width, bounds.height - width),
+        CornerRadius(radius), alpha = alpha, style = Stroke(width))
+}
+
 // The sheen is painted inside the rim, including while the control is at rest.
 fun Modifier.polished(radius: Int): Modifier = drawWithCache {
     val r = CornerRadius(minOf(radius.dp.toPx(), size.minDimension / 2))
@@ -33,23 +45,22 @@ fun Modifier.polished(radius: Int): Modifier = drawWithCache {
         .67f to Color.Transparent, .92f to Color(0x10051B34), 1f to Color(0x252DDCDC))
     val gloss = Brush.radialGradient(listOf(Color(0x35FFFFFF), Color.Transparent),
         Offset(size.width * .24f, -size.height * .15f), maxOf(1f, size.minDimension * .68f))
-    val edge = Stroke(1.8.dp.toPx())
+    val edge = 1.dp.toPx()
     val glint = Brush.horizontalGradient(0f to Color.Transparent, .1f to Color.Transparent,
         .24f to Color(0xD4EDFFFC), .39f to Color.Transparent, .76f to Color.Transparent,
         .91f to Color(0x6654FBDD), 1f to Color.Transparent)
-    val lip = Stroke(3.dp.toPx())
     onDrawWithContent {
         drawContent()
         drawRoundRect(bevel, cornerRadius = r)
         drawRoundRect(gloss, cornerRadius = r)
-        drawRoundRect(rim, cornerRadius = r, style = edge)
-        drawRoundRect(glint, cornerRadius = r, style = lip)
+        innerRim(rim, r, edge)
+        innerRim(glint, r, edge)
     }
 }
 
 // A soft, edgeless reflection drawn only in the touched surface's local coordinates.
 // The falloff is continuous, including when the finger moves beyond the surface.
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.contactLight(
+private fun DrawScope.contactLight(
     point: Offset, strength: Float, origin: Offset, bounds: Size, corner: CornerRadius
 ) {
     if (strength <= .01f || bounds.minDimension <= 0f) return
@@ -83,7 +94,7 @@ private fun Density.stretch(size: Size, p: Offset, depth: Float, limit: Float) =
 
 // Measure the gesture outside the transformed layer so the hit area stays fixed.
 // A child action or a scroll takes priority over the surrounding card.
-fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: Int = 18, nativeDrag: Boolean = false, gap: Dp = 10.dp): Modifier =
+fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: Int = 18, nativeDrag: Boolean = false, gap: Dp = 10.dp, rim: Boolean = false): Modifier =
     if (!enabled) this else composed {
         val depth = remember { Animatable(0f) }
         var displacement by remember { mutableStateOf(Offset.Zero) }
@@ -160,26 +171,14 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
                 val shift = shift(size, p, scale, limit, gap)
                 val x = (center.x + ((contact.x - .5f) * size.width - shift.x) / scale.x).coerceIn(0f, size.width)
                 val y = (center.y + ((contact.y - .5f) * size.height - shift.y) / scale.y).coerceIn(0f, size.height)
-                val hit = Offset(x / size.width, y / size.height)
+                val point = Offset(x, y)
                 val corner = CornerRadius(minOf(radius.dp.toPx(), size.minDimension * .5f))
-                contactLight(Offset(x, y), d * limit, Offset.Zero, size, corner)
-                val reach = minOf(68.dp.toPx(), size.width * .46f)
-                val ry = minOf(48.dp.toPx(), size.height * .45f)
-                val inset = 1.dp.toPx()
-                val pad = minOf(16.dp.toPx(), size.minDimension * .32f)
-                val shine = Color(0xFFE6FFFE)
-                val horizontal = Brush.horizontalGradient(listOf(Color.Transparent, shine, Color.Transparent),
-                    x - reach, x + reach)
-                val vertical = Brush.verticalGradient(listOf(Color.Transparent, shine, Color.Transparent),
-                    y - ry, y + ry)
-                // Cross-fade opposite edges as the finger crosses the center.
-                for (side in 0..1) {
-                    val row = if (side == 0) inset else size.height - inset
-                    val col = if (side == 0) inset else size.width - inset
-                    drawLine(horizontal, Offset(pad, row), Offset(size.width - pad, row),
-                        2.dp.toPx(), StrokeCap.Round, alpha = d * abs(1f - side - hit.y))
-                    drawLine(vertical, Offset(col, pad), Offset(col, size.height - pad),
-                        1.6.dp.toPx(), StrokeCap.Round, alpha = d * abs(1f - side - hit.x))
+                contactLight(point, d * limit, Offset.Zero, size, corner)
+                if (rim) {
+                    val reflected = Brush.radialGradient(
+                        listOf(Color(0xC8E6FFFE), Color(0x507AEDE6), Color(0x007AEDE6)),
+                        point, minOf(84.dp.toPx(), size.minDimension * 1.4f))
+                    innerRim(reflected, corner, 1.dp.toPx(), alpha = d * limit)
                 }
             }
         }
@@ -217,7 +216,7 @@ fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
     primary: Boolean = false, content: @Composable RowScope.() -> Unit) {
     val fill = if (primary && enabled) listOf(Color(0xF7BEFFF2), Color(0xD179F8D3), Color(0xD96BE0F1))
         else listOf(Color(0x24DDFFFF), Color(0x0BE6FFFF), Color(0x182DC4CE))
-    Button(onClick, modifier.liquid(enabled).clip(shape).polished(18).background(Brush.linearGradient(fill)),
+    Button(onClick, modifier.liquid(enabled, rim = true).clip(shape).polished(18).background(Brush.linearGradient(fill)),
         enabled, shape, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent,
             contentColor = if (primary) ink else green, disabledContainerColor = Color.Transparent,
             disabledContentColor = muted.copy(alpha = .6f)), contentPadding = contentPadding, content = content)
@@ -226,13 +225,13 @@ fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
 @Composable
 fun GlassIcon(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
     Box(Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp).size(48.dp), contentAlignment = Alignment.Center) {
-        IconButton(onClick, Modifier.size(40.dp).liquid(enabled).frost(24), enabled, content = content)
+        IconButton(onClick, Modifier.size(40.dp).liquidFrost(24, enabled = enabled), enabled, content = content)
     }
 }
 
 @Composable
 fun GlassSwitch(checked: Boolean, change: (Boolean) -> Unit) {
-    Switch(checked, change, Modifier.liquid(nativeDrag = true).bounceOnChange(checked), colors = SwitchDefaults.colors(
+    Switch(checked, change, Modifier.liquid(radius = 24, nativeDrag = true).bounceOnChange(checked), colors = SwitchDefaults.colors(
         checkedTrackColor = green.copy(alpha = .32f), checkedThumbColor = green,
         checkedBorderColor = green.copy(alpha = .7f), uncheckedTrackColor = tint,
         uncheckedThumbColor = muted, uncheckedBorderColor = line))
@@ -330,16 +329,16 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
                 val left = (front + .5f) * cell - width / 2f
                 val top = Offset(left, (size.height - height) / 2f + offset.value * 6.dp.toPx())
                 val bounds = Size(width, height)
-                val radius = CornerRadius(height / 2f)
+                val radius = CornerRadius(bounds.minDimension / 2f)
                 val base = if (dock) Color(0x4845CAB6) else Color(0x95286675)
                 drawRoundRect(Brush.linearGradient(listOf(Color(0x6355C8BB), base, Color(0x574B90C1)),
                     top, top + Offset(width, height)), top, bounds, radius)
                 drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .23f + .16f * d),
                     Color.Transparent, Color(0x3073C4FB)), top.y, top.y + height), top, bounds, radius)
                 contactLight(finger, d, top, bounds, radius)
-                drawRoundRect(Brush.linearGradient(listOf(Color(0xCEFFFFFF), Color(0x2656E3EE),
-                    Color(0xAAE5FFFA)), top, top + Offset(width, height)), top, bounds, radius,
-                    style = Stroke((1f + .55f * d).dp.toPx()))
+                innerRim(Brush.linearGradient(listOf(Color(0xCEFFFFFF), Color(0x2656E3EE),
+                    Color(0xAAE5FFFA)), top, top + Offset(width, height)), radius,
+                    (1f + .55f * d).dp.toPx(), top, bounds)
             }
             val preview = (destination + .5f).toInt().coerceIn(0, count - 1)
             Row(Modifier.fillMaxWidth()) { content(preview, touching) }

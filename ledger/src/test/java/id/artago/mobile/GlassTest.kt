@@ -229,6 +229,20 @@ class GlassTest {
         ui.onNodeWithText("Laporan").performClick()
         awaitText("Tren pengeluaran")
         screenshot("laporan")
+        ui.onNodeWithText("Minggu").performClick()
+        ui.mainClock.advanceTimeBy(900)
+        val bar = ui.onAllNodes(hasContentDescription("Rp", substring = true) and hasClickAction())[0]
+        bar.performTouchInput { down(Offset(width * .27f, height * .12f)) }
+        ui.mainClock.advanceTimeBy(700)
+        val held = screenshot("chart-press")
+        val rect = bar.fetchSemanticsNode().boundsInWindow
+        bar.performTouchInput { cancel() }
+        // Unframed chart cells should glow without a detached white line at the top.
+        val reds = (rect.top.toInt()..(rect.top + rect.height * .16f).toInt()).map {
+            android.graphics.Color.red(held.getPixel((rect.left + rect.width * .27f).toInt(), it))
+        }
+        assertTrue("Unexpected white seam: " + reds.max(), reds.max() < 200)
+        ui.onNodeWithText("Bulan").performClick()
         ui.onNodeWithText("Tanggal").assertDoesNotExist()
         ui.onNodeWithText("Custom").performClick()
         awaitText("Periode custom")

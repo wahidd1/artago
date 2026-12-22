@@ -31,7 +31,7 @@ private fun Suggestion.title(names: Map<Long, String>): String {
 fun InboxStack(items: List<Suggestion>, names: Map<Long,String>, open: () -> Unit) {
     val depth = (items.size - 1).coerceIn(0, 2)
     val first = items.first()
-    Box(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null, onClick = open)) {
+    Box(Modifier.fillMaxWidth().liquid(radius = 22).clickable(interactionSource = null, indication = null, onClick = open)) {
         for (layer in depth downTo 1) {
             Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = (layer * 13).dp,
                 vertical = ((depth - layer) * 7).dp).fillMaxWidth().height(44.dp)

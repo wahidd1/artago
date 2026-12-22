@@ -77,7 +77,7 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
 fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
     val focus = plans.filter { it.used(data) >= it.amount }.maxByOrNull { it.used(data) - it.amount }
         ?: plans.find { it.name == ALL } ?: plans.firstOrNull()
-    Row(Modifier.fillMaxWidth().liquid(radius = 22).frost().clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().liquidFrost().clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Target pengeluaran", fontWeight = FontWeight.Medium)
             if (focus != null) {
@@ -112,7 +112,7 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
             val progress = androidx.compose.animation.core.animateFloatAsState(
                 (used.toFloat() / p.amount).coerceIn(0f, 1f),
                 androidx.compose.animation.core.spring(.76f, 420f), label = "target")
-            Glass(Modifier.liquid().clickable(interactionSource = null, indication = null) { book.open(p) }) {
+            Glass(Modifier.liquid(radius = 22, rim = true).clickable(interactionSource = null, indication = null) { book.open(p) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))

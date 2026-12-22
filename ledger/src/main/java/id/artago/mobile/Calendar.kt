@@ -92,7 +92,7 @@ fun CustomDates(range: Period, close: () -> Unit, apply: (Period) -> Unit) {
             listOf(false, true).forEach { last ->
                 val day = if (last) dates.to else dates.from
                 val active = last == end
-                Column(Modifier.weight(1f).liquid().bounceOnChange(active).frost(18, active)
+                Column(Modifier.weight(1f).bounceOnChange(active).liquidFrost(18, active)
                     .clickable(interactionSource = null, indication = null) {
                         end = last
                         month = YearMonth.from(day)
