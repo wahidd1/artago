@@ -37,7 +37,7 @@ class Book(app: Application) : AndroidViewModel(app) {
     var hidden by mutableStateOf(options.hidden)
     var partner: Suggestion? = null
     private val db = (app as Artago).database
-    private val store = db.store()
+    val store = db.store()
     val pending = store.pending()
     val plans = store.plans()
     var reviewing: Suggestion? = null
@@ -160,7 +160,8 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
         if (editing != null) { if (!book.busy) book.open(null) } else if (queue) queue = false else if (planning) planning = false else tab = 0
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        if (editing === Reconcile && active.isNotEmpty()) ReconcileScreen(book, active, balances)
+        if (editing === BackupPage) BackupScreen(book, pending.size, accounts.isNotEmpty() || plans.isNotEmpty())
+        else if (editing === Reconcile && active.isNotEmpty()) ReconcileScreen(book, active, balances)
         else if (editing is Plan) PlanForm(book, editing, plans)
         else if (editing is Account) AccountForm(book, editing, accounts)
         else if (editing is Entry && editing.adjustment == true) CorrectionDetails(book, editing, names[editing.source].orEmpty())
@@ -180,6 +181,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             PageHeading("Pengaturan")
                             TextButton({ planning = true }) { Text("Target pengeluaran  →") }
+                            TextButton({ book.open(BackupPage) }) { Text("Cadangan & pemulihan  →") }
                             Preferences(book, active)
                             Spacer(Modifier.height(12.dp))
                             AccessPanel(accounts)
@@ -192,7 +194,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.83   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.9   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {

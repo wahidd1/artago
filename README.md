@@ -1,6 +1,15 @@
-# ARTAGO 0.83
+# ARTAGO 0.9
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
+
+## Cadangan dan pemulihan lokal
+
+1. Buka **Pengaturan → Cadangan & pemulihan → Buat cadangan**. Catat kode 32 karakter di tempat aman terpisah dari HP. Setiap file memakai kode acak sendiri. ARTAGO tidak menyimpan kode untuk dibuka kembali.
+2. Masukkan ulang kode, pilih lokasi file baru lewat Android, lalu tunggu konfirmasi bahwa file sudah dibaca ulang. Simpan salinan file di luar HP untuk mengantisipasi perangkat hilang. Jangan hapus data asli untuk menguji cadangan.
+3. Gunakan **Periksa atau pulihkan file** dan masukkan kode. Pratinjau menampilkan jumlah sumber dana, transaksi, target dan tanggal transaksi terakhir tanpa menulis ke buku. Jika kode hilang, ARTAGO tidak bisa memulihkannya.
+4. Pada instalasi kosong, periksa pratinjau sebelum mengetuk **Pulihkan ke buku kosong**. Pemulihan dijalankan dalam satu transaksi database. Jika buku sudah berisi data, hanya pratinjau yang tersedia. Periksa kembali saldo, hubungkan ulang aplikasi bank, masukkan nama pemilik dan tinjau izin notifikasi di perangkat baru.
+
+File .artago versi 1 memakai AES-128-GCM dengan kunci acak dan nonce 12 byte. Batas ukuran 16 MiB dan 100.000 transaksi. File memuat sumber dana termasuk saldo awal, transaksi berikut kategori, catatan, asal dan biaya, transfer, penyesuaian saldo serta target pengeluaran. Tautan aplikasi aktif, pengaturan, antrean tinjauan, riwayat pemrosesan notifikasi, dan rencana tabungan atau tagihan yang sudah diarsipkan tidak disalin. Enkripsi file ini berlaku khusus pada cadangan. Tidak ada sinkronisasi otomatis.
 
 ## Saldo bulanan gabungan
 
@@ -67,7 +76,7 @@ Pola notifikasi merchant masih diuji dengan contoh buatan. Notifikasi dengan beb
 
 Untuk transfer internal yang disimpan otomatis, satu notifikasi penerimaan dengan nama pemilik cocok, nominal yang sama dan rekening tujuan yang sama dalam lima menit dapat dicocokkan otomatis. Penerimaan tambahan tetap ditinjau. Verifikasi kedua sisi di riwayat resmi jika beberapa transaksi serupa terjadi berdekatan.
 
-Versi uji lokal ini belum mendukung pemulihan, login, atau enkripsi database tambahan. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
+Versi uji lokal ini belum mendukung pencadangan otomatis, login, atau enkripsi database tambahan. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
 
 ~~~powershell
 ./gradlew.bat :ledger:testDebugUnitTest :ledger:assembleDebug

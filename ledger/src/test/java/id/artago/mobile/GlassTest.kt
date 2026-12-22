@@ -84,6 +84,15 @@ class GlassTest {
         screenshot("riwayat")
         ui.onNodeWithText("Pengaturan").performClick()
         screenshot("pengaturan")
+        ui.onNodeWithText("Cadangan & pemulihan  →").performClick()
+        awaitText("Cadangan terenkripsi")
+        screenshot("cadangan")
+        ui.onNodeWithText("Buat cadangan").performClick()
+        awaitText("Simpan kode pemulihan")
+        ui.onNodeWithText("Sudah dicatat").performClick()
+        ui.onNodeWithText("Pilih lokasi file").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Kembali").performClick()
+        awaitText("Cocokkan saldo")
         ui.onNodeWithText("Cocokkan saldo").performClick()
         listOf("6","0","0","000").forEach { ui.onNodeWithText(it).performClick() }
         ui.onNodeWithText("Selisih −Rp31.000").assertExists()
@@ -93,6 +102,20 @@ class GlassTest {
         awaitText("Rp3.605.000")
         ui.onNodeWithText("Rp44.000").assertExists()
         automaticLedger()
+        val fresh = androidx.room.Room.inMemoryDatabaseBuilder(ui.activity.application, Ledger::class.java).build()
+        try {
+            runBlocking {
+                val target = fresh.store()
+                val snapshot = store.snapshot()
+                assertTrue(snapshot.accounts.all { it.appId == null })
+                val key = recoveryCode()
+                val restored = decodeBackup(snapshot.encode(key).inputStream(), key)
+                target.restore(restored)
+                assertEquals(snapshot, target.snapshot())
+                assertTrue(runCatching { target.restore(restored) }.exceptionOrNull() is IllegalStateException)
+                assertEquals(snapshot, target.snapshot())
+            }
+        } finally { fresh.close() }
         runBlocking {
             val time = System.currentTimeMillis()
             repeat(6) { i ->

@@ -88,6 +88,25 @@ data class Suggestion(@PrimaryKey val token: String, val account: Long, val appI
 
 @Dao
 interface Store {
+    @Query("SELECT * FROM Account ORDER BY id") suspend fun backupAccounts(): List<Account>
+    @Query("SELECT * FROM Entry ORDER BY id") suspend fun backupRows(): List<Entry>
+    @Query("SELECT * FROM Plan WHERE type = 'LIMIT' ORDER BY id") suspend fun backupTargets(): List<Plan>
+    @Query("SELECT NOT (EXISTS(SELECT 1 FROM Account) OR EXISTS(SELECT 1 FROM Entry) OR EXISTS(SELECT 1 FROM Plan) OR EXISTS(SELECT 1 FROM Suggestion))")
+    suspend fun emptyLedger(): Boolean
+
+    @Transaction suspend fun snapshot() = Archive(
+        backupAccounts().map { it.copy(appId = null) }, backupRows(), backupTargets()
+    )
+
+    @Transaction suspend fun restore(archive: Archive) {
+        archive.validate()
+        check(emptyLedger())
+        archive.accounts.forEach { save(it) }
+        archive.rows.forEach { save(it) }
+        archive.targets.forEach { save(it) }
+    }
+
+
     @Query("SELECT * FROM Plan WHERE type = 'LIMIT' ORDER BY id") fun plans(): Flow<List<Plan>>
     @Upsert suspend fun save(plan: Plan)
     @Delete suspend fun delete(plan: Plan)

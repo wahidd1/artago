@@ -8,8 +8,8 @@ android {
         applicationId 'id.artago.mobile'
         minSdk 29
         targetSdk 36
-        versionCode 12
-        versionName '0.83'
+        versionCode 13
+        versionName '0.9'
     }
     buildFeatures { compose true }
 }
