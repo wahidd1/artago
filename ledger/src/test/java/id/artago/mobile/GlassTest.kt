@@ -59,11 +59,20 @@ class GlassTest {
             fun amount(id: Int) = view.findViewById<android.widget.TextView>(id).text.toString()
             assertEquals("Rp250.000", amount(R.id.cash_in))
             assertEquals("Rp18.000", amount(R.id.cash_out))
-            val w = 1080
-            val h = 432
+            val w = listOf(720, 1080, 961)[mode]
+            val h = listOf(330, 432, 390)[mode]
             view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
                 android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
             view.layout(0, 0, w, h)
+            val income = view.findViewById<android.widget.TextView>(R.id.cash_in)
+            val expense = view.findViewById<android.widget.TextView>(R.id.cash_out)
+            assertTrue(kotlin.math.abs(income.width - expense.width) <= 1)
+            assertEquals(income.top, expense.top)
+            for (field in listOf(income, expense)) {
+                assertEquals(android.view.Gravity.CENTER_HORIZONTAL,
+                    field.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK)
+                assertEquals(0, field.layout.getEllipsisCount(0))
+            }
             val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(bitmap))
             File("build/previews/widget-$mode.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
