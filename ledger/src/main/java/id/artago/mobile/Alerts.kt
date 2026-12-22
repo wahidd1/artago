@@ -17,7 +17,11 @@ import kotlinx.coroutines.flow.*
 
 const val OPEN_LIMITS = "id.artago.mobile.OPEN_LIMITS"
 private const val CHANNEL = "spending_limits"
-private const val TITLE = "Target pengeluaran terlampaui"
+internal fun Plan.alertTitle(used: Long, hidden: Boolean): String {
+    if (hidden) return "Target terlampaui"
+    val prefix = if (name == ALL) "" else "$name · "
+    return prefix + "Lewat batas " + rupiah(used - amount)
+}
 
 class SpendingAlerts(private val app: Artago) {
     private val manager = app.getSystemService(NotificationManager::class.java)
@@ -37,7 +41,7 @@ class SpendingAlerts(private val app: Artago) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Target pengeluaran",
-            NotificationManager.IMPORTANCE_HIGH))
+            NotificationManager.IMPORTANCE_LOW))
         refresh()
         app.registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) = refresh()
@@ -71,20 +75,17 @@ class SpendingAlerts(private val app: Artago) {
             val used = plan.used(data)
             val period = data.period.from.toString() + "|" + plan.name + "|"
             val hidden = app.options.hidden
-            val signature = period + plan.amount + "|" + used + "|" + hidden
+            val signature = period + plan.amount + "|" + used + "|" + hidden + "|compact"
             val previous = sent.getString(tag, null)
             if (previous == signature) continue
             val update = previous?.startsWith(period) == true
             // Respect a dismissal until this target crosses the limit again.
             if (update && manager.activeNotifications.none { it.tag == tag }) continue
-            val body = if (hidden) "Buka ARTAGO untuk melihat rincian."
-                else plan.status(used) + " · Target " + rupiah(plan.amount) + " · Terpakai " + rupiah(used)
             val intent = Intent(app, MainActivity::class.java).setAction(OPEN_LIMITS)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val note = Notification.Builder(app, CHANNEL)
                 .setSmallIcon(R.drawable.ic_limit)
-                .setContentTitle(if (hidden) TITLE else plan.name + " melampaui target")
-                .setContentText(body).setStyle(Notification.BigTextStyle().bigText(body))
+                .setContentTitle(plan.alertTitle(used, hidden))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE))
                 .setOnlyAlertOnce(update).build()

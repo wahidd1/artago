@@ -169,7 +169,13 @@ class GlassTest {
         val target = runBlocking { store.plans().first().single() }
         fun notification() = manager.activeNotifications.find { it.tag == "limit-" + target.id }?.notification
         ui.waitUntil(5000) { notification() != null }
-        assertTrue(notification()!!.extras.getString(android.app.Notification.EXTRA_TEXT)!!.contains(excess))
+        fun title() = notification()?.extras?.getString(android.app.Notification.EXTRA_TITLE)
+        assertEquals("Lewat batas " + rupiah(data.expense - 60000), title())
+        assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+        assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT))
+        assertEquals(android.app.NotificationManager.IMPORTANCE_LOW,
+            manager.getNotificationChannel(notification()!!.channelId).importance)
+        assertEquals("Makan · Lewat batas Rp500", target.copy(name = "Makan").alertTitle(60500, false))
         runBlocking { store.save(target.copy(amount = data.expense)) }
         awaitText("Batas tercapai")
         ui.waitUntil(5000) { notification() == null }
@@ -178,13 +184,13 @@ class GlassTest {
         ui.waitUntil(5000) { notification() != null }
         runBlocking { store.save(target.copy(amount = data.expense - 2)) }
         ui.waitUntil(5000) {
-            notification()?.extras?.getString(android.app.Notification.EXTRA_TEXT)?.contains("Melebihi batas Rp2") == true
+            title() == "Lewat batas Rp2"
         }
         assertTrue(notification()!!.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
         app.options.hidden = true
         app.alerts.refresh()
         ui.waitUntil(5000) {
-            notification()?.extras?.getString(android.app.Notification.EXTRA_TEXT)?.contains("Rp") == false
+            title() == "Target terlampaui"
         }
         app.options.hidden = false
         runBlocking { store.delete(target) }

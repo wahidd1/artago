@@ -1,4 +1,4 @@
-# ARTAGO 0.81
+# ARTAGO 0.82
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -12,7 +12,7 @@ Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal,
 
 Di Beranda atau Pengaturan, buka **Target pengeluaran** dan ketuk **Tambah target**. Pilih semua pengeluaran atau satu kategori. Batas berlaku setiap bulan dan penggunaan dihitung ulang sejak tanggal 1. Ketuk kartu untuk mengubah atau menghapus target. Data tabungan dan tagihan versi lama tetap tersimpan dan tidak digunakan.
 
-Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Peringatan aktif diperbarui tanpa bunyi tambahan sampai pengeluaran kembali dalam batas atau bulan berganti. Mode sembunyikan saldo menyamarkan nominal.
+Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Notifikasi satu baris menampilkan selisih, misalnya **Lewat batas Rp35.000**. Ketuk untuk melihat rinciannya. Secara default kanal ini senyap dan mengikuti pengaturan Android yang sudah kamu pilih. Jika disapu, notifikasi baru muncul lagi saat target terlampaui kembali setelah pengeluaran turun ke batas atau bulan berganti. Mode sembunyikan saldo menyamarkan nominal.
 
 ## Panduan transaksi
 
