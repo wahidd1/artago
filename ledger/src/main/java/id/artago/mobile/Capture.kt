@@ -72,7 +72,9 @@ class Capture : NotificationListenerService() {
                 options.last = sbn.postTime
                 last.value = sbn.postTime
                 val candidate = recognize(account, fields, options.aliases, sbn.key, sbn.postTime) ?: return@launch
-                store.accept(candidate, options.automatic)
+                val target = if (candidate.kind == Kind.MOVE && candidate.own == true && account.type != MERCHANT)
+                    destination(account.id, fields, options.aliases, store.allAccounts()) else null
+                store.accept(candidate.copy(destinationId = target), options.automatic)
                 failed.value = false
             } catch (e: CancellationException) {
                 throw e

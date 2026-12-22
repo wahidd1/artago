@@ -86,6 +86,29 @@ class GlassTest {
         awaitText("Rp3.605.000")
         ui.onNodeWithText("Rp44.000").assertExists()
         automaticLedger()
+        runBlocking {
+            val time = System.currentTimeMillis()
+            repeat(6) { i ->
+                store.enqueue(Suggestion("review-$i", 1, "example.wallet", 25000L + 10000L * i,
+                    Kind.MOVE, time - i * 60000L, own = true, reason = "Nama pemilik cocok"))
+            }
+        }
+        awaitText("Perlu ditinjau")
+        screenshot("stack")
+        ui.onNodeWithText("Perlu ditinjau").performClick()
+        ui.onNodeWithText("Tinjauan · 6").assertExists()
+        screenshot("queue")
+        ui.onNodeWithText("Pilih").performClick()
+        ui.onNodeWithText("Pilih semua").performClick()
+        ui.onNodeWithText("Pilih rekening").performClick()
+        ui.onNodeWithText("Bank Jago").performClick()
+        screenshot("bulk")
+        ui.onNodeWithText("Simpan (6)").performClick()
+        ui.onNodeWithText("Simpan").performClick()
+        awaitText("Semua sudah ditinjau")
+        ui.onNodeWithText("Kembali ke Beranda").performClick()
+        awaitText("Rp3.605.000")
+        ui.onNodeWithText("Rp44.000").assertExists()
     }
 
     private fun automaticLedger() {
@@ -121,6 +144,23 @@ class GlassTest {
             store.resolve(received.token, sent.draft().copy(target = 2, category = ""), sent.token)
             assertTrue(store.pending().first().isEmpty())
             assertEquals(2, store.entries().first().size)
+            val move = Suggestion("own", 1, "example.test", 9000, Kind.MOVE, 9999999, own = true, destinationId = 2)
+            store.accept(move, true)
+            store.accept(move, true)
+            store.accept(move.copy(token = "credit", account = 2, kind = Kind.IN, destinationId = null), true)
+            assertTrue(store.pending().first().isEmpty())
+            val row = store.entries().first().first()
+            assertEquals(3, store.entries().first().size)
+            assertEquals(2L, row.target)
+            assertEquals(0L, row.incoming + row.outgoing)
+            store.accept(move.copy(token = "credit2", account = 2, kind = Kind.IN, destinationId = null), true)
+            assertEquals("credit2", store.pending().first().single().token)
+            store.resolve("credit2", null)
+            store.accept(move.copy(token = "other", time = move.time + 20), true)
+            assertEquals(1, store.pending().first().size)
+            store.batch(ReviewBatch(store.pending().first(), true))
+            assertTrue(store.pending().first().isEmpty())
+            assertEquals(3, store.entries().first().size)
         }
     }
 }

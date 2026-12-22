@@ -21,10 +21,10 @@ fun Preferences(book: Book, accounts: List<Account>) {
     Glass {
         Section("Pencatatan pintar")
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Simpan pembayaran otomatis", Modifier.weight(1f))
+            Text("Pencatatan otomatis", Modifier.weight(1f))
             Switch(auto, { auto = it; book.options.automatic = it })
         }
-        Text("Hanya pembayaran sukses yang dikenali dari aplikasi pilihan. Transfer dan transaksi meragukan tetap ditinjau.", color = muted, fontSize = 14.sp)
+        Text("Pembayaran yang dikenali dan transfer ke rekening sendiri dengan nama serta bank tujuan yang cocok disimpan otomatis.", color = muted, fontSize = 14.sp)
         TextButton({ identity = true }) { Text(if (stored) "Identitas pemilik rekening · Aktif" else "Atur identitas pemilik rekening") }
         if (accounts.isNotEmpty()) OutlinedButton({ book.open(Reconcile) }, shape = corners) { Text("Cocokkan saldo") }
     }
@@ -33,7 +33,7 @@ fun Preferences(book: Book, accounts: List<Account>) {
             Column {
                 Text("Masukkan nama lengkap seperti di notifikasi. Pisahkan variasi dengan tanda titik koma. Data hanya di HP ini.")
                 OutlinedTextField(alias, { alias = it.take(240) }, label = { Text("Nama dan variasi") })
-                Text("Nama yang cocok akan ditandai untuk ditinjau.", fontSize = 14.sp)
+                Text("Nama dan tujuan harus cocok dengan satu rekening aktif agar transfer dicatat otomatis.", fontSize = 14.sp)
             }
         }, confirmButton = {
             TextButton({

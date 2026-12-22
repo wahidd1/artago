@@ -1,4 +1,4 @@
-# ARTAGO 0.6
+# ARTAGO 0.61
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -12,11 +12,15 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 
 ## Pencatatan pintar
 
+Ketuk tumpukan **Perlu ditinjau** di Beranda. Buka baris mana pun untuk melihat detail, atau ketuk **Pilih** untuk memilih beberapa saran. **Pilih semua** hanya memilih saran yang tersedia saat diketuk. Pilih tujuan bersama jika semua pilihan adalah transfer yang belum memiliki tujuan. Cek nominal dan tujuan di konfirmasi sebelum menyimpan. Buang hanya saran yang memang tidak dibutuhkan. Pasangan atau konflik transfer tertentu perlu ditinjau terpisah.
+
+Saat **Pencatatan otomatis** aktif, transfer keluar sukses dengan nominal tunggal, nama pemilik lengkap, dan satu rekening tujuan aktif yang sesuai dapat disimpan sebagai transfer internal. Contohnya, buat rekening bernama SeaBank dan masukkan nama lengkap di Pengaturan. Nama yang disamarkan, rekening ambigu, biaya yang tidak jelas, dan kemungkinan duplikasi tetap perlu ditinjau. Saran lama tidak diproses ulang karena teks notifikasi tidak disimpan.
+
 Di Pengaturan, isi nama pemilik rekening. Pisahkan variasi dengan titik koma. Nama hanya disimpan di perangkat. Pencocokan mengabaikan kapitalisasi dan spasi berlebih. Nama yang terlihat pada notifikasi menjadi petunjuk untuk meninjau transfer, bukan bukti bahwa kedua rekening milik pengguna.
 
 Jika ada satu notifikasi transfer dan satu penerimaan bernominal sama pada dua rekening dalam lima menit, pilih **Tinjau sebagai satu transfer**. Cek arah, waktu, dan biaya. Menyimpan akan menyelesaikan kedua saran bersama. Jika pasangan meragukan, tinjau satu per satu.
 
-**Simpan pembayaran otomatis** awalnya mati. Saat aktif, pembayaran sukses dengan satu nominal dan merchant yang dikenali dapat langsung dicatat. Aturan awal mencakup GoFood, GoRide, GoCar, Indomaret, Alfamart dan PLN. Kategori mengikuti catatan terkoreksi atau terkonfirmasi terbaru untuk merchant tersebut. Notifikasi berulang persis diabaikan. Nominal yang sama pada rekening sama atau pembaruan kunci notifikasi dalam satu jam diarahkan ke antrean. Ini heuristik yang bisa melewatkan atau salah mengenali transaksi. Verifikasi berkala dengan riwayat resmi.
+**Pencatatan otomatis** awalnya mati. Saat aktif, pembayaran sukses dengan satu nominal dan merchant yang dikenali dapat langsung dicatat. Aturan awal mencakup GoFood, GoRide, GoCar, Indomaret, Alfamart dan PLN. Kategori mengikuti catatan terkoreksi atau terkonfirmasi terbaru untuk merchant tersebut. Notifikasi berulang persis diabaikan. Nominal yang sama pada rekening sama atau pembaruan kunci notifikasi dalam satu jam dapat diarahkan ke antrean. Ini heuristik yang bisa melewatkan atau salah mengenali transaksi. Verifikasi berkala dengan riwayat resmi.
 
 **Sembunyikan saldo** menyamarkan nominal di layar ringkasan, riwayat dan daftar rekening. Formulir detail, edit dan pencocokan masih menampilkan nilai. **Cocokkan saldo** membuat penyesuaian yang mengubah saldo saja. Periksa dulu transaksi terlewat agar tidak mencatat selisih dua kali.
 
@@ -37,7 +41,9 @@ Untuk contoh uji, penjualan Rp100.000 dengan biaya layanan Rp1.000 menambah sald
 
 Pola notifikasi merchant masih diuji dengan contoh buatan. Notifikasi dengan beberapa nominal berbeda dilewati. Periksa kemungkinan transfer yang sama dalam 24 jam sebelum menyimpan. Peringatan ini tidak otomatis menggabungkan atau membuang saran.
 
-Versi uji lokal ini belum mendukung pemulihan, login, enkripsi database tambahan, atau pencocokan otomatis kedua sisi transfer. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
+Untuk transfer internal yang disimpan otomatis, satu notifikasi penerimaan dengan nama pemilik cocok, nominal yang sama dan rekening tujuan yang sama dalam lima menit dapat dicocokkan otomatis. Penerimaan tambahan tetap ditinjau. Verifikasi kedua sisi di riwayat resmi jika beberapa transaksi serupa terjadi berdekatan.
+
+Versi uji lokal ini belum mendukung pemulihan, login, atau enkripsi database tambahan. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
 
 ~~~powershell
 ./gradlew.bat :ledger:testDebugUnitTest :ledger:assembleDebug

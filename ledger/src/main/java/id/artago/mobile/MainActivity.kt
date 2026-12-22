@@ -55,6 +55,7 @@ class Book(app: Application) : AndroidViewModel(app) {
             try {
                 when (value) {
                     is Account -> store.save(value)
+                    is ReviewBatch -> store.batch(value)
                     is Entry -> if (remove) store.delete(value) else {
                         require(value.valid())
                         val token = reviewing?.token
@@ -113,6 +114,8 @@ fun Action(text: String, enabled: Boolean = true, click: () -> Unit) {
 @Composable
 fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     var tab by remember { mutableIntStateOf(0) }
+    var queue by remember { mutableStateOf(false) }
+    val queueState = rememberLazyListState()
     var mode by remember { mutableIntStateOf(0) }
     var custom by remember { mutableStateOf(preset(0, LocalDate.now())) }
     var picking by remember { mutableStateOf(false) }
@@ -130,14 +133,15 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     }
     val editing = book.edit
     val pending by book.pending.collectAsState(emptyList())
-    BackHandler(editing != null || tab != 0) {
-        if (editing != null) { if (!book.busy) book.open(null) } else tab = 0
+    BackHandler(editing != null || tab != 0 || queue) {
+        if (editing != null) { if (!book.busy) book.open(null) } else if (queue) queue = false else tab = 0
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         if (editing === Reconcile && active.isNotEmpty()) ReconcileScreen(book, active, balances)
         else if (editing is Account) AccountForm(book, editing, accounts)
         else if (editing is Entry && editing.adjustment == true) CorrectionDetails(book, editing, names[editing.source].orEmpty())
         else if (editing is Entry) EntryForm(book, editing, accounts)
+        else if (queue) ReviewList(book, pending, names, rows, active, queueState) { queue = false }
         else {
             key(tab) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(18.dp),
@@ -157,7 +161,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.6   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.61   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {
@@ -193,7 +197,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         }
                         if (tab == 0) {
                             val merchants = active.filter { it.type == MERCHANT }
-                            if (pending.isNotEmpty()) item { Inbox(book, pending, names, rows, merchants, active) }
+                            if (pending.isNotEmpty()) item { InboxStack(pending, names) { queue = true } }
                             val sales = filtered.filter { it.kind == Kind.IN && it.category == QRIS }
                             if (sales.isNotEmpty() || merchants.isNotEmpty()) item { MerchantPanel(book, merchants, sales) }
                             item {

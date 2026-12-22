@@ -1,0 +1,176 @@
+package id.artago.mobile
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import java.time.*
+
+private fun Suggestion.title(names: Map<Long, String>): String {
+    val source = names[account] ?: appId
+    return when {
+        destinationId != null -> source + " → " + names[destinationId].orEmpty()
+        merchantKey != null -> "$merchantKey · $source"
+        kind == Kind.MOVE -> "$source · Transfer"
+        else -> source + " · " + kind.label
+    }
+}
+
+@Composable
+fun InboxStack(items: List<Suggestion>, names: Map<Long,String>, open: () -> Unit) {
+    val depth = (items.size - 1).coerceIn(0, 2)
+    val first = items.first()
+    Box(Modifier.fillMaxWidth().clickable(onClick = open)) {
+        for (layer in depth downTo 1) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = (layer * 13).dp,
+                vertical = ((depth - layer) * 7).dp).fillMaxWidth().height(44.dp)
+                .frost(20).background(Color(0xFF203C53)))
+        }
+        Row(Modifier.padding(bottom = (depth * 7).dp).fillMaxWidth().frost(22, true)
+            .background(Color(0xFF174753).copy(alpha = .87f)).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).background(green, CircleShape), contentAlignment = Alignment.Center) {
+                Text(items.size.toString(), color = ink, fontWeight = FontWeight.Medium)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Perlu ditinjau", fontWeight = FontWeight.Medium, fontSize = 17.sp)
+                Text(first.title(names), maxLines = 1, overflow = TextOverflow.Ellipsis, color = muted, fontSize = 13.sp)
+            }
+            Text("Lihat semua", color = green, fontSize = 14.sp)
+            Icon(Icons.Outlined.KeyboardArrowRight, null, tint = green)
+        }
+    }
+}
+
+@Composable
+fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: List<Entry>,
+               active: List<Account>, state: LazyListState, close: () -> Unit) {
+    var expanded by remember { mutableStateOf<String?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    var chosen by remember { mutableStateOf(setOf<String>()) }
+    var target by remember { mutableStateOf<Long?>(null) }
+    var confirm by remember { mutableStateOf<ReviewBatch?>(null) }
+    val selected = pending.filter { it.token in chosen }
+    val targetOptions = active.filter { a -> selected.none { it.account == a.id } }
+    val destination = targetOptions.firstOrNull { it.id == target }?.id
+    val requiresTarget = selected.any { it.kind == Kind.MOVE && it.destinationId == null }
+    val allMoves = selected.all { it.kind == Kind.MOVE }
+    val compatible = !requiresTarget || selected.all { it.destinationId == null || it.destinationId == destination }
+    val allowed = compatible && selected.isNotEmpty() && (!requiresTarget || (allMoves && destination != null)) &&
+        selected.none { s -> s.kind == Kind.IN && s.own == true || active.none { it.id == s.account } } &&
+        selected.none { s -> s.pairWith(pending) != null || rows.any { s.matchesTransfer(it) } }
+    fun reset() {
+        selecting = false
+        expanded = null
+        chosen = emptySet()
+        target = null
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(close) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
+            Text("Tinjauan · " + pending.size, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Medium)
+            if (pending.isNotEmpty()) TextButton({
+                if (selecting) reset() else { selecting = true; expanded = null }
+            }) { Text(if (selecting) "Batal" else "Pilih") }
+        }
+        if (pending.isEmpty()) {
+            Glass {
+                Section("Semua sudah ditinjau")
+                TextButton(close) { Text("Kembali ke Beranda") }
+            }
+        } else {
+            if (selecting) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${selected.size} dipilih", Modifier.weight(1f), color = muted)
+                TextButton({
+                    chosen = if (selected.size == pending.size) emptySet() else pending.map { it.token }.toSet()
+                    target = null
+                }) { Text(if (selected.size == pending.size) "Kosongkan" else "Pilih semua") }
+            }
+            LazyColumn(Modifier.weight(1f), state = state, verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(vertical = 6.dp)) {
+                items(pending, key = { it.token }) { s ->
+                    val opened = expanded == s.token
+                    val checked = s.token in chosen
+                    val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
+                    val color = when (s.kind) { Kind.IN -> green; Kind.MOVE -> Color(0xFFB7C7FF); Kind.OUT -> coral }
+                    Column(Modifier.fillMaxWidth().frost(22, checked || opened)) {
+                        Row(Modifier.fillMaxWidth().clickable {
+                            if (selecting) {
+                                chosen = if (checked) chosen - s.token else chosen + s.token
+                                target = null
+                            } else expanded = if (opened) null else s.token
+                        }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (selecting) Checkbox(checked, null)
+                            else Box(Modifier.size(36.dp).background(color.copy(alpha = .15f), CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                Text(when(s.kind) { Kind.IN -> "↙"; Kind.MOVE -> "⇄"; Kind.OUT -> "↗" }, color = color)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1.35f)) {
+                                Text(s.title(names), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                                Text(time.format(dateFmt) + " · " + time.format(clockFmt), color = muted, fontSize = 12.sp)
+                                if (s.own == true) Text("Nama pemilik cocok", color = green, fontSize = 12.sp)
+                            }
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                                Money(rupiah(s.amount), 16, color)
+                                if (!selecting) Icon(if (opened) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Detail", tint = muted)
+                            }
+                        }
+                        if (opened && !selecting) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                            HorizontalDivider(color = line)
+                            ReviewActions(book, s, pending, names, rows, active)
+                        }
+                    }
+                }
+            }
+            if (selecting && selected.isNotEmpty()) {
+                if (allMoves && requiresTarget) Choice("Tujuan untuk semua transfer",
+                    names[destination] ?: "Pilih rekening", targetOptions.map { it.name }) { target = targetOptions[it].id }
+                if (!allowed) Text(if (requiresTarget && allMoves && destination == null) "Pilih tujuan yang sama untuk transfer ini."
+                    else "Tinjau terpisah jika ada pasangan, rekening belum jelas, atau transfer sudah dicatat.",
+                    fontSize = 13.sp, color = muted)
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton({ confirm = ReviewBatch(selected, true) }, Modifier.weight(1f), enabled = !book.busy) {
+                        Text("Buang (${selected.size})", color = coral)
+                    }
+                    Button({ confirm = ReviewBatch(selected, false, if (requiresTarget) destination else null) },
+                        Modifier.weight(1f), enabled = allowed && !book.busy) { Text("Simpan (${selected.size})") }
+                }
+                if (book.error.isNotEmpty()) Text(book.error, color = coral)
+            }
+        }
+    }
+    confirm?.let { batch ->
+        val verb = if (batch.discard) "Buang" else "Simpan"
+        AlertDialog(onDismissRequest = { confirm = null }, title = { Text("$verb ${batch.items.size} saran?") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (batch.discard) Text("Catatan yang sudah disimpan tidak berubah. Saran yang dibuang tidak dapat dipulihkan.")
+                    else {
+                        Text("Periksa rekening, jenis, dan nominal. Biaya tidak ditambahkan otomatis.")
+                        batch.items.forEach { s ->
+                            val e = requireNotNull(batch.entry(s))
+                            Text(e.kind.label + " · " + names[e.source] + (e.target?.let { " → " + names[it] } ?: "") +
+                                " · " + visibleAmount(rupiah(e.amount)), Modifier.padding(top = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({
+                confirm = null
+                book.commit(batch) { reset() }
+            }) { Text(verb) } },
+            dismissButton = { TextButton({ confirm = null }) { Text("Batal") } })
+    }
+}

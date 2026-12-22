@@ -59,7 +59,7 @@ fun recognize(account: Account, fields: List<String>, names: String, key: String
         category = category, eventKey = digest(key), reason = reason)
 }
 
-fun Suggestion.draft() = Entry(source = account, target = null, kind = kind, amount = amount,
+fun Suggestion.draft() = Entry(source = account, target = destinationId, kind = kind, amount = amount,
     fee = 0, category = category.orEmpty(), note = merchantKey.orEmpty(), time = time,
     origin = appId, merchantKey = merchantKey)
 
@@ -74,3 +74,37 @@ fun Suggestion.pairWith(others: List<Suggestion>): Suggestion? {
 fun correction(id: Long, difference: Long) = Entry(source = id, target = null,
     kind = if (difference > 0) Kind.IN else Kind.OUT, amount = kotlin.math.abs(difference), fee = 0,
     category = "", note = "Penyesuaian saldo", time = System.currentTimeMillis(), adjustment = true)
+
+
+// Compare recipient fragments in memory. No bank message or account number is persisted.
+private fun wordsOf(value: String) = value.lowercase().replace(Regex("""[^\p{L}\d]+"""), " ").trim()
+
+private fun bankLabel(value: String): String = wordsOf(value)
+    .removePrefix("bank ").replace("sea bank", "seabank")
+
+fun destination(source: Long, fields: List<String>, aliases: String, accounts: List<Account>): Long? {
+    val text = fields.map(::wordsOf).distinct().joinToString(" ")
+    if (Regex("""\b(dari|from|diterima|masuk|menerima|belum|tertunda|menunggu|gagal|pending|biaya|admin|fee|jika|tidak|batal|akan|reversal)\b""").containsMatchIn(text)) return null
+    val names = aliases.split(';', '\n').map(::wordsOf).filter { it.length >= 5 && ' ' in it }
+    val compact = text.replace("sea bank", "seabank")
+    val options = accounts.filter { it.active && it.id != source && it.type != "Tunai" }
+    val matches = options.filter { a ->
+        val label = bankLabel(a.name)
+        val bank = if (label.startsWith("seabank ")) "seabank" else label
+        bank.length >= 3 && names.any { name ->
+            val pattern = """(?:^|\b(?:ke|tujuan|to|penerima|transfer|berhasil) )(?:bank )?""" +
+                Regex.escape(bank) + """ (?:a n |an |atas nama )?""" + Regex.escape(name) +
+                """(?=$| (?:rp|idr|berhasil|sukses|sebesar|pada|via|tanggal|pukul|dengan|telah|senilai|ref|menggunakan|sejumlah|jam|no|\d+)\b)"""
+            Regex(pattern).containsMatchIn(compact) || fields.any { Regex(pattern).containsMatchIn(wordsOf(it).replace("sea bank","seabank")) }
+        }
+    }
+    return matches.singleOrNull()?.id
+}
+
+data class ReviewBatch(val items: List<Suggestion>, val discard: Boolean, val target: Long? = null) {
+    fun entry(s: Suggestion): Entry? {
+        if (discard) return null
+        return if (s.kind == Kind.MOVE) s.draft().copy(target = s.destinationId ?: target, note = "Transfer internal")
+        else s.draft()
+    }
+}

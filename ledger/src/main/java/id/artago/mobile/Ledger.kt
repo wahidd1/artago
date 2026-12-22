@@ -30,7 +30,7 @@ data class Entry(
     val source: Long, val target: Long?, val kind: Kind, val amount: Long,
     val fee: Long, val category: String, val note: String, val time: Long,
     val origin: String? = null, val merchantKey: String? = null, val automatic: Boolean? = null,
-    val adjustment: Boolean? = null
+    val adjustment: Boolean? = null, val receiptMatched: Boolean? = null
 ) {
     val incoming get() = if (kind == Kind.IN && adjustment != true) amount else 0L
     val outgoing get() = if (adjustment == true) 0L else if (kind == Kind.OUT) amount else fee
@@ -84,7 +84,7 @@ fun preset(index: Int, day: LocalDate): Period {
 data class Suggestion(@PrimaryKey val token: String, val account: Long, val appId: String,
     val amount: Long, val kind: Kind, val time: Long, val pending: Boolean = true,
     val own: Boolean? = null, val merchantKey: String? = null, val category: String? = null,
-    val eventKey: String? = null, val reason: String? = null)
+    val eventKey: String? = null, val reason: String? = null, val destinationId: Long? = null)
 
 @Dao
 interface Store {
@@ -99,13 +99,46 @@ interface Store {
     suspend fun seen(account: Long, amount: Long, eventKey: String?, start: Long, endTime: Long): Boolean
     @Query("SELECT category FROM Entry WHERE merchantKey=:key AND kind='OUT' AND automatic IS NOT 1 AND category!='' ORDER BY id DESC LIMIT 1")
     suspend fun learned(key: String): String?
+    @Query("SELECT * FROM Account WHERE active=1") suspend fun allAccounts(): List<Account>
+    @Query("SELECT * FROM Suggestion WHERE pending=1 AND account=:id AND kind='IN' AND amount=:value AND time BETWEEN :start AND :endTime")
+    suspend fun receipts(id: Long, value: Long, start: Long, endTime: Long): List<Suggestion>
+    @Query("SELECT * FROM Entry WHERE kind='MOVE' AND automatic=1 AND target=:id AND amount=:value AND time BETWEEN :start AND :endTime")
+    suspend fun incomingMoves(id: Long, value: Long, start: Long, endTime: Long): List<Entry>
+    @Transaction suspend fun batch(batch: ReviewBatch) {
+        val ids = allAccounts().map { it.id }
+        for (s in batch.items) {
+            val e = batch.entry(s)
+            check(finish(s.token) == 1)
+            if (e != null) {
+                require(e.valid() && e.source in ids && (e.target == null || e.target in ids))
+                save(e)
+            }
+        }
+    }
     @Transaction suspend fun accept(candidate: Suggestion, auto: Boolean) {
         val s = candidate.copy(category = candidate.merchantKey?.let { learned(it) } ?: candidate.category)
         val start = s.time - 3600000
         val end = s.time + 3600000
         val conflict = recorded(s.account, s.amount, start, end) || seen(s.account, s.amount, s.eventKey, start, end)
         val fresh = enqueue(if (conflict) s.copy(reason = "Kemungkinan duplikat atau pembaruan notifikasi") else s)
-        if (fresh != -1L && auto && !conflict && s.reason == null && s.kind == Kind.OUT && s.merchantKey != null && s.own != true) {
+        if (fresh == -1L || !auto) return
+        val target = s.destinationId
+        if (s.kind == Kind.IN && s.own == true) {
+            val transfer = incomingMoves(s.account, s.amount, s.time - 300000, s.time + 300000).singleOrNull()
+            if (transfer != null && transfer.receiptMatched != true) {
+                save(transfer.copy(receiptMatched = true))
+                finish(s.token)
+                return
+            }
+        }
+        if (conflict) return
+        if (s.kind == Kind.MOVE && s.own == true && target != null && target != s.account &&
+            allAccounts().any { it.id == target } && !recorded(target, s.amount, start, end)) {
+            val other = receipts(target, s.amount, s.time - 300000, s.time + 300000)
+            val partner = other.singleOrNull()?.takeIf { it.own == true }
+            if (other.isNotEmpty() && partner == null) return
+            resolve(s.token, s.draft().copy(automatic = true, note = "Transfer internal", receiptMatched = partner != null), partner?.token)
+        } else if (s.reason == null && s.kind == Kind.OUT && s.merchantKey != null && s.own != true) {
             resolve(s.token, s.draft().copy(automatic = true))
         }
     }
@@ -123,8 +156,8 @@ interface Store {
     @Delete suspend fun delete(entry: Entry)
 }
 
-@Database(entities = [Account::class, Entry::class, Suggestion::class], version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)])
+@Database(entities = [Account::class, Entry::class, Suggestion::class], version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)])
 abstract class Ledger : RoomDatabase() {
     abstract fun store(): Store
 }

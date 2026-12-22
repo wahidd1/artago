@@ -108,19 +108,16 @@ fun AccessPanel(accounts: List<Account>) {
 }
 
 @Composable
-fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: List<Entry>, merchants: List<Account>, active: List<Account>) {
+fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: Map<Long,String>, rows: List<Entry>, active: List<Account>) {
+    val merchants = active.filter { it.type == MERCHANT }
     var discard by remember { mutableStateOf<Suggestion?>(null) }
-    var index by remember(pending.size) { mutableIntStateOf(0) }
-    val s = pending[index.coerceIn(pending.indices)]
-    val paired = s.pairWith(pending)?.takeIf { p -> active.any { it.id == p.account } && active.any { it.id == s.account } }
+    val paired = s.pairWith(pending)?.takeIf { p -> (s.destinationId == null || s.destinationId == p.account) && (p.destinationId == null || p.destinationId == s.account) && active.any { it.id == p.account } && active.any { it.id == s.account } }
     val match = rows.firstOrNull { s.matchesTransfer(it) }
     val merchant = merchants.any { it.id == s.account }
     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
     val duplicate = rows.any { it.amount == s.amount && kotlin.math.abs(it.time - s.time) <= 3600000 &&
         (it.source == s.account || it.target == s.account) }
-    Column(Modifier.fillMaxWidth().frost().padding(14.dp)) {
-        Text("Perlu ditinjau · " + pending.size, fontWeight = FontWeight.Medium)
-        Text(names[s.account].orEmpty() + " · " + s.kind.label + " · " + visibleAmount(rupiah(s.amount)), color = green)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(s.appId + " · " + time.format(dateFmt) + " " + time.format(clockFmt), fontSize = 13.sp)
         s.reason?.let { Text(it, color = if (s.own == true) green else muted) }
         s.merchantKey?.let { Text(it + " · " + s.category.orEmpty()) }
@@ -136,11 +133,13 @@ fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: 
             Text("Cek transfer " + names[match.source] + " → " + names[match.target] + " · " +
                 visibleAmount(rupiah(match.amount)) + " · " + match.local().format(dateFmt) + " " + match.local().format(clockFmt),
                 color = MaterialTheme.colorScheme.error)
-            Text("Jika itu pencairan yang sama, buang saran ini agar tidak tercatat dua kali.")
+            Text("Jika itu transfer yang sama, buang saran ini agar tidak tercatat dua kali.")
         } else if (duplicate) Text("Ada catatan serupa. Buang saran jika sudah tercatat.", color = MaterialTheme.colorScheme.error)
         if (s.kind == Kind.IN && !merchant) {
             val candidates = if (s.own == true) active.filter { it.id != s.account } else merchants
-            candidates.forEach { account ->
+            var choosing by remember { mutableStateOf(false) }
+            if (candidates.isNotEmpty()) TextButton({ choosing = !choosing }) { Text("Transfer dari rekening sendiri") }
+            if (choosing) candidates.forEach { account ->
                 OutlinedButton({ book.open(payout(account.id, s).copy(note = if (account.type == MERCHANT) "Pencairan usaha" else "Transfer internal"), s) }, shape = corners) {
                     Text((if (account.type == MERCHANT) "Pencairan dari " else "Transfer dari ") + account.name)
                 }
@@ -156,7 +155,7 @@ fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: 
             }, shape = corners) { Text("Tinjau") }
             TextButton({ discard = s }) { Text("Buang") }
         }
-        if (pending.size > 1) TextButton({ index = (index + 1) % pending.size }) { Text("Berikutnya") }
+
         if (book.error.isNotBlank()) Text(book.error)
     }
     discard?.let { item ->
