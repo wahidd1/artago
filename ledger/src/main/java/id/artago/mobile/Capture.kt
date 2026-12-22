@@ -20,7 +20,7 @@ object Detect {
     private val credit = Regex("""\b(menerima|diterima|transfer masuk|uang masuk|received)\b""")
     private val debit = Regex("""\b(pembayaran|bayar|pembelian|paid|didebit)\b""")
     private val transfer = Regex("""\b(transfer|dikirim|mengirim|top ?up|isi ulang)\b""")
-    fun parse(fields: List<String>): Pair<Kind, Long>? {
+    fun parse(fields: List<String>, merchant: Boolean = false): Pair<Kind, Long>? {
         val words = fields.map { it.lowercase().trim() }.distinct().joinToString(" ")
         if (skip.containsMatchIn(words)) return null
         val amount = money.findAll(words).map { it.groupValues[1].replace(".", "") }
@@ -28,6 +28,10 @@ object Detect {
         if (amount !in 1..999999999999L) return null
         val success = "berhasil" in words || "sukses" in words || "successful" in words
         val kind = when {
+            merchant && ("pencairan" in words || "dicairkan" in words || "penarikan" in words) ->
+                if (success || "telah dicairkan" in words) Kind.MOVE else return null
+            merchant && "qris" in words && (success || credit.containsMatchIn(words)) -> Kind.IN
+            merchant && debit.containsMatchIn(words) && credit.containsMatchIn(words) -> Kind.IN
             credit.containsMatchIn(words) && !debit.containsMatchIn(words) -> Kind.IN
             success && transfer.containsMatchIn(words) -> Kind.MOVE
             success && debit.containsMatchIn(words) -> Kind.OUT
@@ -62,7 +66,7 @@ class Capture : NotificationListenerService() {
                 val extras = sbn.notification.extras
                 val fields = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT)
                     .map { extras.getCharSequence(it)?.toString().orEmpty() }
-                val (kind, amount) = Detect.parse(fields) ?: return@launch
+                val (kind, amount) = Detect.parse(fields, account.type == MERCHANT) ?: return@launch
                 val identity = listOf(sbn.key, sbn.postTime, amount, kind).joinToString("|")
                 val token = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray())
                     .joinToString("") { "%02x".format(it) }

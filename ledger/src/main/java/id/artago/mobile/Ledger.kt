@@ -10,6 +10,8 @@ import java.util.Locale
 val indonesia = Locale.forLanguageTag("id-ID")
 fun rupiah(value: Long) = "Rp" + NumberFormat.getIntegerInstance(indonesia).format(value)
 enum class Kind(val label: String) { OUT("Keluar"), IN("Masuk"), MOVE("Transfer") }
+const val MERCHANT = "Merchant / Usaha"
+const val QRIS = "Penjualan QRIS"
 
 @Entity(indices = [Index(value = ["name"], unique = true)])
 data class Account(
@@ -32,14 +34,32 @@ data class Entry(
     val incoming get() = if (kind == Kind.IN) amount else 0L
     val outgoing get() = if (kind == Kind.OUT) amount else fee
     fun valid() = amount in 1..999999999999L && fee in 0..999999999999L &&
-        if (kind == Kind.MOVE) target != null && target != source else target == null && fee == 0L
+        when (kind) {
+            Kind.MOVE -> target != null && target != source && category != QRIS
+            Kind.IN -> target == null && (fee == 0L || (category == QRIS && fee < amount))
+            Kind.OUT -> target == null && fee == 0L && category != QRIS
+        }
     fun delta(account: Long) = when (account) {
         target -> amount
-        source -> if (kind == Kind.IN) amount else -amount - fee
+        source -> if (kind == Kind.IN) amount - fee else -amount - fee
         else -> 0L
     }
     fun local(zone: ZoneId = ZoneId.systemDefault()) = Instant.ofEpochMilli(time).atZone(zone)
 }
+
+fun Suggestion.matchesTransfer(e: Entry): Boolean {
+    if (e.kind != Kind.MOVE || kotlin.math.abs(e.time - time) > 86400000L) return false
+    return when (kind) {
+        Kind.IN -> account == e.target && amount == e.amount
+        Kind.MOVE, Kind.OUT -> account == e.source && (amount == e.amount || amount == e.amount + e.fee)
+    }
+}
+
+fun payout(merchant: Long, receipt: Suggestion? = null) = Entry(
+    source = merchant, target = receipt?.account, kind = Kind.MOVE, amount = receipt?.amount ?: 0L,
+    fee = 0, category = "", note = "Pencairan usaha",
+    time = receipt?.time ?: System.currentTimeMillis(), origin = receipt?.appId
+)
 
 data class Period(val from: LocalDate, val to: LocalDate) {
     init { require(!to.isBefore(from)) }

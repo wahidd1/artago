@@ -106,12 +106,13 @@ fun AccountForm(book: Book, a: Account, accounts: List<Account>) {
     var opening by remember { mutableStateOf(a.opening?.toString().orEmpty()) }
     var active by remember { mutableStateOf(a.active) }
     var appId by remember { mutableStateOf(a.appId) }
-    val types = listOf("Bank", "Dompet digital", "Tunai")
+    val types = listOf("Bank", "Dompet digital", MERCHANT, "Tunai")
     val duplicate = accounts.any { it.id != a.id && it.name.equals(name.trim(), true) }
     Form(book, if (a.id == 0L) "Tambah sumber dana" else "Ubah sumber dana") {
         Field("Nama rekening atau dompet", name) { name = it.take(40) }
         if (duplicate) Text("Nama sudah digunakan.", color = MaterialTheme.colorScheme.error)
         Choice("Jenis", type, types) { type = types[it] }
+        if (type == MERCHANT) Text("Catat penjualan di sini. Saat dana cair ke rekening sendiri, pilih Transfer.", color = muted)
         if (type != "Tunai") {
             LinkPicker(appId, accounts.filter { it.id != a.id }.mapNotNull { it.appId }) { appId = it }
         }
@@ -143,22 +144,28 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     val sources = accounts.filter { it.active || it.id == e.source }
     val targets = accounts.filter { (it.active || it.id == e.target) && it.id != source }
     val move = kind == Kind.MOVE
+    val merchant = sources.any { it.id == source && it.type == MERCHANT }
+    val sale = kind == Kind.IN && category == QRIS
     val draft = e.copy(source = source, target = if (move) target else null,
-        amount = amount.toLongOrNull() ?: 0, fee = if (move) fee.toLongOrNull() ?: 0 else 0,
+        amount = amount.toLongOrNull() ?: 0, fee = if (move || sale) fee.toLongOrNull() ?: 0 else 0,
         kind = kind, note = note.trim(), category = if (move) "" else category, time = date.toInstant().toEpochMilli())
     Form(book, if (book.reviewing != null) "Tinjau transaksi" else if (e.id == 0L) "Tambah transaksi" else "Ubah transaksi") {
         e.origin?.let { Text("Dari notifikasi $it · Periksa jenis, rekening, waktu, dan nominal.", color = green) }
         Row(Modifier.fillMaxWidth().background(tint, corners).padding(4.dp)) {
             Kind.entries.forEach { item ->
                 Box(Modifier.weight(1f).background(if (item == kind) green else tint, corners)
-                    .clickable { if (item != kind) { kind = item; category = "" } }.padding(vertical = 13.dp),
+                    .clickable { if (item != kind) { kind = item; category = ""; fee = "" } }.padding(vertical = 13.dp),
                     contentAlignment = Alignment.Center) {
                     Text(item.label, color = if (item == kind) paper else muted)
                 }
             }
         }
         Text(rupiah(draft.amount), fontSize = 32.sp, fontWeight = FontWeight.Medium)
-        Field("Nominal (Rp)", amount, true) { amount = it }
+        Field(when {
+            sale -> "Total dibayar pelanggan (Rp)"
+            move -> "Diterima tujuan (Rp)"
+            else -> "Nominal (Rp)"
+        }, amount, true) { amount = it }
         Choice(if (move) "Dari" else "Sumber dana", sources.first { it.id == source }.name, sources.map { it.name }) {
             source = sources[it].id
             if (target == source) target = null
@@ -169,10 +176,22 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             }
             if (targets.isEmpty()) Text("Tambahkan rekening kedua di Pengaturan terlebih dahulu.", color = muted)
             Field("Biaya admin (Rp, opsional)", fee, true) { fee = it }
-            Text("Hanya biaya admin yang masuk pengeluaran.", color = muted)
+            if (merchant) Text("Pencairan tidak menambah pemasukan. Isi hanya biaya pencairan baru.", color = muted)
+            else Text("Hanya biaya admin yang masuk pengeluaran.", color = muted)
+            Text("Saldo asal berkurang " + rupiah(draft.amount + draft.fee), color = green)
         } else {
-            val options = listOf("Tanpa kategori") + categories.filter { if (kind == Kind.IN) it in listOf("Gaji", "Lainnya") else it != "Gaji" }
+            val options = listOf("Tanpa kategori") + categories.filter {
+                if (kind == Kind.IN) it in listOf("Gaji", QRIS, "Lainnya") else it != "Gaji" && it != QRIS
+            }
             Choice("Kategori", category.ifEmpty { options.first() }, options) { category = if (it == 0) "" else options[it] }
+            if (sale) {
+                Field("Biaya layanan (Rp, opsional)", fee, true) { fee = it }
+                if (draft.fee > 0 && draft.fee >= draft.amount)
+                    Text("Biaya harus lebih kecil dari penjualan.", color = MaterialTheme.colorScheme.error)
+                else Text("Saldo bertambah " + rupiah(draft.amount - draft.fee), color = green)
+            }
+            if (kind == Kind.IN && !merchant && accounts.any { it.type == MERCHANT && it.active })
+                Text("Jika ini pencairan dari saldo usaha yang sudah dicatat, pilih Transfer dari rekening usaha.", color = muted)
         }
         Field("Catatan (opsional)", note) { note = it.take(160) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

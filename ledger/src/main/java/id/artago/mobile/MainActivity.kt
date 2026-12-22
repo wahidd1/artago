@@ -37,7 +37,7 @@ val corners = RoundedCornerShape(8.dp)
 val dateFmt = DateTimeFormatter.ofPattern("dd MMM yyyy", indonesia)
 val clockFmt = DateTimeFormatter.ofPattern("HH.mm")
 val periods = listOf("Hari ini", "Minggu ini", "Bulan ini", "Pilih tanggal")
-val categories = listOf("Makan", "Transportasi", "Belanja", "Tagihan", "Gaji", "Lainnya")
+val categories = listOf("Makan", "Transportasi", "Belanja", "Tagihan", QRIS, "Gaji", "Lainnya")
 
 class Book(app: Application) : AndroidViewModel(app) {
     private val db = (app as Artago).database
@@ -150,7 +150,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(a.name, fontWeight = FontWeight.Medium)
-                                Text(if (a.active) a.appId ?: "Manual" else "Nonaktif", color = muted, fontSize = 13.sp)
+                                Text(if (a.active) a.type + " · " + (a.appId ?: "Manual") else "Nonaktif", color = muted, fontSize = 13.sp)
                             }
                             Text(balance?.let(::rupiah) ?: "Saldo belum diisi", color = green)
                         }
@@ -160,7 +160,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         Spacer(Modifier.height(18.dp))
                         Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                         Spacer(Modifier.height(28.dp))
-                        Text("ARTAGO 0.3  ·  Manual dan notifikasi", color = muted)
+                        Text("ARTAGO 0.4  ·  Manual dan notifikasi", color = muted)
                         Text("Data hanya di HP ini. Menghapus aplikasi juga menghapus semua catatan.", color = muted)
                     }
                 } else {
@@ -192,8 +192,27 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 OutlinedButton({ tab = 2 }, shape = corners) { Text("Hubungkan aplikasi keuangan") }
                             }
                             if (pending.isNotEmpty()) {
-                                Inbox(book, pending, names, rows)
+                                Inbox(book, pending, names, rows, active.filter { it.type == MERCHANT })
                                 Spacer(Modifier.height(16.dp))
+                            }
+                            val sales = filtered.filter { it.kind == Kind.IN && it.category == QRIS }
+                            if (sales.isNotEmpty()) {
+                                val gross = sales.sumOf { it.amount }
+                                val fees = sales.sumOf { it.fee }
+                                Text("Penjualan QRIS · " + sales.size, fontWeight = FontWeight.Medium)
+                                Text("Bruto " + rupiah(gross) + "  ·  Biaya " + rupiah(fees), color = muted)
+                                Text("Setelah biaya layanan " + rupiah(gross - fees), color = green)
+                                Spacer(Modifier.height(12.dp))
+                            }
+                            active.filter { it.type == MERCHANT }.forEach { a ->
+                                Text(a.name, fontWeight = FontWeight.Medium)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton({
+                                        book.open(payout(a.id).copy(kind = Kind.IN, category = QRIS, note = ""))
+                                    }, shape = corners) { Text("+ Penjualan") }
+                                    OutlinedButton({ book.open(payout(a.id)) }, shape = corners) { Text("Catat pencairan") }
+                                }
+                                Spacer(Modifier.height(12.dp))
                             }
                             Text("Transaksi", fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         } else {
@@ -218,7 +237,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         if (tab == 1) item {
                             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                                 Text(day.format(dateFmt), Modifier.weight(1f))
-                                val net = group.sumOf { it.incoming - it.outgoing }
+                                val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
                                 Text((if (net < 0) "-" else if (net > 0) "+" else "") + rupiah(kotlin.math.abs(net)))
                             }
                         }
@@ -237,7 +256,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                         Kind.OUT -> "-" + rupiah(e.amount)
                                         Kind.MOVE -> rupiah(e.amount)
                                     }, color = when (e.kind) { Kind.IN -> green; Kind.OUT -> Color.Black; Kind.MOVE -> muted })
-                                    if (e.fee > 0) Text("Admin -" + rupiah(e.fee), fontSize = 13.sp)
+                                    if (e.fee > 0) Text("Biaya -" + rupiah(e.fee), fontSize = 13.sp)
                                 }
                             }
                         }

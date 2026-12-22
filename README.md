@@ -1,4 +1,4 @@
-# ARTAGO 0.3
+# ARTAGO 0.4
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -9,6 +9,17 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 4. Di Pengaturan, ketuk sumber dana, pilih aplikasi resmi lewat **Pilih aplikasi**, lalu simpan. Satu aplikasi dapat dikaitkan ke satu sumber dana. Pilih Lepaskan untuk menghapus kaitan.
 5. Aktifkan akses notifikasi untuk **ARTAGO** bila diinginkan. Android memberi akses luas. Isi notifikasi hanya diperiksa untuk aplikasi pilihan yang aktif. Akses ARTAGO Uji terpisah dan dapat dicabut.
 6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Jika kedua sisi transfer muncul, simpan satu transfer dan buang saran kedua. Saran tidak masuk laporan sebelum disimpan.
+
+## Penjualan QRIS dan pencairan
+
+Di Pengaturan, buat atau ubah akun usaha menjadi **Merchant / Usaha**. Hubungkan dengan aplikasi merchant jika ingin mencoba pembacaan notifikasi. Buat sumber terpisah untuk GoPay pribadi. Pilih salah satu cara pencatatan secara konsisten.
+
+- Bila kedua saldo dicatat, gunakan **+ Penjualan** untuk nilai bruto pelanggan dan isi biaya layanan dari bukti transaksi. Gunakan **Catat pencairan** untuk mencatat transfer dari saldo usaha ke rekening sendiri. Masukkan jumlah bersih yang diterima dan hanya biaya tambahan saat pencairan. ARTAGO tidak memindahkan uang.
+- Bila hanya rekening pribadi yang dicatat, catat penerimaan bersih satu kali. Jangan tambahkan penjualan bruto yang sama.
+
+Untuk contoh uji, penjualan Rp100.000 dengan biaya layanan Rp1.000 menambah saldo usaha Rp99.000. Pencairan Rp98.000 dengan biaya tambahan Rp1.000 mengurangi saldo usaha Rp99.000 dan menambah saldo pribadi Rp98.000. Laporan menunjukkan pemasukan Rp100.000 dan pengeluaran Rp2.000.
+
+Pola notifikasi merchant masih diuji dengan contoh buatan. Notifikasi dengan beberapa nominal berbeda dilewati. Periksa kemungkinan transfer yang sama dalam 24 jam sebelum menyimpan. Peringatan ini tidak otomatis menggabungkan atau membuang saran.
 
 Versi uji lokal ini belum mendukung pemulihan, login, enkripsi database tambahan, atau pencocokan otomatis kedua sisi transfer. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
 

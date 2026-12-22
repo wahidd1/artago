@@ -102,10 +102,12 @@ fun AccessPanel(accounts: List<Account>) {
 }
 
 @Composable
-fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: List<Entry>) {
+fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: List<Entry>, merchants: List<Account>) {
     var discard by remember { mutableStateOf<Suggestion?>(null) }
     var index by remember(pending.size) { mutableIntStateOf(0) }
     val s = pending[index.coerceIn(pending.indices)]
+    val match = rows.firstOrNull { s.matchesTransfer(it) }
+    val merchant = merchants.any { it.id == s.account }
     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
     val duplicate = rows.any { it.amount == s.amount && kotlin.math.abs(it.time - s.time) <= 3600000 &&
         (it.source == s.account || it.target == s.account) }
@@ -113,11 +115,26 @@ fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: 
         Text("Perlu ditinjau · " + pending.size, fontWeight = FontWeight.Medium)
         Text(names[s.account].orEmpty() + " · " + s.kind.label + " · " + rupiah(s.amount), color = green)
         Text(s.appId + " · " + time.format(dateFmt) + " " + time.format(clockFmt), fontSize = 13.sp)
-        if (duplicate) Text("Ada catatan serupa. Buang saran jika sudah tercatat.", color = MaterialTheme.colorScheme.error)
+        if (match != null) {
+            Text("Cek transfer " + names[match.source] + " → " + names[match.target] + " · " +
+                rupiah(match.amount) + " · " + match.local().format(dateFmt) + " " + match.local().format(clockFmt),
+                color = MaterialTheme.colorScheme.error)
+            Text("Jika itu pencairan yang sama, buang saran ini agar tidak tercatat dua kali.")
+        } else if (duplicate) Text("Ada catatan serupa. Buang saran jika sudah tercatat.", color = MaterialTheme.colorScheme.error)
+        if (s.kind == Kind.IN && !merchant) {
+            merchants.forEach { account ->
+                OutlinedButton({ book.open(payout(account.id, s), s) }, shape = corners) {
+                    Text("Pencairan dari " + account.name)
+                }
+            }
+        }
+        if (merchant && s.kind == Kind.IN) Text("Periksa nilai bruto dan biaya layanan sebelum menyimpan.")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Button({
                 book.open(Entry(source = s.account, target = null, kind = s.kind, amount = s.amount,
-                    fee = 0, category = "", note = "", time = s.time, origin = s.appId), s)
+                    fee = 0, category = if (merchant && s.kind == Kind.IN) QRIS else "",
+                    note = if (merchant && s.kind == Kind.MOVE) "Pencairan usaha" else "",
+                    time = s.time, origin = s.appId), s)
             }, shape = corners) { Text("Tinjau") }
             TextButton({ discard = s }) { Text("Buang") }
         }
