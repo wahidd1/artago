@@ -50,7 +50,14 @@ class GlassTest {
             store.save(Entry(2, 1, null, Kind.OUT, 18000, 0, "Makan", "Kopi susu", now))
         }
         awaitText("Rp3.662.000")
+        ui.onNodeWithText("Total saldo bulan ini").assertExists()
         screenshot("beranda")
+        ui.onNodeWithText("Total saldo bulan ini").performClick()
+        ui.onNodeWithText("Saldo awal bulan").assertExists()
+        ui.onNodeWithContentDescription("Bulan sebelumnya").performClick()
+        ui.onNodeWithText("Saldo akhir bulan").assertExists()
+        ui.onNodeWithText("Lihat sumber dana").performClick()
+        ui.onNodeWithText("Beranda").performClick()
         ui.onNodeWithText("Sembunyikan saldo").performClick()
         ui.onNodeWithText("Rp3.662.000").assertDoesNotExist()
         ui.onNodeWithText("Tampilkan saldo").performClick()
@@ -133,12 +140,24 @@ class GlassTest {
         ui.onNodeWithText("Hari ini").performClick()
         awaitText("Rp64.000")
         ui.onNodeWithText("Bulan").performClick()
-        ui.onNodeWithTag("report-list").performScrollToNode(hasText("Setelah biaya"))
-        ui.onNodeWithText("Rp348.000").assertExists()
+        ui.onNodeWithTag("report-list").performScrollToNode(hasText("Biaya QRIS"))
+        ui.onNodeWithText("Usaha · QRIS").assertDoesNotExist()
         screenshot("kategori")
         ui.onNodeWithText("Biaya QRIS").performClick()
         ui.onNodeWithText("Tutup").assertExists()
         ui.onNodeWithText("Tutup").performClick()
+        runBlocking {
+            store.save(Plan(type = PlanType.LIMIT, name = ALL, amount = 60000))
+            store.save(Plan(type = PlanType.GOAL, name = "Liburan", amount = 5000000, saved = 2200000))
+            store.save(Plan(type = PlanType.BILL, name = "Internet", amount = 200000, due = 5))
+        }
+        ui.onNodeWithText("Beranda").performClick()
+        awaitText("Anggaran & target")
+        ui.onNodeWithText("Anggaran & target").performClick()
+        awaitText("Liburan")
+        screenshot("rencana")
+        ui.onNodeWithText("Tandai sudah dibayar").performScrollTo().performClick()
+        awaitText("Sudah dibayar · Batalkan")
     }
 
     private fun automaticLedger() {

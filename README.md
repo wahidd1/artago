@@ -1,16 +1,22 @@
-# ARTAGO 0.7
+# ARTAGO 0.8
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
-### Rencana v0.8 · Saldo bulanan gabungan
+## Saldo bulanan gabungan
 
-- Ganti judul kartu utama menjadi **Total saldo bulan ini**. Tampilkan rentang tanggal kalender dari tanggal 1 sampai hari terakhir bulan sesuai zona waktu HP. Tandai tanggal terakhir yang sudah dihitung untuk bulan berjalan.
-- Hilangkan panel **Usaha · QRIS** di Beranda dan Laporan. Gabungkan saldo usaha dengan rekening pribadi, dompet digital, dan tunai aktif. Pertahankan data lama, kategori QRIS, dan akses pencatatan lewat formulir transaksi.
-- Gunakan saldo awal bulan dari saldo akhir bulan lalu, lalu tambahkan perubahan saldo sampai hari ini. Untuk bulan yang sudah selesai, gunakan seluruh bulan. Tampilkan saldo awal, pemasukan, pengeluaran, dan saldo akhir atau terkini. Penyesuaian mengubah saldo saja. Jangan menambahkan penjualan QRIS untuk kedua kali bila sudah masuk saldo rekening.
-- Jika ada rekening tanpa saldo awal, beri keterangan di bawah angka beserta akses untuk melengkapinya. Jangan menganggap saldo yang belum diketahui sebagai nol.
-- Uji pergantian bulan, Februari tahun kabisat, rekening tanpa saldo awal, dan pencairan antar rekening sendiri. Contoh dengan saldo awal gabungan Rp500.000, penjualan Rp100.000 dan biaya Rp1.000 harus menghasilkan Rp599.000 baik sebelum maupun setelah pencairan internal Rp99.000 tanpa biaya tambahan.
+**Total saldo bulan ini** memuat rekening pribadi, tunai, dompet digital, dan usaha yang aktif dengan saldo awal diketahui. Ketuk kartu untuk membandingkan saldo awal dengan saldo terkini atau melihat bulan sebelumnya. Periode kartu selalu satu bulan kalender. Saldo bulan berjalan mencakup transaksi sampai tanggal hari ini menurut zona waktu perangkat. Setelah pergantian bulan, saldo akhir menjadi saldo awal bulan berikutnya.
 
-### Panduan v0.7
+Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal, transaksi lama, atau status aktif rekening juga mengubah perhitungan bulan lalu. Rekening tanpa saldo awal ditandai dan dapat dilengkapi dari rincian kartu. Transfer antara rekening yang dihitung dan rekening di luar perhitungan muncul sebagai baris terpisah. Pemasukan dan pengeluaran pada rincian saldo hanya menggunakan rekening yang dihitung. Arus kas dan Laporan menggunakan semua rekening.
+
+## Anggaran, target tabungan, dan tagihan
+
+Ketuk **Anggaran & target** di Beranda atau Pengaturan. Ketuk **+ Tambah** di bagian yang diinginkan. Ketuk rencana yang tersimpan untuk mengubah atau menghapusnya.
+
+- Batas belanja bulanan berlaku untuk semua pengeluaran atau satu kategori. Batas berlaku berulang tiap bulan. Penggunaan dihitung dari transaksi bulan berjalan. Peringatan di Beranda muncul mulai 80% dan saat batas tercapai.
+- Target tabungan menggunakan jumlah terkumpul yang dimasukkan manual. Target tidak memindahkan uang atau mengubah saldo.
+- Tagihan bulanan memiliki tanggal jatuh tempo dan penanda sudah dibayar yang berlaku bulan ini. Tanggal yang melebihi panjang bulan mengikuti hari terakhirnya. Penanda tidak mencatat pengeluaran baru. Peringatan hanya di dalam aplikasi.
+
+## Panduan transaksi
 
 1. Buka ARTAGO, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
 2. Ketuk **Tambah transaksi**, masukkan nominal di keypad lalu tekan **Simpan**. Sumber pengeluaran manual terbaru yang aktif dipilih lebih dulu. Ketuk nama sumber untuk menggantinya, geser mendatar untuk melihat pilihan lain. Tahan tombol hapus untuk mengosongkan nominal. Ketuk baris catatan untuk mengubah waktu dan tanggal.
@@ -26,7 +32,7 @@ Tab **Laporan** menggunakan semua rekening dan membuka bulan berjalan hingga har
 
 Ketuk batang grafik untuk melihat nominal. Periode satu hari dibagi menjadi enam interval empat jam. Periode 2–31 hari ditampilkan per hari dan rentang yang lebih panjang dikelompokkan menjadi paling banyak 12 bagian. Hari tanpa transaksi termasuk dalam penyebut rata-rata. Perbandingan memakai catatan yang tersedia. Data yang terlewat atau riwayat yang belum lengkap dapat memengaruhi hasil.
 
-Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan QRIS, hanya biaya masuk grafik pengeluaran. Penjualan QRIS setelah biaya layanan ditampilkan terpisah dari arus kas bersih. Saran yang belum disimpan tidak masuk laporan.
+Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan QRIS, hanya biaya masuk grafik pengeluaran. Penjualan QRIS masuk ke pemasukan gabungan dan biaya layanan ke pengeluaran. Saran yang belum disimpan tidak masuk laporan.
 
 ## Pencatatan pintar
 
@@ -46,15 +52,15 @@ Jika ada satu notifikasi transfer dan satu penerimaan bernominal sama pada dua r
 
 ## Saldo dan arus kas
 
-Beranda menjumlahkan saldo tercatat rekening aktif yang memiliki saldo awal, termasuk saldo awal nol. Jika ada saldo awal kosong, jumlah ditandai sebagai saldo sebagian. Ketuk panel saldo untuk membuka rincian rekening. Filter tanggal mengubah arus kas dan transaksi yang ditampilkan. Saldo tetap memakai seluruh riwayat lokal.
+Filter tanggal di Beranda mengubah arus kas dan riwayat tanpa mengubah kartu saldo bulanan.
 
 Gunakan Transfer untuk perpindahan antarrekening sendiri. Isi nominal yang diterima rekening tujuan. Ketuk Biaya admin untuk memasukkan biaya lewat keypad. Hanya biaya yang masuk pengeluaran.
 
 ## Penjualan QRIS dan pencairan
 
-Di Pengaturan, buat atau ubah akun usaha menjadi **Merchant / Usaha**. Hubungkan dengan aplikasi merchant jika ingin mencoba pembacaan notifikasi. Buat sumber terpisah untuk GoPay pribadi. Buka **Usaha · QRIS** di Beranda untuk mengakses pintasan. Pilih salah satu cara pencatatan secara konsisten.
+Di Pengaturan, buat atau ubah akun usaha menjadi **Merchant / Usaha**. Hubungkan dengan aplikasi merchant jika ingin mencoba pembacaan notifikasi. Buat sumber terpisah untuk GoPay pribadi. Pilih **Tambah transaksi** di Beranda. Pilih salah satu cara pencatatan secara konsisten.
 
-- Bila kedua saldo dicatat, gunakan **+ Penjualan** untuk nilai bruto pelanggan dan isi biaya layanan dari bukti transaksi. Gunakan **Catat pencairan** untuk mencatat transfer dari saldo usaha ke rekening sendiri. Masukkan jumlah bersih yang diterima dan hanya biaya tambahan saat pencairan. ARTAGO tidak memindahkan uang.
+- Bila kedua saldo dicatat, gunakan **Masuk → Penjualan QRIS** untuk nilai bruto pelanggan dan isi biaya layanan dari bukti transaksi. Gunakan **Transfer** untuk mencatat transfer dari saldo usaha ke rekening sendiri. Masukkan jumlah bersih yang diterima dan hanya biaya tambahan saat pencairan. ARTAGO tidak memindahkan uang.
 - Bila hanya rekening pribadi yang dicatat, catat penerimaan bersih satu kali. Jangan tambahkan penjualan bruto yang sama.
 
 Untuk contoh uji, penjualan Rp100.000 dengan biaya layanan Rp1.000 menambah saldo usaha Rp99.000. Pencairan Rp98.000 dengan biaya tambahan Rp1.000 mengurangi saldo usaha Rp99.000 dan menambah saldo pribadi Rp98.000. Laporan menunjukkan pemasukan Rp100.000 dan pengeluaran Rp2.000.

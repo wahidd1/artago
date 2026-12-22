@@ -88,6 +88,9 @@ data class Suggestion(@PrimaryKey val token: String, val account: Long, val appI
 
 @Dao
 interface Store {
+    @Query("SELECT * FROM Plan ORDER BY id") fun plans(): Flow<List<Plan>>
+    @Upsert suspend fun save(plan: Plan)
+    @Delete suspend fun delete(plan: Plan)
     @Query("SELECT * FROM Account WHERE active=1 AND appId=:pkg LIMIT 1")
     suspend fun linked(pkg: String): Account?
     @Query("SELECT * FROM Suggestion WHERE pending=1 ORDER BY time DESC")
@@ -164,8 +167,8 @@ interface Store {
     @Delete suspend fun delete(entry: Entry)
 }
 
-@Database(entities = [Account::class, Entry::class, Suggestion::class], version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)])
+@Database(entities = [Account::class, Entry::class, Suggestion::class, Plan::class], version = 5,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)])
 abstract class Ledger : RoomDatabase() {
     abstract fun store(): Store
 }

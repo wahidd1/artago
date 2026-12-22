@@ -76,17 +76,6 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             item { SpendChart(data) }
             item { Distribution(data) { detail = it } }
         }
-        if (data.sales.isNotEmpty()) item {
-            Glass {
-                Section("Usaha · QRIS")
-                Text("${data.sales.size} penjualan", color = muted)
-                Metric("Dibayar pelanggan", data.gross)
-                Metric("Biaya layanan", data.fees)
-                HorizontalDivider(color = line)
-                Metric("Setelah biaya", data.gross - data.fees, green)
-                Text("Pencairan antar rekening sendiri tidak dihitung lagi sebagai penjualan.", color = muted, fontSize = 13.sp)
-            }
-        }
         item {
             Text("Semua rekening · Transfer internal dan penyesuaian saldo tidak masuk arus kas. Biaya layanan dan admin masuk pengeluaran.",
                 color = muted, fontSize = 13.sp)

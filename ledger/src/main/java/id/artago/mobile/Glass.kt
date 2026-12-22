@@ -94,11 +94,9 @@ fun Section(title: String) {
 }
 
 @Composable
-fun BalanceCard(active: List<Account>, balances: Map<Long, Long?>, settings: () -> Unit) {
-    val known = active.mapNotNull { balances[it.id] }
-    val missing = active.size - known.size
-    val total = known.sum()
-    Box(Modifier.fillMaxWidth().frost(30, true).clickable(onClick = settings)) {
+fun BalanceCard(data: MonthBalance, details: () -> Unit) {
+    val total = data.total
+    Box(Modifier.fillMaxWidth().frost(30, true).clickable(onClick = details)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
@@ -116,22 +114,22 @@ fun BalanceCard(active: List<Account>, balances: Map<Long, Long?>, settings: () 
         }
         Column(Modifier.padding(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (missing > 0 && known.isNotEmpty()) "Saldo sebagian" else "Total saldo aktif",
+                Text("Total saldo bulan ini",
                     Modifier.weight(1f), fontSize = 16.sp)
-                Icon(Icons.Outlined.KeyboardArrowRight, "Lihat rekening")
+                Icon(Icons.Outlined.KeyboardArrowRight, "Rincian saldo")
             }
             Spacer(Modifier.height(8.dp))
             Money(when {
-                known.isEmpty() -> "Rp—"
+                total == null -> "Rp—"
                 total < 0 -> signed(total)
                 else -> rupiah(total)
             }, 46, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
-            Text(when {
-                active.isEmpty() -> "Tambah sumber dana untuk mulai"
-                missing > 0 -> "$missing saldo awal belum diisi  →"
-                else -> "${active.size} sumber dana  ·  Semua periode"
-            }, fontSize = 14.sp)
+            Text(data.dates.caption(), color = green, fontSize = 14.sp)
+            Text("Dihitung hingga " + data.through.format(dateFmt), fontSize = 13.sp)
+            if (data.missing.isNotEmpty()) Text("${data.missing.size} rekening belum dihitung · Isi saldo awal →",
+                color = Color(0xFFFFDEAA), fontSize = 13.sp)
+            else if (total == null) Text("Tambahkan sumber dana untuk mulai", fontSize = 13.sp)
         }
     }
 }
@@ -200,29 +198,6 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> U
                 Kind.MOVE -> rupiah(e.amount)
             }, 17, color)
             if (e.fee > 0) Money("Biaya " + rupiah(e.fee), 13, muted)
-        }
-    }
-}
-
-@Composable
-fun MerchantPanel(book: Book, merchants: List<Account>, sales: List<Entry>) {
-    var expanded by remember { mutableStateOf(false) }
-    Glass {
-        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("Usaha · QRIS", Modifier.weight(1f), fontWeight = FontWeight.Medium)
-            if (sales.isNotEmpty()) Text(visibleAmount(rupiah(sales.sumOf { it.amount - it.fee })), color = green)
-            Icon(if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Detail usaha")
-        }
-        if (expanded) {
-            Text(visibleAmount("Bruto " + rupiah(sales.sumOf { it.amount }) + "  ·  Biaya " + rupiah(sales.sumOf { it.fee })), color = muted)
-            merchants.forEach { a ->
-                Text(a.name)
-                Row {
-                    TextButton({ book.open(payout(a.id).copy(kind = Kind.IN, category = QRIS, note = "")) }) { Text("+ Penjualan") }
-                    TextButton({ book.open(payout(a.id)) }) { Text("Catat pencairan") }
-                }
-            }
         }
     }
 }

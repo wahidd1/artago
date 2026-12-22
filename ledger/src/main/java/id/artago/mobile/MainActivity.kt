@@ -37,6 +37,7 @@ class Book(app: Application) : AndroidViewModel(app) {
     private val db = (app as Artago).database
     private val store = db.store()
     val pending = store.pending()
+    val plans = store.plans()
     var reviewing: Suggestion? = null
     val data = combine(store.accounts(), store.entries()) { a, e -> a to e }
     var edit by mutableStateOf<Any?>(null)
@@ -55,6 +56,7 @@ class Book(app: Application) : AndroidViewModel(app) {
             try {
                 when (value) {
                     is Account -> store.save(value)
+                    is Plan -> if (remove) store.delete(value) else store.save(value)
                     is QuickTransfer -> store.confirmTransfer(value)
                     is ReviewBatch -> store.batch(value)
                     is Entry -> if (remove) store.delete(value) else {
@@ -117,33 +119,41 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     var tab by remember { mutableIntStateOf(0) }
     var reportMode by remember { mutableIntStateOf(2) }
     var reportCustom by remember { mutableStateOf(preset(0, LocalDate.now())) }
+    var planning by remember { mutableStateOf(false) }
+    var monthDetails by remember { mutableStateOf(false) }
+    val plans by book.plans.collectAsState(emptyList())
     var queue by remember { mutableStateOf(false) }
     val queueState = rememberLazyListState()
-    var mode by remember { mutableIntStateOf(0) }
+    var mode by remember { mutableIntStateOf(2) }
     var custom by remember { mutableStateOf(preset(0, LocalDate.now())) }
     var picking by remember { mutableStateOf(false) }
     var source by remember { mutableStateOf<Account?>(null) }
     var category by remember { mutableStateOf("") }
     var today by remember { mutableStateOf(LocalDate.now()) }
     LaunchedEffect(Unit) { while (true) { today = LocalDate.now(); delay(15000) } }
-    val period = if (mode == 3) custom else preset(mode, today)
+    val zone = ZoneId.systemDefault()
+    val summary = remember(accounts, rows, today, zone) { monthly(accounts, rows, today, zone = zone) }
+    val spending = remember(rows, today, zone) { report(rows, 2, today, summary.dates, zone) }
+    val period = if (mode == 3) custom else if (mode == 2) spending.period else preset(mode, today)
     val names = accounts.associate { it.id to it.name }
     val active = accounts.filter { it.active }
-    val balances = remember(accounts, rows) { balancesOf(accounts, rows) }
+    val balances = remember(accounts, rows, today, zone) { balancesOf(accounts, rows.filter { it.local(zone).toLocalDate() <= today }) }
     val filtered = period.select(rows).filter {
         tab == 0 || ((source == null || it.source == source?.id || it.target == source?.id) &&
             (category.isEmpty() || it.category == category))
     }
     val editing = book.edit
     val pending by book.pending.collectAsState(emptyList())
-    BackHandler(editing != null || tab != 0 || queue) {
-        if (editing != null) { if (!book.busy) book.open(null) } else if (queue) queue = false else tab = 0
+    BackHandler(editing != null || tab != 0 || queue || planning) {
+        if (editing != null) { if (!book.busy) book.open(null) } else if (queue) queue = false else if (planning) planning = false else tab = 0
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         if (editing === Reconcile && active.isNotEmpty()) ReconcileScreen(book, active, balances)
+        else if (editing is Plan) PlanForm(book, editing, plans)
         else if (editing is Account) AccountForm(book, editing, accounts)
         else if (editing is Entry && editing.adjustment == true) CorrectionDetails(book, editing, names[editing.source].orEmpty())
         else if (editing is Entry) EntryForm(book, editing, accounts)
+        else if (planning) PlansScreen(book, plans, spending, today) { planning = false }
         else if (queue) ReviewList(book, pending, names, rows, active, queueState) { queue = false }
         else {
             if (tab == 3) {
@@ -157,6 +167,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     if (tab == 2) {
                         item {
                             PageHeading("Pengaturan")
+                            TextButton({ planning = true }) { Text("Anggaran & target  →") }
                             Preferences(book, active)
                             Spacer(Modifier.height(12.dp))
                             AccessPanel(accounts)
@@ -169,7 +180,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.7   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.8   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {
@@ -184,7 +195,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                     }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
                                 }
                                 Spacer(Modifier.height(16.dp))
-                                BalanceCard(active, balances) { tab = 2 }
+                                BalanceCard(summary) { if (active.isEmpty()) tab = 2 else monthDetails = true }
                             } else PageHeading("Transaksi")
                             RangeControl(mode, period) { picking = true }
                             if (tab == 0) {
@@ -204,10 +215,8 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             }
                         }
                         if (tab == 0) {
-                            val merchants = active.filter { it.type == MERCHANT }
                             if (pending.isNotEmpty()) item { InboxStack(pending, names) { queue = true } }
-                            val sales = filtered.filter { it.kind == Kind.IN && it.category == QRIS }
-                            if (sales.isNotEmpty() || merchants.isNotEmpty()) item { MerchantPanel(book, merchants, sales) }
+                            item { PlanShortcut(plans, spending, today) { planning = true } }
                             item {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Transaksi terbaru", Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 19.sp)
@@ -244,6 +253,10 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     fee = 0, category = "", note = "", time = System.currentTimeMillis()))
             }
         }
+    }
+    if (monthDetails) MonthlySheet(accounts, rows, today, { monthDetails = false }) { account ->
+        monthDetails = false
+        if (account != null) book.open(account) else tab = 2
     }
     if (picking) PeriodPicker(mode, period, { picking = false }) { m, range ->
         mode = m; custom = range; picking = false
