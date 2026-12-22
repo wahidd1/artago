@@ -204,7 +204,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             item {
                                 Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                                 Spacer(Modifier.height(16.dp))
-                                Text("ARTAGO 0.9.4   ·   Data lokal", color = muted)
+                                Text("ARTAGO 0.9.5   ·   Data lokal", color = muted)
                                 Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                             }
                         } else {

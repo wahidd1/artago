@@ -29,7 +29,8 @@ fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
 fun SettingRow(icon: ImageVector, title: String, accent: Color, detail: String = "",
                end: @Composable () -> Unit = { Icon(Icons.Outlined.KeyboardArrowRight, null, tint = muted) },
                click: () -> Unit) {
-    Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null, onClick = click)
+    Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = click)
+        .liquid(passive = true)
         .heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).frost(14).background(accent.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
@@ -78,7 +79,7 @@ fun Preferences(book: Book, accounts: List<Account>) {
         text = {
             Column {
                 Text("Masukkan nama lengkap seperti di notifikasi. Pisahkan variasi dengan tanda titik koma. Data hanya di HP ini.")
-                OutlinedTextField(alias, { alias = it.take(240) }, Modifier.liquid(), shape = corners, colors = glassFields(), label = { Text("Nama dan variasi") })
+                OutlinedTextField(alias, { alias = it.take(240) }, Modifier.liquid(nativeDrag = true), shape = corners, colors = glassFields(), label = { Text("Nama dan variasi") })
                 Text("Nama dan tujuan harus cocok dengan satu rekening aktif agar transfer dicatat otomatis.", fontSize = 14.sp)
             }
         }, confirmButton = {

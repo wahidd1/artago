@@ -56,7 +56,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().liquid(passive = true).frost(26, true).padding(18.dp),
+            Column(Modifier.fillMaxWidth().liquid(passive = true, radius = 26).frost(26, true).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(data.period.caption(), color = green)
                 Text("Total pengeluaran", color = Color.White)
@@ -168,7 +168,7 @@ private fun SpendChart(data: ReportData) {
                 bars.forEachIndexed { index, bar ->
                     val highlight = index == selected
                     val height = if (bar.amount == 0L) 3.dp else maxOf(7.dp, 98.dp * (bar.amount.toFloat() / top))
-                    Column(Modifier.width(width).liquid().clip(RoundedCornerShape(12.dp))
+                    Column(Modifier.width(width).liquid(radius = 12).clip(RoundedCornerShape(12.dp))
                         .background(if (highlight) tint else Color.Transparent)
                         .clickable(interactionSource = null, indication = null) { selected = index }
                         .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }

@@ -104,6 +104,23 @@ class GlassTest {
         ui.onNodeWithText("Tampilkan saldo").performClick()
         awaitText("Rp3.662.000")
         ui.onNodeWithText("+  Tambah transaksi").performClick()
+        val digit = ui.onNodeWithText("2")
+        digit.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(700)
+        val heldKey = screenshot("key-center")
+        digit.performTouchInput { moveTo(Offset(width * 1.35f, height / 2f), 750) }
+        val rightKey = screenshot("key-right")
+        digit.performTouchInput { moveTo(Offset(-width * .35f, height / 2f), 120) }
+        val leftKey = screenshot("key-left")
+        digit.performTouchInput { moveTo(Offset(width / 2f, -height * .6f), 120) }
+        val upKey = screenshot("key-up")
+        digit.performTouchInput { moveTo(Offset(width / 2f, height * 1.6f), 120) }
+        val downKey = screenshot("key-down")
+        digit.performTouchInput { up() }
+        assertFalse(heldKey.sameAs(rightKey))
+        assertFalse(rightKey.sameAs(leftKey))
+        assertFalse(upKey.sameAs(downKey))
+        ui.onNodeWithText("Rp0").assertExists()
         listOf("2", "5", "000").forEach { ui.onNodeWithText(it).performClick() }
         ui.onNodeWithText("Rp25.000").assertExists()
         ui.onNodeWithText("5").performTouchInput { longClick() }

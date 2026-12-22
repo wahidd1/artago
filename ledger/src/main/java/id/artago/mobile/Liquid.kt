@@ -47,22 +47,56 @@ fun Modifier.polished(radius: Int): Modifier = drawWithCache {
     }
 }
 
+// A soft, edgeless reflection drawn only in the touched surface's local coordinates.
+// The falloff is continuous, including when the finger moves beyond the surface.
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.contactLight(
+    point: Offset, strength: Float, origin: Offset, bounds: Size, corner: CornerRadius
+) {
+    if (strength <= .01f || bounds.minDimension <= 0f) return
+    val center = Offset(point.x.coerceIn(origin.x, origin.x + bounds.width),
+        point.y.coerceIn(origin.y, origin.y + bounds.height))
+    val radius = minOf(92.dp.toPx(), bounds.minDimension * 1.24f)
+    val light = Brush.radialGradient(
+        0f to Color(0x6CFCFFFF), .19f to Color(0x48CBFFF8),
+        .48f to Color(0x207FF5EA), .78f to Color(0x0775D7FF), 1f to Color(0x0075D7FF),
+        center = center, radius = radius)
+    drawRoundRect(light, origin, bounds, corner, alpha = strength.coerceIn(0f, 1f))
+}
+
+// Reserve the space taken by stretch before translating a surface. This keeps
+// adjacent keypad rows and narrow chips separated even at peak spring overshoot.
+private fun Density.shift(size: Size, p: Offset, scale: Offset, limit: Float, gap: Dp): Offset {
+    fun axis(length: Float, factor: Float, amount: Float): Float {
+        val room = (gap.toPx() - length * (factor - 1f).coerceAtLeast(0f) / 2f).coerceAtLeast(0f)
+        val travel = minOf(10.dp.toPx(), length * .15f, gap.toPx() * .82f)
+        return (amount * travel * limit).coerceIn(-room, room)
+    }
+    return Offset(axis(size.width, scale.x, p.x), axis(size.height, scale.y, p.y))
+}
+
+private fun Density.stretch(size: Size, p: Offset, depth: Float, limit: Float) = Offset(
+    1f + minOf(.065f, 13.dp.toPx() / size.width.coerceAtLeast(1f)) * limit *
+        (-.8f * depth + 1.52f * abs(p.x).coerceAtMost(1f) - .28f * abs(p.y)),
+    1f + minOf(.085f, 10.dp.toPx() / size.height.coerceAtLeast(1f)) * limit *
+        (-.78f * depth + 1.52f * abs(p.y).coerceAtMost(1f) - .27f * abs(p.x))
+)
+
 // Measure the gesture outside the transformed layer so the hit area stays fixed.
 // A child action or a scroll takes priority over the surrounding card.
-fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false): Modifier =
+fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: Int = 18, nativeDrag: Boolean = false, gap: Dp = 10.dp): Modifier =
     if (!enabled) this else composed {
         val depth = remember { Animatable(0f) }
         var displacement by remember { mutableStateOf(Offset.Zero) }
         var contact by remember { mutableStateOf(Offset(.5f, .5f)) }
-        val pull = animateOffsetAsState(displacement, spring(.51f, 1180f), label = "pull")
-        pointerInput(passive) {
+        val pull = animateOffsetAsState(displacement, spring(.53f, 1350f), label = "pull")
+        pointerInput(passive, nativeDrag) {
             coroutineScope {
                 var animation: Job? = null
                 awaitEachGesture {
                     val down = awaitFirstDown(passive, if (passive) PointerEventPass.Main else PointerEventPass.Initial)
                     val w = size.width.coerceAtLeast(1).toFloat()
                     val h = size.height.coerceAtLeast(1).toFloat()
-                    fun local(p: Offset) = Offset((p.x / w).coerceIn(0f, 1f), (p.y / h).coerceIn(0f, 1f))
+                    fun local(p: Offset) = Offset(p.x / w, p.y / h)
                     contact = local(down.position)
                     animation?.cancel()
                     animation = launch {
@@ -70,17 +104,26 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false): Modifier
                         depth.animateTo(1f, spring(.55f, 930f))
                     }
                     var scrolling = false
+                    var pulling = false
                     try {
                         while (true) {
-                            val move = awaitPointerEvent(PointerEventPass.Final).changes.find { it.id == down.id } ?: break
+                            val move = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == down.id } ?: break
+                            val distance = move.position - down.position
+                            // Only a deliberate hold can take over a drag from a list.
+                            // Preserve native gestures such as text selection and switching.
+                            if (!nativeDrag && move.pressed &&
+                                move.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis &&
+                                distance.getDistance() > viewConfiguration.touchSlop) pulling = true
+                            if (pulling) move.consume()
                             if (!move.pressed) break
-                            if (move.isConsumed && move.position != move.previousPosition) {
+                            val final = awaitPointerEvent(PointerEventPass.Final).changes.find { it.id == down.id } ?: break
+                            if (!pulling && final.isConsumed && move.position != move.previousPosition) {
                                 scrolling = true
                                 break
                             }
                             contact = local(move.position)
-                            val delta = (move.position - down.position) / 35.dp.toPx()
-                            displacement = delta / maxOf(1f, delta.getDistance())
+                            val delta = distance / 38.dp.toPx()
+                            displacement = delta / kotlin.math.sqrt(1f + delta.getDistanceSquared())
                         }
                     } finally {
                         animation?.cancel()
@@ -90,7 +133,7 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false): Modifier
                             else {
                                 // Give even a quick tap a visible rebound without delaying the action.
                                 if (depth.value < .6f) depth.snapTo(.6f)
-                                depth.animateTo(0f, spring(.41f, 490f))
+                                depth.animateTo(0f, spring(.43f, 455f))
                             }
                         }
                     }
@@ -100,21 +143,26 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false): Modifier
             val p = pull.value
             val d = depth.value
             val limit = if (passive) .6f else 1f
-            val travel = minOf(8.dp.toPx(), size.minDimension * .13f) * limit
-            translationX = p.x * travel
-            translationY = p.y * travel
-            val x = minOf(.065f, 13.dp.toPx() / size.width.coerceAtLeast(1f)) * limit
-            val y = minOf(.085f, 10.dp.toPx() / size.height.coerceAtLeast(1f)) * limit
-            scaleX = 1f + x * (-.8f * d + 1.55f * abs(p.x) - .28f * abs(p.y))
-            scaleY = 1f + y * (-.78f * d + 1.6f * abs(p.y) - .27f * abs(p.x))
+            val scale = stretch(size, p, d, limit)
+            val shift = shift(size, p, scale, limit, gap)
+            translationX = shift.x
+            translationY = shift.y
+            scaleX = scale.x
+            scaleY = scale.y
         }.drawWithContent {
             drawContent()
             val d = depth.value.coerceIn(0f, 1f)
             if (d > .01f && size.minDimension > 0f) {
-                val hit = contact
-                // Two linear glints travel along the nearest edges, never across the label.
-                val x = hit.x * size.width
-                val y = hit.y * size.height
+                // Invert the layer transform to keep the light under the finger.
+                val p = pull.value
+                val limit = if (passive) .6f else 1f
+                val scale = stretch(size, p, depth.value, limit)
+                val shift = shift(size, p, scale, limit, gap)
+                val x = (center.x + ((contact.x - .5f) * size.width - shift.x) / scale.x).coerceIn(0f, size.width)
+                val y = (center.y + ((contact.y - .5f) * size.height - shift.y) / scale.y).coerceIn(0f, size.height)
+                val hit = Offset(x / size.width, y / size.height)
+                val corner = CornerRadius(minOf(radius.dp.toPx(), size.minDimension * .5f))
+                contactLight(Offset(x, y), d * limit, Offset.Zero, size, corner)
                 val reach = minOf(68.dp.toPx(), size.width * .46f)
                 val ry = minOf(48.dp.toPx(), size.height * .45f)
                 val inset = 1.dp.toPx()
@@ -184,7 +232,7 @@ fun GlassIcon(onClick: () -> Unit, enabled: Boolean = true, content: @Composable
 
 @Composable
 fun GlassSwitch(checked: Boolean, change: (Boolean) -> Unit) {
-    Switch(checked, change, Modifier.liquid().bounceOnChange(checked), colors = SwitchDefaults.colors(
+    Switch(checked, change, Modifier.liquid(nativeDrag = true).bounceOnChange(checked), colors = SwitchDefaults.colors(
         checkedTrackColor = green.copy(alpha = .32f), checkedThumbColor = green,
         checkedBorderColor = green.copy(alpha = .7f), uncheckedTrackColor = tint,
         uncheckedThumbColor = muted, uncheckedBorderColor = line))
@@ -233,6 +281,7 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
             backdrop: GraphicsLayer? = null, content: @Composable RowScope.(Int, Boolean) -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
     var held by remember { mutableStateOf<Int?>(null) }
+    var finger by remember { mutableStateOf(Offset.Zero) }
     var vertical by remember { mutableFloatStateOf(0f) }
     val destination = drag ?: held?.toFloat() ?: index.toFloat()
     val touching = held != null || drag != null
@@ -247,12 +296,14 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
             .pointerInput(count) {
                 awaitEachGesture {
                     val down = awaitFirstDown(false, PointerEventPass.Initial)
+                    finger = down.position
                     held = (down.position.x * count / size.width).toInt().coerceIn(0, count - 1)
                     try {
                         while (true) {
                             val change = awaitPointerEvent(PointerEventPass.Final).changes.find { it.id == down.id } ?: break
                             if (!change.pressed) break
                             if (change.isConsumed && drag == null && change.position != change.previousPosition) break
+                            finger = change.position
                             vertical = ((change.position.y - down.position.y) / size.height).coerceIn(-1f, 1f)
                         }
                     } finally { held = null; vertical = 0f }
@@ -285,6 +336,7 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
                     top, top + Offset(width, height)), top, bounds, radius)
                 drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .23f + .16f * d),
                     Color.Transparent, Color(0x3073C4FB)), top.y, top.y + height), top, bounds, radius)
+                contactLight(finger, d, top, bounds, radius)
                 drawRoundRect(Brush.linearGradient(listOf(Color(0xCEFFFFFF), Color(0x2656E3EE),
                     Color(0xAAE5FFFA)), top, top + Offset(width, height)), top, bounds, radius,
                     style = Stroke((1f + .55f * d).dp.toPx()))

@@ -50,7 +50,7 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
         text = {
             Column {
                 Text("Pilih aplikasi keuangan resmi. Satu aplikasi dihubungkan ke satu rekening.", fontSize = 13.sp)
-                OutlinedTextField(query, { query = it }, Modifier.liquid(), shape = corners, colors = glassFields(), label = { Text("Cari nama atau paket") }, singleLine = true)
+                OutlinedTextField(query, { query = it }, Modifier.liquid(nativeDrag = true), shape = corners, colors = glassFields(), label = { Text("Cari nama atau paket") }, singleLine = true)
                 val matches = apps.orEmpty().filter { it.first.contains(query,true) || it.second.contains(query,true) }
                 if (matches.isEmpty()) Text(if (apps == null) "Memuat…" else "Aplikasi tidak ditemukan.")
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {

@@ -1,10 +1,10 @@
-# ARTAGO 0.9.4
+# ARTAGO 0.9.5
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
 ## Navigasi dan pengaturan
 
-Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Bilah navigasi mengambang di atas daftar. Konten dapat digulir di belakangnya. Pada Android 12 ke atas dengan akselerasi grafis, bagian di balik bilah tampak buram. Saat ditahan, indikator terangkat dan membesar. Tombol dan kartu mengikuti arah geseran pendek dan memantul saat dilepas. Pantulan bergerak di tepi komponen yang disentuh. Saat daftar mulai bergulir, respons tekan dilepas. Menahan tombol angka tidak mengubah nominal. Tahan tombol hapus untuk mengosongkan nominal.
+Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Bilah navigasi mengambang di atas daftar. Konten dapat digulir di belakangnya. Pada Android 12 ke atas dengan akselerasi grafis, bagian di balik bilah tampak buram. Saat ditahan, indikator terangkat dan membesar. Tombol dan kartu mengikuti arah geseran pendek dan memantul saat dilepas. Cahaya lembut mengikuti titik sentuh di dalam komponen dan di tepinya. Tahan lalu tarik ke atas, bawah, kanan, kiri atau diagonal untuk meregangkan tombol asal. Geser langsung untuk menggulir daftar. Menahan tombol angka tidak mengubah nominal. Tahan tombol hapus untuk mengosongkan nominal.
 
 Di Beranda, **Tambah transaksi** ada tepat di bawah saldo dan di atas Arus kas. Pada tab Transaksi, tombol ini ada di bawah judul sebelum filter. Tombol ikut bergulir bersama konten. Jika belum ada rekening aktif, gunakan **Tambah sumber dana** di posisi yang sama.
 

@@ -158,7 +158,7 @@ private fun MonthGrid(month: YearMonth, range: Period, move: (YearMonth) -> Unit
                                 val day = shown.atDay(number)
                                 val edge = day == range.from || day == range.to
                                 val inside = day in range.from..range.to
-                                Box(Modifier.weight(1f).fillMaxHeight().liquid().testTag("day-$day")
+                                Box(Modifier.weight(1f).fillMaxHeight().liquid(radius = 24, gap = 3.dp).testTag("day-$day")
                                     .semantics { contentDescription = day.format(dateFmt); selected = inside }
                                     .clickable(interactionSource = null, indication = null) { choose(day) },
                                     contentAlignment = Alignment.Center) {
