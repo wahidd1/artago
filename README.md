@@ -1,0 +1,25 @@
+# ARTAGO Uji
+
+APK diagnostik pribadi untuk menguji pola notifikasi transaksi di iQOO Z7 5G. Belum menghitung saldo atau menyimpan buku transaksi.
+
+## Uji di perangkat
+
+1. Pasang APK debug dari build lokal. Buka **ARTAGO Uji** lalu pilih **Pilih aplikasi**. Cari aplikasi keuangan yang memang digunakan. Periksa nama dan identitas paket sebelum memilih.
+2. Ketuk **Buka akses notifikasi**. Android memberikan akses luas ke notifikasi yang tersedia bagi layanan ini. Jika tidak nyaman, jangan aktifkan. Kembali ke ARTAGO dan tunggu status Terhubung.
+3. Ketuk **Mulai uji**. Biarkan aplikasi berjalan di latar belakang. Tunggu transaksi rutin berikutnya. Tidak perlu membuat pembayaran khusus. Notifikasi lama tidak diambil.
+4. Kembali ke aplikasi dan ketuk **Hentikan uji**. Bandingkan jumlah sampel dengan notifikasi yang benar-benar muncul. Catat sumber, jenis aktivitas, status berhasil atau gagal, dan apakah layar terkunci. Hindari mencatat informasi rekening atau kode keamanan.
+5. Periksa pola sebelum memilih **Ekspor JSON**. Pilih folder lokal pribadi. Hanya bagikan pola yang sudah diperiksa. Hapus sampel dan cabut akses dari pengaturan setelah uji selesai.
+
+Sesi dibatasi 100 sampel. Pilihan sumber dan sampel berada di memori dan hilang bila proses dihentikan. Ekspor bertahan di lokasi tujuan. Menghapus sampel di aplikasi tidak menghapus berkas hasil ekspor.
+
+Filter berbasis daftar kata dapat melewatkan variasi bahasa, menyamarkan nama yang mirip kata umum secara tidak sempurna, atau menganggap pesan lain sebagai transaksi. Tanda kunci yang pernah muncul hanya menunjukkan penggunaan ulang identitas notifikasi. Jangan memakai tanda ini untuk menyimpulkan transaksi ganda.
+
+## Build Windows
+
+Gunakan Android Studio dengan JDK bawaan dan Android SDK Platform 36.1. Pastikan lokasi SDK tersedia melalui local.properties atau ANDROID_HOME.
+
+~~~powershell
+./gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+~~~
+
+Hasil build ada di app/build/outputs/apk/debug/app-debug.apk. Jangan masukkan ekspor, local.properties atau kunci penandatanganan ke Git.
