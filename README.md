@@ -1,10 +1,12 @@
-# ARTAGO 0.9.1
+# ARTAGO 0.9.2
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
 ## Navigasi dan pengaturan
 
-Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Tampilan kaca menggunakan animasi pegas, gradasi, dan pantulan sentuhan di Jetpack Compose.
+Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Latar tetap diam. Saat tombol ditekan dan digeser, tepi kaca memantulkan cahaya di dekat jari. Android 13 ke atas dengan akselerasi grafis juga menggunakan shader untuk membiaskan isi kontrol saat ditekan. Perangkat lain menggunakan pantulan dan riak Canvas.
+
+Di Beranda, **Tambah transaksi** ada tepat di bawah saldo dan di atas Arus kas. Pada tab Transaksi, tombol ini ada di bawah judul sebelum filter. Tombol ikut bergulir bersama konten. Jika belum ada rekening aktif, gunakan **Tambah sumber dana** di posisi yang sama.
 
 Di **Pengaturan**, bagian **Keuangan & data** berisi target, pencocokan saldo dan cadangan. **Pencatatan pintar** mengelompokkan otomatisasi, identitas pemilik rekening, dan izin. Ketuk **Akses notifikasi** untuk membuka rincian dan tombol izin. Di **Sumber dana**, ketuk rekening untuk memeriksa atau mengganti aplikasi yang ditautkan.
 

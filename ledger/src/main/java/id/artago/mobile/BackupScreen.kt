@@ -108,7 +108,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
                 OutlinedTextField(typed, {
                     typed = normalizeCode(it).take(32)
                     message = ""
-                }, Modifier.fillMaxWidth(), enabled = !book.busy, singleLine = true,
+                }, Modifier.fillMaxWidth().liquid(!book.busy), enabled = !book.busy, singleLine = true,
                     shape = corners, colors = glassFields(), label = { Text("Kode pemulihan") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))

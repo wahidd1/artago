@@ -77,7 +77,7 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
 fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
     val focus = plans.filter { it.used(data) >= it.amount }.maxByOrNull { it.used(data) - it.amount }
         ?: plans.find { it.name == ALL } ?: plans.firstOrNull()
-    Row(Modifier.fillMaxWidth().frost().liquid().clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().liquid(radius = 22).frost().clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Target pengeluaran", fontWeight = FontWeight.Medium)
             if (focus != null) {

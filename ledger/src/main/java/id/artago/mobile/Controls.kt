@@ -78,7 +78,7 @@ fun Preferences(book: Book, accounts: List<Account>) {
         text = {
             Column {
                 Text("Masukkan nama lengkap seperti di notifikasi. Pisahkan variasi dengan tanda titik koma. Data hanya di HP ini.")
-                OutlinedTextField(alias, { alias = it.take(240) }, shape = corners, colors = glassFields(), label = { Text("Nama dan variasi") })
+                OutlinedTextField(alias, { alias = it.take(240) }, Modifier.liquid(), shape = corners, colors = glassFields(), label = { Text("Nama dan variasi") })
                 Text("Nama dan tujuan harus cocok dengan satu rekening aktif agar transfer dicatat otomatis.", fontSize = 14.sp)
             }
         }, confirmButton = {

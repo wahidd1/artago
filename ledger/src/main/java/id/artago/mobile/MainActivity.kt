@@ -185,7 +185,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.9.1   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.9.2   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {
@@ -201,7 +201,14 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 }
                                 Spacer(Modifier.height(16.dp))
                                 BalanceCard(summary) { if (active.isEmpty()) tab = 2 else monthDetails = true }
+                                Spacer(Modifier.height(12.dp))
                             } else PageHeading("Transaksi")
+                            Action(if (active.isEmpty()) "+  Tambah sumber dana" else "+  Tambah transaksi") {
+                                val account = preferred(active, rows)
+                                if (account == null) book.open(Account(name = "", type = "Bank", opening = null))
+                                else book.open(Entry(source = account.id, target = null, kind = Kind.OUT, amount = 0,
+                                    fee = 0, category = "", note = "", time = System.currentTimeMillis()))
+                            }
                             RangeControl(mode, period) { picking = true }
                             if (tab == 0) {
                                 CashFlow(filtered)
@@ -252,12 +259,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     }
                 }
             }
-            Dock(tab, active.isEmpty(), { tab = it }) {
-                val a = preferred(active, rows)
-                if (a == null) book.open(Account(name = "", type = "Bank", opening = null))
-                else book.open(Entry(source = a.id, target = null, kind = Kind.OUT, amount = 0,
-                    fee = 0, category = "", note = "", time = System.currentTimeMillis()))
-            }
+            Dock(tab) { tab = it }
         }
     }
     if (monthDetails) MonthlySheet(accounts, rows, today, { monthDetails = false }) { account ->

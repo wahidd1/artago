@@ -2,6 +2,7 @@ package id.artago.mobile
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import java.io.File
@@ -21,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 class GlassTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
-    private fun screenshot(name: String) {
+    private fun screenshot(name: String): Bitmap {
         val directory = File("build/previews")
         directory.mkdirs()
         val image = ui.runOnIdle {
@@ -31,6 +32,7 @@ class GlassTest {
             bitmap
         }
         File(directory, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return image
     }
     private fun awaitText(value: String) {
         try {
@@ -51,7 +53,26 @@ class GlassTest {
         }
         awaitText("Rp3.662.000")
         ui.onNodeWithText("Total saldo bulan ini").assertExists()
-        screenshot("beranda")
+        val add = ui.onNodeWithText("+  Tambah transaksi")
+        fun top(label: String) = ui.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.top
+        val addTop = add.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(top("Total saldo bulan ini") < addTop && addTop < top("Arus kas"))
+        val still = screenshot("beranda")
+        add.performTouchInput { down(center); moveTo(Offset(width * .78f, height * .24f), 90) }
+        val touched = screenshot("sentuh")
+        add.performTouchInput { cancel() }
+        val bounds = add.fetchSemanticsNode().boundsInRoot
+        var changed = 0
+        for (y in 0 until still.height step 12) {
+            for (x in 0 until still.width step 12) {
+                if (still.getPixel(x, y) != touched.getPixel(x, y)) {
+                    assertTrue("Light escaped the touched row", y >= bounds.top - 32 && y <= bounds.bottom + 32)
+                    changed++
+                }
+            }
+        }
+        assertTrue(changed > 0)
+        ui.onNodeWithText("Total saldo bulan ini").assertExists()
         ui.onNodeWithTag("dock").performTouchInput { swipeRight() }
         awaitText("Keuangan & data")
         ui.onNodeWithTag("dock").performTouchInput { swipeLeft() }
@@ -88,6 +109,7 @@ class GlassTest {
         ui.onNodeWithText("Simpan").performClick()
         awaitText("Rp3.636.000")
         ui.onNodeWithText("Transaksi").performClick()
+        assertTrue(add.fetchSemanticsNode().boundsInRoot.bottom < top("Sumber"))
         screenshot("riwayat")
         ui.onNodeWithText("Pengaturan").performClick()
         screenshot("pengaturan")

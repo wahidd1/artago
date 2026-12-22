@@ -212,7 +212,7 @@ private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, a
                 }
                 DropdownMenu(menu, { menu = false }, shape = corners, containerColor = paper.copy(alpha = .97f)) {
                     accounts.forEach { a ->
-                        DropdownMenuItem({ Text(a.name) }, { choice = a.id; menu = false })
+                        DropdownMenuItem({ Text(a.name) }, { choice = a.id; menu = false }, modifier = Modifier.liquid())
                     }
                 }
             }

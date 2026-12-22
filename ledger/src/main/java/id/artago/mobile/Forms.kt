@@ -36,7 +36,7 @@ fun Choice(label: String, value: String, options: List<String>, select: (Int) ->
             }
             DropdownMenu(expanded, { expanded = false }, shape = corners, containerColor = paper.copy(alpha = .97f)) {
                 options.forEachIndexed { i, name ->
-                    DropdownMenuItem({ Text(name) }, { expanded = false; select(i) })
+                    DropdownMenuItem({ Text(name) }, { expanded = false; select(i) }, modifier = Modifier.liquid())
                 }
             }
         }
@@ -99,7 +99,7 @@ fun Form(book: Book, title: String, body: @Composable ColumnScope.() -> Unit) {
 fun Field(label: String, value: String, money: Boolean = false, update: (String) -> Unit) {
     OutlinedTextField(value, {
         if (!money || (it.length <= 12 && it.all { c -> c in '0'..'9' })) update(it.trimStartIfMoney(money))
-    }, Modifier.fillMaxWidth(), colors = glassFields(), label = { Text(label) }, singleLine = true, shape = corners,
+    }, Modifier.fillMaxWidth().liquid(), colors = glassFields(), label = { Text(label) }, singleLine = true, shape = corners,
         keyboardOptions = KeyboardOptions(keyboardType = if (money) KeyboardType.Number else KeyboardType.Text))
 }
 
@@ -226,7 +226,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             }
             LensRow(kind.ordinal, Kind.entries.size, chooseKind) {
                 Kind.entries.forEach { item ->
-                    Box(Modifier.weight(1f).clip(corners).liquid().clickable { chooseKind(item.ordinal) }
+                    Box(Modifier.weight(1f).clip(corners).clickable { chooseKind(item.ordinal) }
                         .heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
                         Text(item.label, color = if (item == kind) ink else Color.White, fontWeight = FontWeight.Medium)
                     }
@@ -235,7 +235,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             if (book.partner != null) Text("Dua notifikasi akan disimpan sebagai satu transfer.", color = green)
             if (e.merchantKey != null && kind == Kind.OUT) Text("Pilihan kategori dipakai lagi untuk " + e.merchantKey + ".", color = muted, fontSize = 13.sp)
             e.origin?.let { Text("Notifikasi · $it", color = green, fontSize = 13.sp) }
-            Column(Modifier.fillMaxWidth().frost(24, true).liquid().clickable {
+            Column(Modifier.fillMaxWidth().liquid(radius = 24).frost(24, true).clickable {
                 typingFee = false; replace = amount.isNotBlank()
             }.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -283,7 +283,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                 if (book.reviewing != null && kind == Kind.IN && !merchant && accounts.any { it.type == MERCHANT && it.active })
                     Text("Untuk pencairan saldo usaha, pilih Transfer dari rekening usaha.", color = muted)
             }
-            Row(Modifier.fillMaxWidth().frost(16).liquid().clickable { details = true }.padding(horizontal = 12.dp).heightIn(min = 48.dp),
+            Row(Modifier.fillMaxWidth().liquid(radius = 16).frost(16).clickable { details = true }.padding(horizontal = 12.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(note.ifBlank { "+ Catatan" }, Modifier.weight(1f), color = green, maxLines = 1)
                 Text((if (date.toLocalDate() == LocalDate.now()) "Hari ini" else date.format(dateFmt)) +

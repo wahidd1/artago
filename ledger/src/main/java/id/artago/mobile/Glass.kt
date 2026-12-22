@@ -13,8 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.*
-import androidx.compose.foundation.gestures.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -38,14 +36,7 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
         onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = muted,
         surfaceContainer = paper, surfaceContainerHigh = Color(0xF51B3947),
         primaryContainer = Color(0xFF255A5E), outline = Color(0x667DB4C6), error = coral)) {
-        var touch by remember { mutableStateOf(Offset(.82f, .22f)) }
-        val light = animateOffsetAsState(touch, spring(.94f, 90f), label = "ambient light")
-        Box(Modifier.fillMaxSize().background(Color(0xFF06131F)).pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown(false, PointerEventPass.Initial)
-                touch = Offset(down.position.x / size.width, down.position.y / size.height)
-            }
-        }) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF06131F))) {
             Canvas(Modifier.fillMaxSize()) {
                 fun glow(x: Float, y: Float, r: Float, c: Color) {
                     val p = Offset(x * size.width, y * size.height)
@@ -57,11 +48,6 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
                 glow(.06f, .42f, .32f, Color(0x6635ADA5))
                 glow(.86f, .72f, .5f, Color(0x78353380))
                 glow(-.06f, .87f, .75f, Color(0xDB135F65))
-            }
-            Canvas(Modifier.matchParentSize()) {
-                val p = light.value
-                drawRect(Brush.radialGradient(listOf(Color(0x265FFAE0), Color.Transparent),
-                    Offset(size.width * p.x, size.height * p.y), size.width * .68f))
             }
             CompositionLocalProvider(LocalContentColor provides Color.White) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = font, fontSize = 16.sp,
@@ -75,9 +61,7 @@ fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
     val shape = RoundedCornerShape(radius.dp)
     val colors = if (strong) listOf(Color(0x91358185), Color(0x4A36969D), Color(0x55254380))
         else listOf(Color(0x2FF0FFFF), Color(0x0DCCEEFF), Color(0x17BBDEFF))
-    return clip(shape).background(Brush.linearGradient(colors))
-        .background(Brush.verticalGradient(listOf(Color(0x11FFFFFF), Color.Transparent, Color(0x071BB9E0))))
-        .border(1.dp, Brush.linearGradient(listOf(Color(0x90E2FFFF), line, Color(0x16E2FFFF), line)), shape)
+    return clip(shape).polished(radius).background(Brush.linearGradient(colors))
 }
 
 @Composable
@@ -113,7 +97,7 @@ fun Section(title: String) {
 @Composable
 fun BalanceCard(data: MonthBalance, details: () -> Unit) {
     val total = data.total
-    Box(Modifier.fillMaxWidth().frost(30, true).liquid().clickable(onClick = details)) {
+    Box(Modifier.fillMaxWidth().liquid(radius = 26).frost(26, true).clickable(onClick = details)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
@@ -129,19 +113,19 @@ fun BalanceCard(data: MonthBalance, details: () -> Unit) {
                 drawPath(wave, Color(0xFFAAFFF1).copy(alpha = .06f + k * k * .19f), style = Stroke(.7.dp.toPx()))
             }
         }
-        Column(Modifier.padding(22.dp)) {
+        Column(Modifier.padding(horizontal = 19.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Total saldo bulan ini",
                     Modifier.weight(1f), fontSize = 16.sp)
                 Icon(Icons.Outlined.KeyboardArrowRight, "Rincian saldo")
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(3.dp))
             Money(when {
                 total == null -> "Rp—"
                 total < 0 -> signed(total)
                 else -> rupiah(total)
-            }, 46, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(14.dp))
+            }, 39, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
             Text(data.dates.caption(), color = green, fontSize = 14.sp)
             Text("Dihitung hingga " + data.through.format(dateFmt), fontSize = 13.sp)
             if (data.missing.isNotEmpty()) Text("${data.missing.size} rekening belum dihitung · Isi saldo awal →",
@@ -202,7 +186,7 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
 @Composable
 fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> Unit) {
     val color = when(e.kind) { Kind.IN -> green; Kind.OUT -> coral; Kind.MOVE -> Color(0xFFB7C7FF) }
-    Row(Modifier.fillMaxWidth().frost(20).liquid().clickable(onClick = open).padding(14.dp),
+    Row(Modifier.fillMaxWidth().liquid(radius = 20).frost(20).clickable(onClick = open).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).background(color.copy(alpha = .13f), CircleShape), contentAlignment = Alignment.Center) {
             Text(when(e.kind) { Kind.IN -> "↙"; Kind.OUT -> "↗"; Kind.MOVE -> "⇄" }, color = color, fontSize = 21.sp)
@@ -228,24 +212,17 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> U
 }
 
 @Composable
-fun Dock(tab: Int, empty: Boolean, switch: (Int) -> Unit, add: () -> Unit) {
+fun Dock(tab: Int, switch: (Int) -> Unit) {
     val labels = listOf("Beranda", "Transaksi", "Pengaturan", "Laporan")
     val icons = listOf(Icons.Outlined.Home, Icons.Outlined.List, Icons.Outlined.Settings)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 6.dp)) {
-        AnimatedVisibility(tab == 0 || tab == 1, enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()) {
-            Column {
-                Action(if (empty) "+  Tambah sumber dana" else "+  Tambah transaksi", click = add)
-                Spacer(Modifier.height(10.dp))
-            }
-        }
         val order = listOf(0, 1, 3, 2)
         LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true) {
             order.forEach { i ->
                 val title = labels[i]
                 val color by animateColorAsState(if (tab == i) green else muted, label = "tab")
                 Column(Modifier.weight(1f).clip(corners)
-                    .liquid().clickable { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    .clickable { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (i == 3) Canvas(Modifier.size(24.dp)) {
                         listOf(.36f,.8f,.57f).forEachIndexed { index, h ->
                             val x = size.width * (.22f + index * .28f)

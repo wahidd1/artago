@@ -48,7 +48,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             LensRow(mode, 4, choose) {
                 listOf("Hari ini", "Minggu", "Bulan", "Tanggal").forEachIndexed { i, label ->
                     Box(Modifier.weight(1f).clip(corners)
-                        .liquid().clickable { choose(i) }
+                        .clickable { choose(i) }
                         .heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
                         Text(label, fontSize = 14.sp, color = if (i == mode) ink else Color.White)
                     }
