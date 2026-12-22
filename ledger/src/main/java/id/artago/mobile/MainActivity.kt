@@ -31,6 +31,9 @@ val periods = listOf("Hari ini", "Minggu ini", "Bulan ini", "Pilih tanggal")
 val categories = listOf("Makan", "Transportasi", "Belanja", "Tagihan", QRIS, "Gaji", "Lainnya")
 
 class Book(app: Application) : AndroidViewModel(app) {
+    val options = (app as Artago).options
+    var hidden by mutableStateOf(options.hidden)
+    var partner: Suggestion? = null
     private val db = (app as Artago).database
     private val store = db.store()
     val pending = store.pending()
@@ -39,12 +42,13 @@ class Book(app: Application) : AndroidViewModel(app) {
     var edit by mutableStateOf<Any?>(null)
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
-    fun open(value: Any?, suggestion: Suggestion? = null) {
+    fun open(value: Any?, suggestion: Suggestion? = null, other: Suggestion? = null) {
+        partner = other
         error = ""
         reviewing = suggestion
         edit = value
     }
-    fun commit(value: Any, remove: Boolean = false) {
+    fun commit(value: Any, remove: Boolean = false, done: () -> Unit = {}) {
         if (busy) return
         busy = true
         viewModelScope.launch {
@@ -54,10 +58,19 @@ class Book(app: Application) : AndroidViewModel(app) {
                     is Entry -> if (remove) store.delete(value) else {
                         require(value.valid())
                         val token = reviewing?.token
-                        if (token != null) store.resolve(token, value) else store.save(value)
+                        if (token != null) {
+                            val pair = partner
+                            if (pair != null && (value.kind != Kind.MOVE || value.source != pair.account ||
+                                value.target != reviewing?.account || value.amount != pair.amount)) {
+                                error = "Pasangan berubah. Kembali dan tinjau secara terpisah."
+                                return@launch
+                            }
+                            store.resolve(token, value, pair?.token)
+                        } else store.save(value)
                     }
                     is Suggestion -> store.resolve(value.token, null)
                 }
+                done()
                 open(null)
             } catch (e: SQLiteConstraintException) {
                 error = "Periksa nama sumber dana dan rekening tujuan."
@@ -78,7 +91,9 @@ class MainActivity : ComponentActivity() {
             val font = FontFamily(Font(R.font.plex_regular), Font(R.font.plex_medium, FontWeight.Medium))
             GlassTheme(font) {
                 val data by book.data.collectAsState(null)
-                data?.let { Dashboard(book, it.first, it.second) }
+                CompositionLocalProvider(Conceal provides (book.hidden && book.edit == null)) {
+                    data?.let { Dashboard(book, it.first, it.second) }
+                }
             }
         }
     }
@@ -119,7 +134,9 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
         if (editing != null) { if (!book.busy) book.open(null) } else tab = 0
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        if (editing is Account) AccountForm(book, editing, accounts)
+        if (editing === Reconcile && active.isNotEmpty()) ReconcileScreen(book, active, balances)
+        else if (editing is Account) AccountForm(book, editing, accounts)
+        else if (editing is Entry && editing.adjustment == true) CorrectionDetails(book, editing, names[editing.source].orEmpty())
         else if (editing is Entry) EntryForm(book, editing, accounts)
         else {
             key(tab) {
@@ -128,6 +145,8 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     if (tab == 2) {
                         item {
                             PageHeading("Pengaturan")
+                            Preferences(book, active)
+                            Spacer(Modifier.height(12.dp))
                             AccessPanel(accounts)
                             Spacer(Modifier.height(18.dp))
                             Section("Sumber dana")
@@ -138,13 +157,20 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.5   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.6   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {
                         item {
                             if (tab == 0) {
-                                Brand()
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Brand()
+                                    Spacer(Modifier.weight(1f))
+                                    TextButton({
+                                        book.hidden = !book.hidden
+                                        book.options.hidden = book.hidden
+                                    }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
+                                }
                                 Spacer(Modifier.height(16.dp))
                                 BalanceCard(active, balances) { tab = 2 }
                             } else PageHeading("Transaksi")
@@ -167,7 +193,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         }
                         if (tab == 0) {
                             val merchants = active.filter { it.type == MERCHANT }
-                            if (pending.isNotEmpty()) item { Inbox(book, pending, names, rows, merchants) }
+                            if (pending.isNotEmpty()) item { Inbox(book, pending, names, rows, merchants, active) }
                             val sales = filtered.filter { it.kind == Kind.IN && it.category == QRIS }
                             if (sales.isNotEmpty() || merchants.isNotEmpty()) item { MerchantPanel(book, merchants, sales) }
                             item {
@@ -189,7 +215,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                                     Text(day.format(dateFmt), Modifier.weight(1f), color = muted)
                                     val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
-                                    Text(signed(net), color = if (net < 0) coral else green)
+                                    Text(visibleAmount(signed(net)), color = if (net < 0) coral else green)
                                 }
                             }
                             items(group, key = { it.id }) { e ->

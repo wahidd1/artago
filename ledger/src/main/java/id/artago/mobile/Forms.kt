@@ -154,7 +154,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
 }
 
 @Composable
-private fun Pad(keyHeight: Dp, press: (String) -> Unit) {
+fun Pad(keyHeight: Dp, press: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         listOf("1","2","3","4","5","6","7","8","9","000","0","hapus").chunked(3).forEach { keys ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,6 +192,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     val sale = kind == Kind.IN && category == QRIS
     val draft = e.copy(source = source, target = if (move) target else null,
         amount = amount.toLongOrNull() ?: 0, fee = if (move || sale) fee.toLongOrNull() ?: 0 else 0,
+        automatic = if (category != e.category) false else e.automatic,
         kind = kind, note = note.trim(), category = if (move) "" else category, time = date.toInstant().toEpochMilli())
     var details by remember { mutableStateOf(false) }
     var typingFee by remember { mutableStateOf(false) }
@@ -228,6 +229,8 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                     }
                 }
             }
+            if (book.partner != null) Text("Dua notifikasi akan disimpan sebagai satu transfer.", color = green)
+            if (e.merchantKey != null && kind == Kind.OUT) Text("Pilihan kategori dipakai lagi untuk " + e.merchantKey + ".", color = muted, fontSize = 13.sp)
             e.origin?.let { Text("Notifikasi · $it", color = green, fontSize = 13.sp) }
             Column(Modifier.fillMaxWidth().frost(24, true).clickable {
                 typingFee = false; replace = amount.isNotBlank()

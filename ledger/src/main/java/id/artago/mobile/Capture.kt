@@ -8,14 +8,15 @@ import android.service.notification.StatusBarNotification
 import androidx.room.Room
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.security.MessageDigest
+
 
 class Artago : Application() {
+    val options by lazy { LocalOptions(this) }
     val database by lazy { Room.databaseBuilder(this, Ledger::class.java, "artago.db").build() }
 }
 
 object Detect {
-    private val skip = Regex("""otp|kode|sandi|\bpin\b|password|verifikasi|verification|passcode|rahasia|login|jangan bagikan|promo|voucher|diskon|penawaran|gratis|gagal|pending|tertunda|diproses|dibatalkan|failed|refund|pengembalian|cashback|permintaan|tagihan jatuh tempo""")
+    private val skip = Regex("""otp|kode|sandi|\bpin\b|password|verifikasi|verification|passcode|rahasia|login|jangan bagikan|promo|voucher|diskon|penawaran|gratis|belum berhasil|tidak berhasil|ditolak|unsuccessful|gagal|pending|tertunda|diproses|dibatalkan|failed|refund|pengembalian|cashback|permintaan|tagihan jatuh tempo""")
     private val money = Regex("""\b(?:rp\.?|idr)[\s\u00a0]*(\d{1,3}(?:\.\d{3})+|\d+)(?:,00)?(?!\d|[.,]\d)""")
     private val credit = Regex("""\b(menerima|diterima|transfer masuk|uang masuk|received)\b""")
     private val debit = Regex("""\b(pembayaran|bayar|pembelian|paid|didebit)\b""")
@@ -45,6 +46,7 @@ class Capture : NotificationListenerService() {
     companion object {
         val connected = MutableStateFlow(false)
         val failed = MutableStateFlow(false)
+        val last = MutableStateFlow(0L)
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     override fun onListenerConnected() { connected.value = true }
@@ -66,11 +68,11 @@ class Capture : NotificationListenerService() {
                 val extras = sbn.notification.extras
                 val fields = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT)
                     .map { extras.getCharSequence(it)?.toString().orEmpty() }
-                val (kind, amount) = Detect.parse(fields, account.type == MERCHANT) ?: return@launch
-                val identity = listOf(sbn.key, sbn.postTime, amount, kind).joinToString("|")
-                val token = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray())
-                    .joinToString("") { "%02x".format(it) }
-                store.enqueue(Suggestion(token, account.id, sbn.packageName, amount, kind, sbn.postTime))
+                val options = (application as Artago).options
+                options.last = sbn.postTime
+                last.value = sbn.postTime
+                val candidate = recognize(account, fields, options.aliases, sbn.key, sbn.postTime) ?: return@launch
+                store.accept(candidate, options.automatic)
                 failed.value = false
             } catch (e: CancellationException) {
                 throw e

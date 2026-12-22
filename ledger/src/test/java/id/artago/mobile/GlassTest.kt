@@ -6,6 +6,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +33,12 @@ class GlassTest {
         File(directory, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     private fun awaitText(value: String) {
-        ui.waitUntil(10000) { ui.onAllNodesWithText(value).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            ui.waitUntil(15000) { ui.onAllNodesWithText(value).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: ComposeTimeoutException) {
+            println(ui.onRoot().printToString())
+            throw e
+        }
     }
     @Test fun recordExpense() {
         val store = (ui.activity.application as Artago).database.store()
@@ -44,6 +51,10 @@ class GlassTest {
         }
         awaitText("Rp3.662.000")
         screenshot("beranda")
+        ui.onNodeWithText("Sembunyikan saldo").performClick()
+        ui.onNodeWithText("Rp3.662.000").assertDoesNotExist()
+        ui.onNodeWithText("Tampilkan saldo").performClick()
+        awaitText("Rp3.662.000")
         ui.onNodeWithText("+  Tambah transaksi").performClick()
         listOf("2", "5", "000").forEach { ui.onNodeWithText(it).performClick() }
         ui.onNodeWithText("Rp25.000").assertExists()
@@ -66,5 +77,50 @@ class GlassTest {
         screenshot("riwayat")
         ui.onNodeWithText("Pengaturan").performClick()
         screenshot("pengaturan")
+        ui.onNodeWithText("Cocokkan saldo").performClick()
+        listOf("6","0","0","000").forEach { ui.onNodeWithText(it).performClick() }
+        ui.onNodeWithText("Selisih −Rp31.000").assertExists()
+        ui.onNodeWithText("Catat penyesuaian").performClick()
+        awaitText("Rp600.000")
+        ui.onNodeWithText("Beranda").performClick()
+        awaitText("Rp3.605.000")
+        ui.onNodeWithText("Rp44.000").assertExists()
+        automaticLedger()
+    }
+
+    private fun automaticLedger() {
+        val database = androidx.room.Room.inMemoryDatabaseBuilder(ui.activity.application, Ledger::class.java).build()
+        val store = database.store()
+        try {
+            exerciseLedger(store)
+        } finally { database.close() }
+    }
+
+    private fun exerciseLedger(store: Store) {
+        runBlocking {
+            val a = Account(1, "Wallet", "Dompet digital", 100000, appId = "example.test")
+            store.save(a)
+            store.save(a.copy(id = 2, name = "Bank", appId = "example.bank"))
+            val s = recognize(a, listOf("Pembayaran GoFood Rp12.000 berhasil"), "", "k", 1000)!!
+            store.accept(s, true)
+            store.accept(s, true)
+            val e = store.entries().first().single()
+            assertEquals(true, e.automatic)
+            store.save(e.copy(category = "Belanja", automatic = false))
+            store.accept(s.copy(token = "another", amount = 16000, time = 2000), true)
+            assertEquals("Belanja", store.pending().first().single().category)
+            store.resolve("another", null)
+            store.accept(s.copy(token = "new", eventKey = "next", time = 5000), true)
+            assertEquals(1, store.entries().first().size)
+            assertEquals("new", store.pending().first().single().token)
+            store.resolve("new", null)
+            val sent = s.copy(token = "send", kind = Kind.MOVE)
+            val received = s.copy(token = "receive", account = 2, kind = Kind.IN)
+            store.accept(sent, true)
+            store.accept(received, true)
+            store.resolve(received.token, sent.draft().copy(target = 2, category = ""), sent.token)
+            assertTrue(store.pending().first().isEmpty())
+            assertEquals(2, store.entries().first().size)
+        }
     }
 }

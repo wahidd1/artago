@@ -29,10 +29,11 @@ data class Entry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val source: Long, val target: Long?, val kind: Kind, val amount: Long,
     val fee: Long, val category: String, val note: String, val time: Long,
-    val origin: String? = null
+    val origin: String? = null, val merchantKey: String? = null, val automatic: Boolean? = null,
+    val adjustment: Boolean? = null
 ) {
-    val incoming get() = if (kind == Kind.IN) amount else 0L
-    val outgoing get() = if (kind == Kind.OUT) amount else fee
+    val incoming get() = if (kind == Kind.IN && adjustment != true) amount else 0L
+    val outgoing get() = if (adjustment == true) 0L else if (kind == Kind.OUT) amount else fee
     fun valid() = amount in 1..999999999999L && fee in 0..999999999999L &&
         when (kind) {
             Kind.MOVE -> target != null && target != source && category != QRIS
@@ -81,7 +82,9 @@ fun preset(index: Int, day: LocalDate): Period {
 
 @Entity
 data class Suggestion(@PrimaryKey val token: String, val account: Long, val appId: String,
-    val amount: Long, val kind: Kind, val time: Long, val pending: Boolean = true)
+    val amount: Long, val kind: Kind, val time: Long, val pending: Boolean = true,
+    val own: Boolean? = null, val merchantKey: String? = null, val category: String? = null,
+    val eventKey: String? = null, val reason: String? = null)
 
 @Dao
 interface Store {
@@ -89,11 +92,29 @@ interface Store {
     suspend fun linked(pkg: String): Account?
     @Query("SELECT * FROM Suggestion WHERE pending=1 ORDER BY time DESC")
     fun pending(): Flow<List<Suggestion>>
-    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun enqueue(item: Suggestion)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun enqueue(item: Suggestion): Long
+    @Query("SELECT EXISTS(SELECT 1 FROM Entry WHERE (source=:account OR target=:account) AND amount=:amount AND time BETWEEN :start AND :endTime)")
+    suspend fun recorded(account: Long, amount: Long, start: Long, endTime: Long): Boolean
+    @Query("SELECT EXISTS(SELECT 1 FROM Suggestion WHERE account=:account AND (eventKey=:eventKey OR (pending=1 AND amount=:amount)) AND time BETWEEN :start AND :endTime)")
+    suspend fun seen(account: Long, amount: Long, eventKey: String?, start: Long, endTime: Long): Boolean
+    @Query("SELECT category FROM Entry WHERE merchantKey=:key AND kind='OUT' AND automatic IS NOT 1 AND category!='' ORDER BY id DESC LIMIT 1")
+    suspend fun learned(key: String): String?
+    @Transaction suspend fun accept(candidate: Suggestion, auto: Boolean) {
+        val s = candidate.copy(category = candidate.merchantKey?.let { learned(it) } ?: candidate.category)
+        val start = s.time - 3600000
+        val end = s.time + 3600000
+        val conflict = recorded(s.account, s.amount, start, end) || seen(s.account, s.amount, s.eventKey, start, end)
+        val fresh = enqueue(if (conflict) s.copy(reason = "Kemungkinan duplikat atau pembaruan notifikasi") else s)
+        if (fresh != -1L && auto && !conflict && s.reason == null && s.kind == Kind.OUT && s.merchantKey != null && s.own != true) {
+            resolve(s.token, s.draft().copy(automatic = true))
+        }
+    }
     @Query("UPDATE Suggestion SET pending=0, amount=0 WHERE token=:token AND pending=1")
     suspend fun finish(token: String): Int
-    @Transaction suspend fun resolve(token: String, entry: Entry?) {
-        if (finish(token) == 1 && entry != null) save(entry)
+    @Transaction suspend fun resolve(token: String, entry: Entry?, partner: String? = null) {
+        if (finish(token) != 1) return
+        if (partner != null) check(finish(partner) == 1)
+        if (entry != null) save(entry)
     }
     @Query("SELECT * FROM Account ORDER BY active DESC, id") fun accounts(): Flow<List<Account>>
     @Query("SELECT * FROM Entry ORDER BY time DESC, id DESC") fun entries(): Flow<List<Entry>>
@@ -102,8 +123,8 @@ interface Store {
     @Delete suspend fun delete(entry: Entry)
 }
 
-@Database(entities = [Account::class, Entry::class, Suggestion::class], version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)])
+@Database(entities = [Account::class, Entry::class, Suggestion::class], version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)])
 abstract class Ledger : RoomDatabase() {
     abstract fun store(): Store
 }
@@ -111,7 +132,7 @@ abstract class Ledger : RoomDatabase() {
 fun preferred(accounts: List<Account>, entries: List<Entry>): Account? {
     val active = accounts.filter { it.active }
     val last = entries.firstOrNull { row ->
-        row.kind == Kind.OUT && row.origin == null && active.any { it.id == row.source }
+        row.kind == Kind.OUT && row.adjustment != true && row.origin == null && active.any { it.id == row.source }
     }
     return active.find { it.id == last?.source } ?: active.firstOrNull { it.type != MERCHANT } ?: active.firstOrNull()
 }

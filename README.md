@@ -1,4 +1,4 @@
-# ARTAGO 0.5
+# ARTAGO 0.6
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -8,7 +8,17 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 
 4. Di Pengaturan, ketuk sumber dana, pilih aplikasi resmi lewat **Pilih aplikasi**, lalu simpan. Satu aplikasi dapat dikaitkan ke satu sumber dana. Pilih Lepaskan untuk menghapus kaitan.
 5. Aktifkan akses notifikasi untuk **ARTAGO** bila diinginkan. Android memberi akses luas. Isi notifikasi hanya diperiksa untuk aplikasi pilihan yang aktif. Akses ARTAGO Uji terpisah dan dapat dicabut.
-6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Jika kedua sisi transfer muncul, simpan satu transfer dan buang saran kedua. Saran tidak masuk laporan sebelum disimpan.
+6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Saran tidak masuk laporan sebelum disimpan.
+
+## Pencatatan pintar
+
+Di Pengaturan, isi nama pemilik rekening. Pisahkan variasi dengan titik koma. Nama hanya disimpan di perangkat. Pencocokan mengabaikan kapitalisasi dan spasi berlebih. Nama yang terlihat pada notifikasi menjadi petunjuk untuk meninjau transfer, bukan bukti bahwa kedua rekening milik pengguna.
+
+Jika ada satu notifikasi transfer dan satu penerimaan bernominal sama pada dua rekening dalam lima menit, pilih **Tinjau sebagai satu transfer**. Cek arah, waktu, dan biaya. Menyimpan akan menyelesaikan kedua saran bersama. Jika pasangan meragukan, tinjau satu per satu.
+
+**Simpan pembayaran otomatis** awalnya mati. Saat aktif, pembayaran sukses dengan satu nominal dan merchant yang dikenali dapat langsung dicatat. Aturan awal mencakup GoFood, GoRide, GoCar, Indomaret, Alfamart dan PLN. Kategori mengikuti catatan terkoreksi atau terkonfirmasi terbaru untuk merchant tersebut. Notifikasi berulang persis diabaikan. Nominal yang sama pada rekening sama atau pembaruan kunci notifikasi dalam satu jam diarahkan ke antrean. Ini heuristik yang bisa melewatkan atau salah mengenali transaksi. Verifikasi berkala dengan riwayat resmi.
+
+**Sembunyikan saldo** menyamarkan nominal di layar ringkasan, riwayat dan daftar rekening. Formulir detail, edit dan pencocokan masih menampilkan nilai. **Cocokkan saldo** membuat penyesuaian yang mengubah saldo saja. Periksa dulu transaksi terlewat agar tidak mencatat selisih dua kali.
 
 ## Saldo dan arus kas
 

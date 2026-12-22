@@ -1,0 +1,76 @@
+package id.artago.mobile
+
+import android.content.Context
+import java.security.MessageDigest
+
+class LocalOptions(context: Context) {
+    private val prefs = context.getSharedPreferences("options", Context.MODE_PRIVATE)
+    private val ownerFile = context.filesDir.resolve("owner.txt")
+    var aliases: String
+        get() = if (ownerFile.isFile) ownerFile.readText().trim() else ""
+        set(value) { ownerFile.writeText(value.trim()) }
+    var automatic: Boolean
+        get() = prefs.getBoolean("auto", false)
+        set(value) { prefs.edit().putBoolean("auto", value).apply() }
+    var hidden: Boolean
+        get() = prefs.getBoolean("hidden", false)
+        set(value) { prefs.edit().putBoolean("hidden", value).apply() }
+    var last: Long
+        get() = prefs.getLong("last", 0L)
+        set(value) { prefs.edit().putLong("last", value).apply() }
+}
+
+private fun digest(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+    .joinToString("") { "%02x".format(it) }
+
+private val merchants = mapOf(
+    "GoFood" to "Makan", "GoRide" to "Transportasi", "GoCar" to "Transportasi",
+    "Indomaret" to "Belanja", "Alfamart" to "Belanja", "PLN" to "Tagihan"
+)
+private val gap = Regex("""\s+""")
+private val risky = Regex("""\b(transfer|dikirim|mengirim|top\s?up|isi ulang|biaya|cashback|saldo|akan|belum|tidak|batal|tolak|ditolak|coba|dapatkan|hingga|maksimal|minimum|gagal|reversal|reversed|unsuccessful|jika|pencairan|pengembalian|menerima|diterima|masuk)\b""")
+private val paid = Regex("""\b(pembayaran|pembelian|bayar)\b.{0,110}\b(berhasil|sukses)\b""")
+private val currency = Regex("""\b(rp|idr)\.?\s*\d""")
+
+fun recognize(account: Account, fields: List<String>, names: String, key: String, time: Long): Suggestion? {
+    val business = account.type == MERCHANT
+    val (kind, amount) = Detect.parse(fields, business) ?: return null
+    val parts = fields.map { it.lowercase().trim().replace(gap, " ") }.distinct()
+    val text = parts.joinToString(" ")
+    val own = names.split(';', '\n').any { raw ->
+        val name = raw.trim().lowercase().replace(gap, " ")
+        name.length >= 4 && parts.any { Regex("""(?<![\p{L}\d])""" + Regex.escape(name) + """(?![\p{L}\d])""").containsMatchIn(it) }
+    }
+    val merchant = if (kind == Kind.OUT) merchants.keys.singleOrNull {
+        Regex("\\b" + it.lowercase() + "\\b").containsMatchIn(text)
+    } else null
+    val category = if (business && kind == Kind.IN) QRIS else merchants[merchant]
+    val reason = when {
+        own -> "Nama pemilik cocok · periksa transfer internal"
+        business -> "Periksa transaksi usaha dan biaya"
+        kind != Kind.OUT -> "Periksa asal dan tujuan dana"
+        merchant == null -> "Periksa penerima pembayaran"
+        risky.containsMatchIn(text) || !paid.containsMatchIn(text) || currency.findAll(text).count() != 1 ->
+            "Format pembayaran perlu diperiksa"
+        else -> null
+    }
+    return Suggestion(digest(listOf(key, time, amount, kind).joinToString("|")), account.id,
+        requireNotNull(account.appId), amount, kind, time, own = own, merchantKey = merchant,
+        category = category, eventKey = digest(key), reason = reason)
+}
+
+fun Suggestion.draft() = Entry(source = account, target = null, kind = kind, amount = amount,
+    fee = 0, category = category.orEmpty(), note = merchantKey.orEmpty(), time = time,
+    origin = appId, merchantKey = merchantKey)
+
+fun Suggestion.pairWith(others: List<Suggestion>): Suggestion? {
+    fun opposite(a: Suggestion, b: Suggestion) = a.account != b.account && a.amount == b.amount &&
+        kotlin.math.abs(a.time - b.time) <= 300000 &&
+        ((a.kind == Kind.MOVE && b.kind == Kind.IN) || (b.kind == Kind.MOVE && a.kind == Kind.IN))
+    val other = others.singleOrNull { opposite(this, it) } ?: return null
+    return other.takeIf { others.count { opposite(other, it) } == 1 }
+}
+
+fun correction(id: Long, difference: Long) = Entry(source = id, target = null,
+    kind = if (difference > 0) Kind.IN else Kind.OUT, amount = kotlin.math.abs(difference), fee = 0,
+    category = "", note = "Penyesuaian saldo", time = System.currentTimeMillis(), adjustment = true)

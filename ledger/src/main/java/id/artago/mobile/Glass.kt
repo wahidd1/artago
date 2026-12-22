@@ -70,7 +70,7 @@ fun Glass(modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Uni
 
 @Composable
 fun Money(label: String, max: Int, color: Color = Color.White, modifier: Modifier = Modifier) {
-    BasicText(label, modifier, maxLines = 1, style = LocalTextStyle.current.copy(
+    BasicText(visibleAmount(label), modifier, maxLines = 1, style = LocalTextStyle.current.copy(
         color = color, fontWeight = FontWeight.Medium, lineHeight = TextUnit.Unspecified,
         letterSpacing = (-0.035).em), autoSize = TextAutoSize.StepBased(11.sp, max.sp, 1.sp))
 }
@@ -191,7 +191,7 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> U
             Text(names[e.source].orEmpty() + (e.target?.let { " → " + names[it] } ?: ""),
                 color = muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text((if (showDate) e.local().format(dateFmt) else e.local().format(clockFmt)) +
-                if (e.origin != null) " · Notifikasi" else " · Manual", color = muted, fontSize = 12.sp)
+                when { e.automatic == true -> " · Otomatis"; e.origin != null -> " · Notifikasi"; else -> " · Manual" }, color = muted, fontSize = 12.sp)
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             Money(when (e.kind) {
@@ -211,11 +211,11 @@ fun MerchantPanel(book: Book, merchants: List<Account>, sales: List<Entry>) {
         Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("Usaha · QRIS", Modifier.weight(1f), fontWeight = FontWeight.Medium)
-            if (sales.isNotEmpty()) Text(rupiah(sales.sumOf { it.amount - it.fee }), color = green)
+            if (sales.isNotEmpty()) Text(visibleAmount(rupiah(sales.sumOf { it.amount - it.fee })), color = green)
             Icon(if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Detail usaha")
         }
         if (expanded) {
-            Text("Bruto " + rupiah(sales.sumOf { it.amount }) + "  ·  Biaya " + rupiah(sales.sumOf { it.fee }), color = muted)
+            Text(visibleAmount("Bruto " + rupiah(sales.sumOf { it.amount }) + "  ·  Biaya " + rupiah(sales.sumOf { it.fee })), color = muted)
             merchants.forEach { a ->
                 Text(a.name)
                 Row {
