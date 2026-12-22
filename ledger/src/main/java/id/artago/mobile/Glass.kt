@@ -30,6 +30,7 @@ val line = Color(0x35D6F9FF)
 val tint = Color(0x14DEFFFF)
 val corners = RoundedCornerShape(18.dp)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = darkColorScheme(primary = green, onPrimary = ink, background = ink,
@@ -49,7 +50,7 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
                 glow(.86f, .72f, .5f, Color(0x78353380))
                 glow(-.06f, .87f, .75f, Color(0xDB135F65))
             }
-            CompositionLocalProvider(LocalContentColor provides Color.White) {
+            CompositionLocalProvider(LocalContentColor provides Color.White, LocalRippleConfiguration provides null) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = font, fontSize = 16.sp,
                     lineHeight = TextUnit.Unspecified, fontFeatureSettings = "tnum"), content)
             }
@@ -97,7 +98,7 @@ fun Section(title: String) {
 @Composable
 fun BalanceCard(data: MonthBalance, details: () -> Unit) {
     val total = data.total
-    Box(Modifier.fillMaxWidth().liquid(radius = 26).frost(26, true).clickable(onClick = details)) {
+    Box(Modifier.fillMaxWidth().liquid().frost(26, true).clickable(interactionSource = null, indication = null, onClick = details)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
@@ -162,7 +163,7 @@ fun CashFlow(entries: List<Entry>) {
 
 @Composable
 fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
-    Row(Modifier.fillMaxWidth().liquid().frost(20).clickable(onClick = edit).padding(14.dp),
+    Row(Modifier.fillMaxWidth().liquid().frost(20).clickable(interactionSource = null, indication = null, onClick = edit).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).frost(14, true), contentAlignment = Alignment.Center) {
             Text(account.name.take(1).uppercase(), color = green, fontWeight = FontWeight.Medium)
@@ -186,7 +187,7 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
 @Composable
 fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> Unit) {
     val color = when(e.kind) { Kind.IN -> green; Kind.OUT -> coral; Kind.MOVE -> Color(0xFFB7C7FF) }
-    Row(Modifier.fillMaxWidth().liquid(radius = 20).frost(20).clickable(onClick = open).padding(14.dp),
+    Row(Modifier.fillMaxWidth().liquid().frost(20).clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).background(color.copy(alpha = .13f), CircleShape), contentAlignment = Alignment.Center) {
             Text(when(e.kind) { Kind.IN -> "↙"; Kind.OUT -> "↗"; Kind.MOVE -> "⇄" }, color = color, fontSize = 21.sp)
@@ -217,12 +218,12 @@ fun Dock(tab: Int, switch: (Int) -> Unit) {
     val icons = listOf(Icons.Outlined.Home, Icons.Outlined.List, Icons.Outlined.Settings)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 6.dp)) {
         val order = listOf(0, 1, 3, 2)
-        LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true) {
+        LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true) { preview ->
             order.forEach { i ->
                 val title = labels[i]
-                val color by animateColorAsState(if (tab == i) green else muted, label = "tab")
+                val color by animateColorAsState(if (order[preview] == i) green else muted, label = "tab")
                 Column(Modifier.weight(1f).clip(corners)
-                    .clickable { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    .clickable(interactionSource = null, indication = null) { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (i == 3) Canvas(Modifier.size(24.dp)) {
                         listOf(.36f,.8f,.57f).forEachIndexed { index, h ->
                             val x = size.width * (.22f + index * .28f)

@@ -54,7 +54,7 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
                 if (matches.isEmpty()) Text(if (apps == null) "Memuat…" else "Aplikasi tidak ditemukan.")
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(matches) { (label, pkg) ->
-                        Column(Modifier.fillMaxWidth().liquid(pkg !in taken).clickable(enabled = pkg !in taken) {
+                        Column(Modifier.fillMaxWidth().liquid(pkg !in taken).clickable(interactionSource = null, indication = null, enabled = pkg !in taken) {
                             select(pkg)
                             choosing = false
                         }.padding(vertical = 12.dp)) {

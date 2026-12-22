@@ -45,12 +45,12 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             }
             Spacer(Modifier.height(12.dp))
             val choose: (Int) -> Unit = { if (it == 3) picker = true else change(it, custom) }
-            LensRow(mode, 4, choose) {
+            LensRow(mode, 4, choose) { preview ->
                 listOf("Hari ini", "Minggu", "Bulan", "Tanggal").forEachIndexed { i, label ->
                     Box(Modifier.weight(1f).clip(corners)
-                        .clickable { choose(i) }
+                        .clickable(interactionSource = null, indication = null) { choose(i) }
                         .heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
-                        Text(label, fontSize = 14.sp, color = if (i == mode) ink else Color.White)
+                        Text(label, fontSize = 14.sp, color = if (i == preview) green else Color.White)
                     }
                 }
             }
@@ -93,7 +93,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(group.entries, key = { it.id }) { entry ->
-                        Glass(Modifier.liquid().clickable { detail = null; book.open(entry) }) {
+                        Glass(Modifier.liquid().clickable(interactionSource = null, indication = null) { detail = null; book.open(entry) }) {
                             Metric(entry.note.ifBlank { names[entry.source].orEmpty() }, entry.outgoing, coral)
                             Text(names[entry.source].orEmpty() + " · " + entry.local().format(dateFmt) + " · " +
                                 entry.local().format(clockFmt), color = muted, fontSize = 13.sp)
@@ -170,7 +170,7 @@ private fun SpendChart(data: ReportData) {
                     val height = if (bar.amount == 0L) 3.dp else maxOf(7.dp, 98.dp * (bar.amount.toFloat() / top))
                     Column(Modifier.width(width).clip(RoundedCornerShape(12.dp))
                         .background(if (highlight) tint else Color.Transparent)
-                        .liquid().clickable { selected = index }
+                        .clickable(interactionSource = null, indication = null) { selected = index }
                         .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }
                         .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.height(100.dp), contentAlignment = Alignment.BottomCenter) {
@@ -223,7 +223,7 @@ private fun Distribution(data: ReportData, select: (SpendGroup) -> Unit) {
         }
         data.groups.forEachIndexed { index, group ->
             HorizontalDivider(color = line)
-            Row(Modifier.fillMaxWidth().liquid().clickable { select(group) }.heightIn(min = 48.dp),
+            Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) { select(group) }.heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(swatches[index % swatches.size], CircleShape))
                 Spacer(Modifier.width(10.dp))

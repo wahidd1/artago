@@ -62,7 +62,7 @@ fun PeriodPicker(mode: Int, range: Period, close: () -> Unit, apply: (Int, Perio
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp).frost().padding(16.dp)) {
             Text("Pilih periode", fontSize = 22.sp, fontWeight = FontWeight.Medium)
             periods.forEachIndexed { i, title ->
-                Row(Modifier.fillMaxWidth().liquid().clickable {
+                Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) {
                     if (i == 3) manual = true else apply(i, range)
                 }.padding(vertical = 16.dp)) {
                     Text(title, Modifier.weight(1f))
@@ -146,7 +146,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
             LaunchedEffect(chosen) { if (chosen) bring.bringIntoView() }
             val fill by androidx.compose.animation.animateColorAsState(if (chosen) green else tint, label = "choice")
             Box(Modifier.bringIntoViewRequester(bring).clip(corners).background(fill)
-                .border(1.dp, if (chosen) green else line, corners).liquid().clickable { change(i) }
+                .border(1.dp, if (chosen) green else line, corners).liquid().clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 46.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) ink else Color.White, fontSize = 15.sp)
             }
@@ -162,9 +162,8 @@ fun Pad(keyHeight: Dp, press: (String) -> Unit) {
                 keys.forEach { k ->
                     Box(Modifier.weight(1f).height(keyHeight).liquid().frost(18)
                         .semantics { if (k == "hapus") contentDescription = "Hapus digit" }
-                        .combinedClickable(onClick = { press(k) }, onLongClick = {
-                            press(if (k == "hapus") "reset" else k)
-                        }), contentAlignment = Alignment.Center) {
+                        .combinedClickable(interactionSource = null, indication = null, onClick = { press(k) },
+                            onLongClick = if (k == "hapus") ({ press("reset") }) else ({ })), contentAlignment = Alignment.Center) {
                         Text(if (k == "hapus") "⌫" else k, fontSize = if (k == "000") 20.sp else 25.sp)
                     }
                 }
@@ -224,18 +223,18 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                     replace = amount.isNotBlank()
                 }
             }
-            LensRow(kind.ordinal, Kind.entries.size, chooseKind) {
+            LensRow(kind.ordinal, Kind.entries.size, chooseKind) { preview ->
                 Kind.entries.forEach { item ->
-                    Box(Modifier.weight(1f).clip(corners).clickable { chooseKind(item.ordinal) }
+                    Box(Modifier.weight(1f).clip(corners).clickable(interactionSource = null, indication = null) { chooseKind(item.ordinal) }
                         .heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
-                        Text(item.label, color = if (item == kind) ink else Color.White, fontWeight = FontWeight.Medium)
+                        Text(item.label, color = if (item.ordinal == preview) green else Color.White, fontWeight = FontWeight.Medium)
                     }
                 }
             }
             if (book.partner != null) Text("Dua notifikasi akan disimpan sebagai satu transfer.", color = green)
             if (e.merchantKey != null && kind == Kind.OUT) Text("Pilihan kategori dipakai lagi untuk " + e.merchantKey + ".", color = muted, fontSize = 13.sp)
             e.origin?.let { Text("Notifikasi · $it", color = green, fontSize = 13.sp) }
-            Column(Modifier.fillMaxWidth().liquid(radius = 24).frost(24, true).clickable {
+            Column(Modifier.fillMaxWidth().liquid().frost(24, true).clickable(interactionSource = null, indication = null) {
                 typingFee = false; replace = amount.isNotBlank()
             }.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,14 +243,14 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                         sale -> "Dibayar pelanggan"
                         else -> "Nominal"
                     }, Modifier.weight(1f), color = if (typingFee) muted else green, fontSize = 14.sp)
-                    Text("Reset", Modifier.liquid().clickable(enabled = amount.isNotEmpty()) {
+                    Text("Reset", Modifier.liquid().clickable(interactionSource = null, indication = null, enabled = amount.isNotEmpty()) {
                         amount = ""; typingFee = false; replace = false
                     }.padding(6.dp), fontSize = 14.sp, color = if (amount.isNotEmpty()) green else muted)
                 }
                 Money(rupiah(draft.amount), 42, modifier = Modifier.fillMaxWidth())
                 if (hasFee) {
                     HorizontalDivider(Modifier.padding(vertical = 6.dp), color = line)
-                    Row(Modifier.fillMaxWidth().liquid().clickable {
+                    Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) {
                         typingFee = true; replace = fee.isNotBlank()
                     }.heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(feeLabel, Modifier.weight(1f), color = if (typingFee) green else Color.White)
@@ -283,7 +282,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                 if (book.reviewing != null && kind == Kind.IN && !merchant && accounts.any { it.type == MERCHANT && it.active })
                     Text("Untuk pencairan saldo usaha, pilih Transfer dari rekening usaha.", color = muted)
             }
-            Row(Modifier.fillMaxWidth().liquid(radius = 16).frost(16).clickable { details = true }.padding(horizontal = 12.dp).heightIn(min = 48.dp),
+            Row(Modifier.fillMaxWidth().liquid().frost(16).clickable(interactionSource = null, indication = null) { details = true }.padding(horizontal = 12.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(note.ifBlank { "+ Catatan" }, Modifier.weight(1f), color = green, maxLines = 1)
                 Text((if (date.toLocalDate() == LocalDate.now()) "Hari ini" else date.format(dateFmt)) +

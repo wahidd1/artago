@@ -4,7 +4,7 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 
 ## Navigasi dan pengaturan
 
-Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Latar tetap diam. Saat tombol ditekan dan digeser, tepi kaca memantulkan cahaya di dekat jari. Android 13 ke atas dengan akselerasi grafis juga menggunakan shader untuk membiaskan isi kontrol saat ditekan. Perangkat lain menggunakan pantulan dan riak Canvas.
+Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Saat ditekan, tombol mengecil sedikit lalu kembali ke ukuran semula. Tidak ada lingkaran cahaya atau riak yang mengikuti jari. Menahan tombol angka tidak mengubah nominal. Tahan tombol hapus untuk mengosongkan nominal.
 
 Di Beranda, **Tambah transaksi** ada tepat di bawah saldo dan di atas Arus kas. Pada tab Transaksi, tombol ini ada di bawah judul sebelum filter. Tombol ikut bergulir bersama konten. Jika belum ada rekening aktif, gunakan **Tambah sumber dana** di posisi yang sama.
 

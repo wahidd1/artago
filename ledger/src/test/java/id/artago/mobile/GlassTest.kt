@@ -58,9 +58,12 @@ class GlassTest {
         val addTop = add.fetchSemanticsNode().boundsInRoot.top
         assertTrue(top("Total saldo bulan ini") < addTop && addTop < top("Arus kas"))
         val still = screenshot("beranda")
-        add.performTouchInput { down(center); moveTo(Offset(width * .78f, height * .24f), 90) }
+        add.performTouchInput { down(center) }
         val touched = screenshot("sentuh")
+        add.performTouchInput { moveTo(Offset(width * .78f, height * .24f), 90) }
+        val moved = screenshot("geser")
         add.performTouchInput { cancel() }
+        assertTrue("Press appearance should not track the pointer", touched.sameAs(moved))
         val bounds = add.fetchSemanticsNode().boundsInRoot
         var changed = 0
         for (y in 0 until still.height step 12) {
@@ -89,6 +92,10 @@ class GlassTest {
         awaitText("Rp3.662.000")
         ui.onNodeWithText("+  Tambah transaksi").performClick()
         listOf("2", "5", "000").forEach { ui.onNodeWithText(it).performClick() }
+        ui.onNodeWithText("Rp25.000").assertExists()
+        ui.onNodeWithText("5").performTouchInput { longClick() }
+        ui.onNodeWithText("Rp25.000").assertExists()
+        ui.onNodeWithText("8").performTouchInput { swipe(center, Offset(width * 1.5f, -height.toFloat()), 350) }
         ui.onNodeWithText("Rp25.000").assertExists()
         screenshot("input")
         ui.onNodeWithText("Simpan").performClick()

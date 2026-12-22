@@ -77,7 +77,7 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
 fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
     val focus = plans.filter { it.used(data) >= it.amount }.maxByOrNull { it.used(data) - it.amount }
         ?: plans.find { it.name == ALL } ?: plans.firstOrNull()
-    Row(Modifier.fillMaxWidth().liquid(radius = 22).frost().clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().liquid().frost().clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Target pengeluaran", fontWeight = FontWeight.Medium)
             if (focus != null) {
@@ -109,7 +109,7 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
         items(plans.sortedByDescending { it.used(data) - it.amount }, key = { it.id }) { p ->
             val used = p.used(data)
             val color = if (used >= p.amount) coral else green
-            Glass(Modifier.liquid().clickable { book.open(p) }) {
+            Glass(Modifier.liquid().clickable(interactionSource = null, indication = null) { book.open(p) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))

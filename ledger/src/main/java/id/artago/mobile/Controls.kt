@@ -29,7 +29,7 @@ fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
 fun SettingRow(icon: ImageVector, title: String, accent: Color, detail: String = "",
                end: @Composable () -> Unit = { Icon(Icons.Outlined.KeyboardArrowRight, null, tint = muted) },
                click: () -> Unit) {
-    Row(Modifier.fillMaxWidth().liquid().clickable(onClick = click)
+    Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null, onClick = click)
         .heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).frost(14).background(accent.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
