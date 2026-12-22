@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name" translatable="false">Artago</string>
+    <color name="launcher_navy">#0B2035</color>
+</resources>

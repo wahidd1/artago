@@ -116,7 +116,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
                 if (saving) {
                     if (typed.length == 32 && typed != code) Text("Kode belum cocok.", color = coral)
                     Action("Pilih lokasi file", !book.busy && typed == code) {
-                        create.launch("ARTAGO-${LocalDate.now()}.artago")
+                        create.launch("Artago-${LocalDate.now()}.artago")
                     }
                     GlassButton({ typed = ""; step = Step.CODE }, enabled = !book.busy) { Text("Lihat kode lagi") }
                 } else Action("Periksa file", completeCode(typed) && !book.busy) {

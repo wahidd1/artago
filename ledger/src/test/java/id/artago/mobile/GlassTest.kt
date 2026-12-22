@@ -86,6 +86,13 @@ class GlassTest {
         fun top(label: String) = ui.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.top
         val addTop = add.fetchSemanticsNode().boundsInRoot.top
         assertTrue(top("Total saldo bulan ini") < addTop && addTop < top("Arus kas"))
+        val icon = requireNotNull(ui.activity.getDrawable(R.mipmap.ic_launcher))
+        val preview = Bitmap.createBitmap(384, 384, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, 384, 384)
+        icon.draw(Canvas(preview))
+        File("build/previews").mkdirs()
+        File("build/previews/launcher.png").outputStream().use { preview.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue((40..320).any { preview.getPixel(192, it) != preview.getPixel(192, 20) })
         val still = screenshot("beranda")
         add.performTouchInput { down(center) }
         val touched = screenshot("sentuh")
@@ -188,7 +195,7 @@ class GlassTest {
         ui.onNodeWithText("Pengaturan").performClick()
         screenshot("pengaturan")
         ui.onNodeWithText("Akses notifikasi").performClick()
-        awaitText("Aktifkan akses ARTAGO")
+        awaitText("Aktifkan akses Artago")
         ui.onNodeWithText("Akses notifikasi").performClick()
         ui.onNodeWithText("Cadangan & pemulihan").performClick()
         awaitText("Cadangan terenkripsi")
@@ -345,6 +352,8 @@ class GlassTest {
         ui.waitUntil(5000) { notification() != null }
         fun title() = notification()?.extras?.getString(android.app.Notification.EXTRA_TITLE)
         assertEquals("Lewat batas " + rupiah(data.expense - 60000), title())
+        assertEquals(R.drawable.ic_artago, notification()!!.smallIcon.resId)
+        assertEquals(R.drawable.ribbon, notification()!!.getLargeIcon().resId)
         assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
         assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT))
         assertEquals(android.app.NotificationManager.IMPORTANCE_HIGH,
@@ -387,6 +396,60 @@ class GlassTest {
         awaitText("Sisa " + rupiah(2000000 - data.expense - 1000))
         assertEquals(2000000L, runBlocking { store.plans().first().single().amount })
         sevenAccounts()
+        backgroundReview()
+    }
+
+    private fun backgroundReview() {
+        val app = ui.activity.application as Artago
+        val store = app.database.store()
+        val now = System.currentTimeMillis()
+        fun post(id: Int, pkg: String = "example.test", time: Long = now,
+                 text: String = "Pembayaran GoFood Rp12.345 berhasil"): android.service.notification.StatusBarNotification {
+            val note = android.app.Notification.Builder(app, "fixture")
+                .setSmallIcon(R.drawable.ic_artago).setContentText(text).build()
+            return android.service.notification.StatusBarNotification(pkg, pkg, id, null, 1, 1, 0, note,
+                android.os.Process.myUserHandle(), time)
+        }
+        val service = org.robolectric.Robolectric.buildService(Capture::class.java).create()
+        assertFalse(app.options.automatic)
+        ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        try {
+            // No resumed Activity. The listener receives a payment from a linked source.
+            service.get().onNotificationPosted(post(1))
+            runBlocking {
+                val item = kotlinx.coroutines.withTimeout(10000) { store.pending().first { it.isNotEmpty() }.single() }
+                assertEquals(12345L, item.amount)
+                assertFalse(store.entries().first().any { it.amount == 12345L })
+                app.options.listeningSince = now - 120000L
+                app.options.linkStarted("example.test", now - 60000L)
+                app.inbox.receive(post(1), true)
+                app.inbox.receive(post(2, pkg = "other.wallet"), false)
+                app.inbox.receive(post(3, time = now - 70000L), true)
+                app.inbox.receive(post(4, text = "Kode OTP Rp15.000 berhasil"), false)
+                app.inbox.receive(post(5).also { it.notification.flags = android.app.Notification.FLAG_GROUP_SUMMARY }, false)
+                assertEquals(listOf(item), store.pending().first())
+                app.options.automatic = true
+                app.inbox.receive(post(6, time = now - 1000L, text = "Pembayaran PLN Rp31.234 berhasil"), true)
+                app.options.automatic = false
+                assertEquals(2, store.pending().first().size)
+                assertFalse(store.entries().first().any { it.amount == 31234L })
+            }
+        } finally {
+            service.destroy()
+            ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        }
+        ui.onNodeWithText("Beranda").performClick()
+        awaitText("Perlu ditinjau")
+        ui.onNodeWithText("Perlu ditinjau").performClick()
+        awaitText("Tinjauan · 2")
+        ui.onAllNodesWithContentDescription("Detail").onFirst().performClick()
+        ui.onNodeWithText("Konfirmasi pengeluaran").performClick()
+        awaitText("Tinjauan · 1")
+        runBlocking {
+            app.inbox.receive(post(1), true)
+            assertEquals(1, store.pending().first().size)
+            assertEquals(1, store.entries().first().count { it.amount == 12345L })
+        }
     }
 
     private fun automaticLedger() {

@@ -1,4 +1,4 @@
-# ARTAGO 0.9.7
+# Artago 1.0.0
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -12,9 +12,9 @@ Di **Pengaturan**, bagian **Keuangan & data** berisi target, pencocokan saldo da
 
 ## Cadangan dan pemulihan lokal
 
-1. Buka **Pengaturan → Cadangan & pemulihan → Buat cadangan**. Catat kode 32 karakter di tempat aman terpisah dari HP. Setiap file memakai kode acak sendiri. ARTAGO tidak menyimpan kode untuk dibuka kembali.
+1. Buka **Pengaturan → Cadangan & pemulihan → Buat cadangan**. Catat kode 32 karakter di tempat aman terpisah dari HP. Setiap file memakai kode acak sendiri. Artago tidak menyimpan kode untuk dibuka kembali.
 2. Masukkan ulang kode, pilih lokasi file baru lewat Android, lalu tunggu konfirmasi bahwa file sudah dibaca ulang. Simpan salinan file di luar HP untuk mengantisipasi perangkat hilang. Jangan hapus data asli untuk menguji cadangan.
-3. Gunakan **Periksa atau pulihkan file** dan masukkan kode. Pratinjau menampilkan jumlah sumber dana, transaksi, target dan tanggal transaksi terakhir tanpa menulis ke buku. Jika kode hilang, ARTAGO tidak bisa memulihkannya.
+3. Gunakan **Periksa atau pulihkan file** dan masukkan kode. Pratinjau menampilkan jumlah sumber dana, transaksi, target dan tanggal transaksi terakhir tanpa menulis ke buku. Jika kode hilang, Artago tidak bisa memulihkannya.
 4. Pada instalasi kosong, periksa pratinjau sebelum mengetuk **Pulihkan ke buku kosong**. Pemulihan dijalankan dalam satu transaksi database. Jika buku sudah berisi data, hanya pratinjau yang tersedia. Periksa kembali saldo, hubungkan ulang aplikasi bank, masukkan nama pemilik dan tinjau izin notifikasi di perangkat baru.
 
 File .artago versi 1 memakai AES-128-GCM dengan kunci acak dan nonce 12 byte. Batas ukuran 16 MiB dan 100.000 transaksi. File memuat sumber dana termasuk saldo awal, transaksi berikut kategori, catatan, asal dan biaya, transfer, penyesuaian saldo serta target pengeluaran. Tautan aplikasi aktif, pengaturan, antrean tinjauan, riwayat pemrosesan notifikasi, dan rencana tabungan atau tagihan yang sudah diarsipkan tidak disalin. Enkripsi file ini berlaku khusus pada cadangan. Tidak ada sinkronisasi otomatis.
@@ -29,17 +29,17 @@ Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal,
 
 Di Beranda atau Pengaturan, buka **Target pengeluaran** dan ketuk **Tambah target**. Pilih semua pengeluaran atau satu kategori. Batas berlaku setiap bulan dan penggunaan dihitung ulang sejak tanggal 1. Ketuk kartu untuk mengubah atau menghapus target. Data tabungan dan tagihan versi lama tetap tersimpan dan tidak digunakan.
 
-Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Notifikasi satu baris menampilkan selisih, misalnya **Lewat batas Rp35.000**. Ketuk untuk melihat rinciannya. Android dapat menampilkan banner saat pengeluaran melewati batas atau saat kamu menyimpan batas baru di bawah pengeluaran bulan ini. Transaksi berikutnya hanya memperbarui nominal tanpa mengulang banner. Setelah disapu, peringatan untuk batas yang sama baru muncul saat pengeluaran kembali dalam batas lalu melampauinya lagi atau pada bulan baru. Tampilan banner mengikuti izin notifikasi mengambang dan mode Jangan Ganggu di HP. Mode sembunyikan saldo menyamarkan nominal.
+Ketuk **Aktifkan notifikasi** lalu izinkan Artago mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Notifikasi satu baris menampilkan selisih, misalnya **Lewat batas Rp35.000**. Ketuk untuk melihat rinciannya. Android dapat menampilkan banner saat pengeluaran melewati batas atau saat kamu menyimpan batas baru di bawah pengeluaran bulan ini. Transaksi berikutnya hanya memperbarui nominal tanpa mengulang banner. Setelah disapu, peringatan untuk batas yang sama baru muncul saat pengeluaran kembali dalam batas lalu melampauinya lagi atau pada bulan baru. Tampilan banner mengikuti izin notifikasi mengambang dan mode Jangan Ganggu di HP. Mode sembunyikan saldo menyamarkan nominal.
 
 ## Panduan transaksi
 
-1. Buka ARTAGO, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
+1. Buka Artago, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
 2. Ketuk **Tambah transaksi**, masukkan nominal di keypad lalu tekan **Simpan**. Sumber pengeluaran manual terbaru yang aktif dipilih lebih dulu. Ketuk nama rekening untuk mengganti sumber. Ketuk atau geser kursor hijau di angka untuk menyisipkan digit. Saat angka disorot, mengetik akan mengganti nominal. Kursor juga tersedia di biaya, target pengeluaran dan pencocokan saldo. Tahan tombol hapus untuk mengosongkan nominal. Ketuk baris catatan untuk mengubah waktu dan tanggal.
 3. Ketuk periode di Beranda atau Transaksi untuk mengatur tanggal. Ketuk transaksi untuk mengubah atau menghapusnya. Di Pengaturan, periksa saldo tiap akun.
 
 4. Di Pengaturan, ketuk sumber dana, pilih aplikasi resmi lewat **Pilih aplikasi**, lalu simpan. Satu aplikasi dapat dikaitkan ke satu sumber dana. Pilih Lepaskan untuk menghapus kaitan.
-5. Aktifkan akses notifikasi untuk **ARTAGO** bila diinginkan. Android memberi akses luas. Isi notifikasi hanya diperiksa untuk aplikasi pilihan yang aktif. Akses ARTAGO Uji terpisah dan dapat dicabut.
-6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Saran tidak masuk laporan sebelum disimpan.
+5. Aktifkan akses notifikasi untuk **Artago** bila diinginkan. Android memberi akses luas. Isi notifikasi hanya diperiksa untuk aplikasi pilihan yang aktif. Akses ARTAGO Uji terpisah dan dapat dicabut.
+6. Periksa usulan transaksi di Beranda. Hanya notifikasi dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Saran tidak masuk laporan sebelum disimpan.
 
 ## Laporan
 
@@ -53,7 +53,15 @@ Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan
 
 ## Pencatatan pintar
 
-Untuk saran bertanda **Nama pemilik cocok**, periksa rekening di kartu lalu ketuk **Konfirmasi transfer**. Gunakan **Ke** untuk memilih tujuan atau **Dari** untuk memilih sumber saat dana diterima. Rekening yang dikenali, pasangan yang sesuai, atau satu-satunya rekening lain dapat terpilih lebih dulu. Konfirmasi cepat mencatat biaya nol. Bila ada biaya, buka detail untuk mengubah nominal dan biaya sebelum menyimpan. Konfirmasi hanya mencatat perpindahan di ARTAGO dan tidak mengirim uang.
+**Artago 1.0** memulai mode tinjauan manual, termasuk setelah memperbarui 0.9.7. Sakelar **Pencatatan otomatis** mengatur penyimpanan langsung. Deteksi tetap berjalan saat sakelar mati, selama izin akses notifikasi aktif dan sumber terhubung.
+
+1. Di **Pengaturan → Akses notifikasi**, periksa status **Terhubung** dan jumlah aplikasi. Bila terputus, ketuk **Sambungkan ulang**.
+2. Kembali ke layar utama HP. Artago memakai layanan pendengar notifikasi Android tanpa perlu membuka layar Artago. Pembayaran harus menghasilkan notifikasi dari aplikasi yang ditautkan. Jangan paksa berhenti. Jika sistem membatasi Artago, periksa pengaturan aktivitas latar belakang di HP.
+3. Di **Beranda → Perlu ditinjau**, buka satu baris. Pilih **Konfirmasi pengeluaran** atau **Konfirmasi pemasukan** bila sudah cocok. Untuk transaksi yang memerlukan pemeriksaan, gunakan **Tinjau** lalu **Simpan**. Pilih **Buang** untuk mengabaikan.
+4. Saat tersambung kembali, Artago memeriksa notifikasi pilihan yang masih aktif, maksimal 24 jam sejak diterbitkan dan sejak akses serta tautan aktif. Pemulihan selalu masuk tinjauan. Notifikasi yang sudah hilang saat layanan terputus tidak dapat diambil kembali. Notifikasi yang sama persis tidak dimasukkan lagi setelah dikonfirmasi atau dibuang.
+
+
+Untuk saran bertanda **Nama pemilik cocok**, periksa rekening di kartu lalu ketuk **Konfirmasi transfer**. Gunakan **Ke** untuk memilih tujuan atau **Dari** untuk memilih sumber saat dana diterima. Rekening yang dikenali, pasangan yang sesuai, atau satu-satunya rekening lain dapat terpilih lebih dulu. Konfirmasi cepat mencatat biaya nol. Bila ada biaya, buka detail untuk mengubah nominal dan biaya sebelum menyimpan. Konfirmasi hanya mencatat perpindahan di Artago dan tidak mengirim uang.
 
 Ketuk tumpukan **Perlu ditinjau** di Beranda. Buka baris mana pun untuk melihat detail, atau ketuk **Pilih** untuk memilih beberapa saran. **Pilih semua** hanya memilih saran yang tersedia saat diketuk. Pilih tujuan bersama jika semua pilihan adalah transfer yang belum memiliki tujuan. Cek nominal dan tujuan di konfirmasi sebelum menyimpan. Buang hanya saran yang memang tidak dibutuhkan. Pasangan atau konflik transfer tertentu perlu ditinjau terpisah.
 
@@ -77,7 +85,7 @@ Gunakan Transfer untuk perpindahan antarrekening sendiri. Isi nominal yang diter
 
 Di Pengaturan, buat atau ubah akun usaha menjadi **Merchant / Usaha**. Hubungkan dengan aplikasi merchant jika ingin mencoba pembacaan notifikasi. Buat sumber terpisah untuk GoPay pribadi. Pilih **Tambah transaksi** di Beranda. Pilih salah satu cara pencatatan secara konsisten.
 
-- Bila kedua saldo dicatat, gunakan **Masuk → Penjualan QRIS** untuk nilai bruto pelanggan dan isi biaya layanan dari bukti transaksi. Gunakan **Transfer** untuk mencatat transfer dari saldo usaha ke rekening sendiri. Masukkan jumlah bersih yang diterima dan hanya biaya tambahan saat pencairan. ARTAGO tidak memindahkan uang.
+- Bila kedua saldo dicatat, gunakan **Masuk → Penjualan QRIS** untuk nilai bruto pelanggan dan isi biaya layanan dari bukti transaksi. Gunakan **Transfer** untuk mencatat transfer dari saldo usaha ke rekening sendiri. Masukkan jumlah bersih yang diterima dan hanya biaya tambahan saat pencairan. Artago tidak memindahkan uang.
 - Bila hanya rekening pribadi yang dicatat, catat penerimaan bersih satu kali. Jangan tambahkan penjualan bruto yang sama.
 
 Untuk contoh uji, penjualan Rp100.000 dengan biaya layanan Rp1.000 menambah saldo usaha Rp99.000. Pencairan Rp98.000 dengan biaya tambahan Rp1.000 mengurangi saldo usaha Rp99.000 dan menambah saldo pribadi Rp98.000. Laporan menunjukkan pemasukan Rp100.000 dan pengeluaran Rp2.000.
@@ -86,13 +94,15 @@ Pola notifikasi merchant masih diuji dengan contoh buatan. Notifikasi dengan beb
 
 Untuk transfer internal yang disimpan otomatis, satu notifikasi penerimaan dengan nama pemilik cocok, nominal yang sama dan rekening tujuan yang sama dalam lima menit dapat dicocokkan otomatis. Penerimaan tambahan tetap ditinjau. Verifikasi kedua sisi di riwayat resmi jika beberapa transaksi serupa terjadi berdekatan.
 
-Versi uji lokal ini belum mendukung pencadangan otomatis, login, atau enkripsi database tambahan. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
+## Build Android
+
+Data tersimpan lokal. Buat cadangan sebelum berganti perangkat. Menghapus aplikasi menghapus database lokal.
 
 ~~~powershell
-./gradlew.bat :ledger:testDebugUnitTest :ledger:assembleDebug
+./gradlew.bat :ledger:testDebugUnitTest :ledger:assembleRelease -PartagoPersonal=true
 ~~~
 
-APK utama tersedia di `ledger/build/outputs/apk/debug/ledger-debug.apk`.
+APK pribadi tersedia di `ledger/build/outputs/apk/release/ledger-release.apk`. Varian ini tidak mengaktifkan debugging. Opsi `artagoPersonal` menggunakan kunci debug lokal yang sama dengan 0.9.7 agar APK dapat dipasang sebagai pembaruan pribadi. Jangan distribusikan APK tersebut ke publik. Untuk distribusi, hilangkan opsi tersebut dan tandatangani artefak release dengan kunci produksi terpisah. Kunci berbeda memerlukan rencana migrasi data.
 
 ## ARTAGO Uji 0.1
 

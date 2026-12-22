@@ -124,7 +124,7 @@ private fun SpendChart(data: ReportData) {
     val growth = remember(data) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(growth) { growth.animateTo(1f, androidx.compose.animation.core.spring(.82f, 230f)) }
     val top = bars[peak].amount.coerceAtLeast(1)
-    val hidden = Conceal.current
+    val hidden = LocalConceal.current
     Glass {
         Section("Tren pengeluaran")
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -9,9 +9,18 @@ class LocalOptions(context: Context) {
     var aliases: String
         get() = if (ownerFile.isFile) ownerFile.readText().trim() else ""
         set(value) { ownerFile.writeText(value.trim()) }
+    // 1.0 starts in review mode even if 0.x previously allowed automatic posting.
     var automatic: Boolean
-        get() = prefs.getBoolean("auto", false)
-        set(value) { prefs.edit().putBoolean("auto", value).apply() }
+        get() = prefs.getBoolean("auto_after_review_update", false)
+        set(value) { prefs.edit().putBoolean("auto_after_review_update", value).apply() }
+    // Do not replay alerts that predate linking the source or enabling access.
+    fun linkStarted(pkg: String, time: Long) {
+        prefs.edit().putLong("linked:$pkg", time).apply()
+    }
+    fun linkedSince(pkg: String) = prefs.getLong("linked:$pkg", 0L)
+    var listeningSince: Long
+        get() = prefs.getLong("listeningSince", 0L)
+        set(value) { prefs.edit().putLong("listeningSince", value).apply() }
     var hidden: Boolean
         get() = prefs.getBoolean("hidden", false)
         set(value) { prefs.edit().putBoolean("hidden", value).apply() }

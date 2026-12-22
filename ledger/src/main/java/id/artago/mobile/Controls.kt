@@ -14,8 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.*
 
-val Conceal = compositionLocalOf { false }
-@Composable fun visibleAmount(value: String) = if (Conceal.current) "••••••" else value
+val LocalConceal = compositionLocalOf { false }
+@Composable fun visibleAmount(value: String) = if (LocalConceal.current) "••••••" else value
 
 @Composable
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
@@ -68,7 +68,7 @@ fun Preferences(book: Book, accounts: List<Account>) {
     }
     SettingsGroup("Pencatatan pintar") {
         SettingRow(Icons.Outlined.Refresh, "Pencatatan otomatis", green,
-            "Pembayaran dikenali & transfer sendiri", end = { GlassSwitch(auto, ::change) }) { change(!auto) }
+            if (auto) "Simpan pembayaran dan transfer yang cocok" else "Tinjau dulu setiap transaksi", end = { GlassSwitch(auto, ::change) }) { change(!auto) }
         SettingDivider()
         SettingRow(Icons.Outlined.Person, "Pemilik rekening", Color(0xFF93DFFF),
             if (stored) "Nama tersimpan" else "Atur nama untuk transfer sendiri") { identity = true }

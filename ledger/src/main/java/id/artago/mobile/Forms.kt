@@ -16,7 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.*
@@ -177,7 +178,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     var details by remember { mutableStateOf(false) }
     var typingFee by remember { mutableStateOf(false) }
     val hasFee = sale || move
-    val height = LocalConfiguration.current.screenHeightDp
+    val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value.toInt() }
     val keyHeight = ((height - 640) / 4).coerceIn(48, 62).dp
     val padClick: (String) -> Unit = { key ->
         if (typingFee) cost = cost.press(key) else main = main.press(key)

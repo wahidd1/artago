@@ -32,7 +32,7 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
             GlassButton({ choosing = true }, shape = corners) { Text("Pilih aplikasi") }
             if (id != null) GlassButton({ select(null) }) { Text("Lepaskan") }
         }
-        Text("Simpan, lalu aktifkan akses notifikasi ARTAGO di Pengaturan.", fontSize = 13.sp, color = muted)
+        Text("Simpan, lalu aktifkan akses notifikasi Artago di Pengaturan.", fontSize = 13.sp, color = muted)
     }
     if (!choosing) return
     var query by remember { mutableStateOf("") }
@@ -107,15 +107,18 @@ fun AccessPanel(accounts: List<Account>) {
                 val d = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault())
                 Text("Terakhir " + d.format(dateFmt) + " · " + d.format(clockFmt), color = muted, fontSize = 13.sp)
             }
-            Text("Android memberi akses luas. ARTAGO hanya memeriksa notifikasi baru dari aplikasi pilihan.", fontSize = 14.sp)
+            Text("Android memberi akses luas. Artago hanya memeriksa aplikasi pilihan di latar belakang. Saat tersambung kembali, notifikasi yang masih aktif hingga 24 jam bisa masuk tinjauan.", fontSize = 14.sp)
+            if (granted && !connected) GlassButton({ Capture.reconnect(context) }) { Text("Sambungkan ulang") }
             GlassButton({
-                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, service.flattenToString())
-                if (android.os.Build.VERSION.SDK_INT < 30 || runCatching { context.startActivity(intent) }.isFailure) {
-                    fallback = runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }.isFailure
-                }
-            }) { Text(if (granted) "Kelola izin ARTAGO" else "Aktifkan akses ARTAGO") }
-            if (fallback) Text("Cari Akses notifikasi di pengaturan HP, lalu pilih ARTAGO.")
+                val opened = android.os.Build.VERSION.SDK_INT >= 30 && runCatching {
+                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                        .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, service.flattenToString()))
+                }.isSuccess
+                fallback = !opened && runCatching {
+                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }.isFailure
+            }) { Text(if (granted) "Kelola izin Artago" else "Aktifkan akses Artago") }
+            if (fallback) Text("Cari Akses notifikasi di pengaturan HP, lalu pilih Artago.")
         }
     }
 }
@@ -159,6 +162,12 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
             }
         }
         if (merchant && s.kind == Kind.IN) Text("Periksa nilai bruto dan biaya layanan sebelum menyimpan.")
+        if (s.kind != Kind.MOVE && s.own != true && !merchant && !duplicate && paired == null &&
+            match == null && active.any { it.id == s.account } && s.draft().valid()) {
+            Action("Konfirmasi " + if (s.kind == Kind.IN) "pemasukan" else "pengeluaran", !book.busy) {
+                book.commit(ReviewBatch(listOf(s), discard = false))
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlassButton({
                 book.open(s.draft().copy(

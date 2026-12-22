@@ -96,7 +96,9 @@ class SpendingAlerts(private val app: Artago) {
             val intent = Intent(app, MainActivity::class.java).setAction(OPEN_LIMITS)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val note = Notification.Builder(app, channel)
-                .setSmallIcon(R.drawable.ic_limit)
+                .setSmallIcon(R.drawable.ic_artago)
+                .setLargeIcon(android.graphics.drawable.Icon.createWithResource(app, R.drawable.ribbon))
+                .setColor(0xFF148780.toInt())
                 .setContentTitle(plan.alertTitle(used, hidden))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE))
@@ -123,9 +125,9 @@ fun AlertPermission(alerts: SpendingAlerts) {
         settings = true
     }
     Glass {
-        Text("Izinkan ARTAGO memberi peringatan saat pengeluaran melebihi target.", color = muted)
+        Text("Izinkan Artago memberi peringatan saat pengeluaran melebihi target.", color = muted)
         GlassButton({
-            if (settings) context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            if (settings || Build.VERSION.SDK_INT < 33) context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
             else request.launch(Manifest.permission.POST_NOTIFICATIONS)
         }) { Text(if (settings) "Buka pengaturan notifikasi" else "Aktifkan notifikasi") }

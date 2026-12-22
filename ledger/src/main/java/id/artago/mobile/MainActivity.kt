@@ -63,7 +63,13 @@ class Book(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 when (value) {
-                    is Account -> store.save(value)
+                    is Account -> {
+                        val pkg = value.appId
+                        val newLink = pkg != null && value.active && store.linked(pkg)?.id != value.id
+                        val started = System.currentTimeMillis()
+                        store.save(value)
+                        if (newLink) options.linkStarted(pkg, started)
+                    }
                     is Plan -> if (remove) store.delete(value) else store.save(value)
                     is QuickTransfer -> store.confirmTransfer(value)
                     is ReviewBatch -> store.batch(value)
@@ -102,6 +108,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() {
         super.onResume()
+        Capture.reconnect(this)
         book.alerts.refresh()
     }
     override fun onCreate(state: Bundle?) {
@@ -112,7 +119,7 @@ class MainActivity : ComponentActivity() {
             val font = FontFamily(Font(R.font.plex_regular), Font(R.font.plex_medium, FontWeight.Medium))
             GlassTheme(font) {
                 val data by book.data.collectAsState(null)
-                CompositionLocalProvider(Conceal provides (book.hidden && book.edit == null)) {
+                CompositionLocalProvider(LocalConceal provides (book.hidden && book.edit == null)) {
                     data?.let { Dashboard(book, it.first, it.second) }
                 }
             }
@@ -204,7 +211,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             item {
                                 Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                                 Spacer(Modifier.height(16.dp))
-                                Text("ARTAGO 0.9.7   ·   Data lokal", color = muted)
+                                Text("Artago ${BuildConfig.VERSION_NAME}   ·   Data lokal", color = muted)
                                 Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                             }
                         } else {
