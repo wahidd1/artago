@@ -1,31 +1,31 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:paddingHorizontal="12dp">
+    android:paddingHorizontal="4dp" android:paddingVertical="8dp">
     <LinearLayout
         android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="@drawable/cash_panel" android:orientation="vertical"
-        android:paddingHorizontal="12dp" android:paddingVertical="8dp">
+        android:paddingHorizontal="14dp" android:paddingVertical="6dp">
         <LinearLayout android:id="@+id/cash_open" android:layout_width="match_parent"
             android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical">
-                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:src="@drawable/artago_logo"
+            <LinearLayout android:layout_width="match_parent" android:layout_height="17dp" android:gravity="center_vertical">
+                <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/artago_logo"
                     android:contentDescription="@null"/>
                 <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginStart="6dp" android:text="@string/app_name" android:textColor="#FFFFFF"
-                    android:fontFamily="sans-serif-medium" android:textSize="15sp"/>
+                    android:fontFamily="sans-serif-medium" android:textSize="14sp" android:includeFontPadding="false"/>
                 <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_date" android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:gravity="end" android:maxLines="1" android:textColor="#E1EDF7"
                     android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="12sp"/>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-                android:layout_marginTop="3dp" android:layout_marginBottom="4dp" android:gravity="center_vertical">
+                android:layout_marginTop="2dp" android:layout_marginBottom="3dp" android:gravity="center_vertical">
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                     android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="2dp">
-                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:layout_width="match_parent" android:layout_height="14dp"
+                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:layout_width="match_parent" android:layout_height="12dp"
                         android:gravity="center" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp"
                         android:autoSizeMaxTextSize="12sp" android:text="@string/widget_in" android:textColor="#A0FFE3" android:textSize="12sp" android:maxLines="1" android:includeFontPadding="false"/>
-                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_in" android:layout_width="match_parent" android:layout_height="21dp"
-                        android:layout_marginTop="3dp" android:includeFontPadding="false"
+                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_in" android:layout_width="match_parent" android:layout_height="20dp"
+                        android:layout_marginTop="2dp" android:includeFontPadding="false"
                         android:text="@string/widget_empty" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium"
                         android:gravity="center" android:maxLines="1" android:ellipsize="end"
                         android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="18sp"/>
@@ -35,18 +35,18 @@
                     android:contentDescription="@null"/>
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                     android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="2dp">
-                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:layout_width="match_parent" android:layout_height="14dp"
+                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:layout_width="match_parent" android:layout_height="12dp"
                         android:gravity="center" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp"
                         android:autoSizeMaxTextSize="12sp" android:text="@string/widget_out" android:textColor="#FFCEC4" android:textSize="12sp" android:maxLines="1" android:includeFontPadding="false"/>
-                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_out" android:layout_width="match_parent" android:layout_height="21dp"
-                        android:layout_marginTop="3dp" android:includeFontPadding="false"
+                    <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_out" android:layout_width="match_parent" android:layout_height="20dp"
+                        android:layout_marginTop="2dp" android:includeFontPadding="false"
                         android:text="@string/widget_empty" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium"
                         android:gravity="center" android:maxLines="1" android:ellipsize="end"
                         android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="18sp"/>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="30dp"
+        <LinearLayout android:layout_width="match_parent" android:layout_height="28dp"
             android:background="@drawable/cash_tabs" android:padding="2dp">
             <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_day" android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="match_parent" android:gravity="center" android:text="@string/widget_day"

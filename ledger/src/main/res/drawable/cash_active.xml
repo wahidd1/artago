@@ -1,6 +1,48 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="18dp"/>
-    <gradient android:angle="315" android:startColor="#F4C5FFF4"
-        android:centerColor="#CF7DE5CD" android:endColor="#DD91E1F3"/>
-    <stroke android:width="1dp" android:color="#A6EAFFFF"/>
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <corners android:radius="12dp"/>
+            <gradient android:angle="315" android:centerY="0.5" android:startColor="#E5C8FBF8"
+                android:centerColor="#AD86DACD" android:endColor="#DCA7EAF2"/>
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <corners android:radius="12dp"/>
+            <gradient android:angle="270" android:centerY="0.3" android:startColor="#50FFFFFF"
+                android:centerColor="#00CBF0FF" android:endColor="#036DCBFF"/>
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <corners android:radius="12dp"/>
+            <gradient android:angle="90" android:centerY="0.36" android:startColor="#4AABE7FF"
+                android:centerColor="#007AD9FF" android:endColor="#00FFFFFF"/>
+            <stroke android:width="1dp" android:color="#98EAFFFF"/>
+        </shape>
+    </item>
+    <item android:width="36dp" android:height="4dp" android:gravity="top|center_horizontal">
+        <shape>
+            <gradient android:angle="0" android:startColor="#00E4FFFF"
+                android:centerColor="#50F5FFFF" android:endColor="#00E4FFFF"/>
+        </shape>
+    </item>
+    <item android:width="36dp" android:height="1dp" android:gravity="top|center_horizontal">
+        <shape>
+            <gradient android:angle="0" android:startColor="#00E4FFFF"
+                android:centerColor="#FFFFFFFF" android:endColor="#00E4FFFF"/>
+        </shape>
+    </item>
+    <item android:width="36dp" android:height="4dp" android:gravity="bottom|center_horizontal">
+        <shape>
+            <gradient android:angle="0" android:startColor="#00E4FFFF"
+                android:centerColor="#50F5FFFF" android:endColor="#00E4FFFF"/>
+        </shape>
+    </item>
+    <item android:width="36dp" android:height="1dp" android:gravity="bottom|center_horizontal">
+        <shape>
+            <gradient android:angle="0" android:startColor="#00E4FFFF"
+                android:centerColor="#FFFFFFFF" android:endColor="#00E4FFFF"/>
+        </shape>
+    </item>
+</layer-list>

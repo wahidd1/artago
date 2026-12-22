@@ -77,7 +77,10 @@ class GlassTest {
             view.draw(Canvas(bitmap))
             // The host may add no margin at all. Verify our own transparent gutters and glass.
             val edge = (0 until w).first { android.graphics.Color.alpha(bitmap.getPixel(it, h / 2)) > 0 }
-            assertTrue(edge >= 10 * app.resources.displayMetrics.density)
+            val top = (0 until h).first { android.graphics.Color.alpha(bitmap.getPixel(w / 2, it)) > 0 }
+            assertEquals((8 * app.resources.displayMetrics.density).toInt(), top)
+            assertEquals(top, (0 until h).first { android.graphics.Color.alpha(bitmap.getPixel(w / 2, h - 1 - it)) > 0 })
+            assertTrue(edge < top)
             assertEquals(edge, (0 until w).first { android.graphics.Color.alpha(bitmap.getPixel(w - 1 - it, h / 2)) > 0 })
             assertTrue(android.graphics.Color.alpha(bitmap.getPixel(edge + 8, h / 2)) in 100..235)
             val sample = Bitmap.createBitmap(w, h + 96, Bitmap.Config.ARGB_8888)
