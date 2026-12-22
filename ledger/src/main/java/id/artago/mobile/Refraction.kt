@@ -19,6 +19,11 @@ internal object Refraction {
         uniform float phase;
 
         half4 main(float2 xy) {
+            // Android may evaluate a runtime effect beyond the source layer.
+            // Clamping those coordinates repeats the edge texels across the window.
+            if (xy.x < 0.0 || xy.y < 0.0 || xy.x >= extent.x || xy.y >= extent.y) {
+                return half4(0.0);
+            }
             float2 delta = xy - touch;
             float dist = length(delta);
             float2 normal = delta / max(dist, 1.0);
@@ -28,8 +33,9 @@ internal object Refraction {
             float crest = exp(-ring * ring * 95.0) * (1.0 - phase);
             float lens = (0.095 * t - 0.052 * crest) * radius;
             float2 shift = (normal * lens + travel * radius * 0.038) * falloff * strength;
-            float2 uv = clamp(xy - shift, float2(0.5), extent - 0.5);
-            half4 pixel = surface.eval(uv);
+            float2 edge = min(xy, extent - xy);
+            float fade = smoothstep(0.0, 1.0 + length(shift), min(edge.x, edge.y));
+            half4 pixel = surface.eval(xy - shift * fade);
             float glint = pow(max(0.0, dot(normal, float2(-0.48, -0.877))), 4.0);
             float light = (crest * (0.15 + 0.36 * glint) + glint * falloff * 0.18) * strength;
             pixel.rgb = mix(pixel.rgb, half3(0.86, 1.0, 1.0) * pixel.a, half(light));

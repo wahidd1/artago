@@ -107,7 +107,10 @@ fun Modifier.liquid(enabled: Boolean = true, radius: Int = 18, stretch: Boolean 
                 scaleX = 1f - .018f * d + abs(p.x) * .034f - abs(p.y) * .012f
                 scaleY = 1f - .035f * d + abs(p.y) * .082f - abs(p.x) * .014f
             }
+        }.clipToBounds().graphicsLayer {
             if (Build.VERSION.SDK_INT >= 33 && hardware) {
+                val d = pressure.value.coerceIn(0f, 1f)
+                val p = pull
                 renderEffect = if (d > .01f && size.minDimension > 1f)
                     Refraction.effect(size.width, size.height, point, p, 72.dp.toPx(), d, wave.value)
                 else null
