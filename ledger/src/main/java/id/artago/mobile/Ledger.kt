@@ -107,3 +107,29 @@ interface Store {
 abstract class Ledger : RoomDatabase() {
     abstract fun store(): Store
 }
+
+fun preferred(accounts: List<Account>, entries: List<Entry>): Account? {
+    val active = accounts.filter { it.active }
+    val last = entries.firstOrNull { row ->
+        row.kind == Kind.OUT && row.origin == null && active.any { it.id == row.source }
+    }
+    return active.find { it.id == last?.source } ?: active.firstOrNull { it.type != MERCHANT } ?: active.firstOrNull()
+}
+
+fun balancesOf(accounts: List<Account>, entries: List<Entry>): Map<Long, Long?> {
+    val amounts = accounts.associate { it.id to it.opening }.toMutableMap()
+    for (e in entries) {
+        amounts[e.source]?.let { amounts[e.source] = it + e.delta(e.source) }
+        e.target?.let { id -> amounts[id]?.let { amounts[id] = it + e.delta(id) } }
+    }
+    return amounts
+}
+
+fun signed(n: Long) = (if (n > 0) "+" else if (n < 0) "−" else "") + rupiah(kotlin.math.abs(n))
+
+fun keypad(value: String, key: String): String = when {
+    key == "hapus" -> value.dropLast(1)
+    key == "reset" -> ""
+    key.length + value.length > 12 || key.any { it !in '0'..'9' } -> value
+    else -> (value + key).trimStart('0')
+}

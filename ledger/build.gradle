@@ -8,8 +8,8 @@ android {
         applicationId 'id.artago.mobile'
         minSdk 29
         targetSdk 36
-        versionCode 3
-        versionName '0.4'
+        versionCode 4
+        versionName '0.5'
     }
     buildFeatures { compose true }
 }
@@ -23,3 +23,9 @@ dependencies {
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+android.testOptions.unitTests.includeAndroidResources = true
+dependencies {
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4:1.10.4'
+    testImplementation 'androidx.compose.ui:ui-test-manifest:1.10.4'
+}

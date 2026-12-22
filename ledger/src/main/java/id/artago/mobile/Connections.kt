@@ -41,7 +41,7 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
                 .distinctBy { it.second }.sortedBy { it.first.lowercase() }
         }
     }
-    AlertDialog(onDismissRequest = { choosing = false }, title = { Text("Pilih aplikasi sumber") },
+    AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { choosing = false }, title = { Text("Pilih aplikasi sumber") },
         confirmButton = { TextButton({ choosing = false }) { Text("Batal") } },
         text = {
             Column {
@@ -81,7 +81,7 @@ fun AccessPanel(accounts: List<Account>) {
     }
     val count = accounts.count { it.active && it.appId != null }
     var fallback by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(tint, corners).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().frost().padding(16.dp)) {
         Text("Akses notifikasi", fontWeight = FontWeight.Medium, fontSize = 18.sp)
         Text(when {
             !granted -> "Izin belum aktif"
@@ -111,7 +111,7 @@ fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: 
     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
     val duplicate = rows.any { it.amount == s.amount && kotlin.math.abs(it.time - s.time) <= 3600000 &&
         (it.source == s.account || it.target == s.account) }
-    Column(Modifier.fillMaxWidth().background(tint, corners).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().frost().padding(14.dp)) {
         Text("Perlu ditinjau · " + pending.size, fontWeight = FontWeight.Medium)
         Text(names[s.account].orEmpty() + " · " + s.kind.label + " · " + rupiah(s.amount), color = green)
         Text(s.appId + " · " + time.format(dateFmt) + " " + time.format(clockFmt), fontSize = 13.sp)
@@ -142,7 +142,7 @@ fun Inbox(book: Book, pending: List<Suggestion>, names: Map<Long,String>, rows: 
         if (book.error.isNotBlank()) Text(book.error)
     }
     discard?.let { item ->
-        AlertDialog(onDismissRequest = { discard = null },
+        AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { discard = null },
             title = { Text("Buang saran " + rupiah(item.amount) + "?") },
             text = { Text("Catatan yang sudah disimpan tidak berubah.") },
             confirmButton = { TextButton({ discard = null; book.commit(item) }) { Text("Buang") } },

@@ -1,18 +1,24 @@
-# ARTAGO 0.4
+# ARTAGO 0.5
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
 1. Buka ARTAGO, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
-2. Di Beranda pilih Tambah. Gunakan Transfer untuk perpindahan antarrekening sendiri. Isi nominal yang diterima rekening tujuan dan biaya admin terpisah. Hanya biaya masuk pengeluaran.
+2. Ketuk **Tambah transaksi**, masukkan nominal di keypad lalu tekan **Simpan**. Sumber pengeluaran manual terbaru yang aktif dipilih lebih dulu. Ketuk nama sumber untuk menggantinya, geser mendatar untuk melihat pilihan lain. Tahan tombol hapus untuk mengosongkan nominal. Ketuk baris catatan untuk mengubah waktu dan tanggal.
 3. Ketuk periode di Beranda atau Transaksi untuk mengatur tanggal. Ketuk transaksi untuk mengubah atau menghapusnya. Di Pengaturan, periksa saldo tiap akun.
 
 4. Di Pengaturan, ketuk sumber dana, pilih aplikasi resmi lewat **Pilih aplikasi**, lalu simpan. Satu aplikasi dapat dikaitkan ke satu sumber dana. Pilih Lepaskan untuk menghapus kaitan.
 5. Aktifkan akses notifikasi untuk **ARTAGO** bila diinginkan. Android memberi akses luas. Isi notifikasi hanya diperiksa untuk aplikasi pilihan yang aktif. Akses ARTAGO Uji terpisah dan dapat dicabut.
 6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Jika kedua sisi transfer muncul, simpan satu transfer dan buang saran kedua. Saran tidak masuk laporan sebelum disimpan.
 
+## Saldo dan arus kas
+
+Beranda menjumlahkan saldo tercatat rekening aktif yang memiliki saldo awal, termasuk saldo awal nol. Jika ada saldo awal kosong, jumlah ditandai sebagai saldo sebagian. Ketuk panel saldo untuk membuka rincian rekening. Filter tanggal mengubah arus kas dan transaksi yang ditampilkan. Saldo tetap memakai seluruh riwayat lokal.
+
+Gunakan Transfer untuk perpindahan antarrekening sendiri. Isi nominal yang diterima rekening tujuan. Ketuk Biaya admin untuk memasukkan biaya lewat keypad. Hanya biaya yang masuk pengeluaran.
+
 ## Penjualan QRIS dan pencairan
 
-Di Pengaturan, buat atau ubah akun usaha menjadi **Merchant / Usaha**. Hubungkan dengan aplikasi merchant jika ingin mencoba pembacaan notifikasi. Buat sumber terpisah untuk GoPay pribadi. Pilih salah satu cara pencatatan secara konsisten.
+Di Pengaturan, buat atau ubah akun usaha menjadi **Merchant / Usaha**. Hubungkan dengan aplikasi merchant jika ingin mencoba pembacaan notifikasi. Buat sumber terpisah untuk GoPay pribadi. Buka **Usaha · QRIS** di Beranda untuk mengakses pintasan. Pilih salah satu cara pencatatan secara konsisten.
 
 - Bila kedua saldo dicatat, gunakan **+ Penjualan** untuk nilai bruto pelanggan dan isi biaya layanan dari bukti transaksi. Gunakan **Catat pencairan** untuk mencatat transfer dari saldo usaha ke rekening sendiri. Masukkan jumlah bersih yang diterima dan hanya biaya tambahan saat pencairan. ARTAGO tidak memindahkan uang.
 - Bila hanya rekening pribadi yang dicatat, catat penerimaan bersih satu kali. Jangan tambahkan penjualan bruto yang sama.
