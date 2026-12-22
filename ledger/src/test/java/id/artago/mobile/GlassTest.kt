@@ -78,8 +78,13 @@ class GlassTest {
             // The host may add no margin at all. Verify our own transparent gutters and glass.
             val edge = (0 until w).first { android.graphics.Color.alpha(bitmap.getPixel(it, h / 2)) > 0 }
             val top = (0 until h).first { android.graphics.Color.alpha(bitmap.getPixel(w / 2, it)) > 0 }
-            assertEquals((8 * app.resources.displayMetrics.density).toInt(), top)
-            assertEquals(top, (0 until h).first { android.graphics.Color.alpha(bitmap.getPixel(w / 2, h - 1 - it)) > 0 })
+            assertEquals((7 * app.resources.displayMetrics.density).toInt(), top)
+            val bottom = (0 until h).first { android.graphics.Color.alpha(bitmap.getPixel(w / 2, h - 1 - it)) > 0 }
+            assertEquals((12 * app.resources.displayMetrics.density).toInt(), bottom)
+            val week = view.findViewById<android.widget.TextView>(R.id.cash_week)
+            val tabs = android.graphics.Rect(0, 0, week.width, week.height)
+            (view as android.view.ViewGroup).offsetDescendantRectToMyCoords(week, tabs)
+            assertTrue(tabs.height() > 0 && tabs.bottom <= h - bottom)
             assertTrue(edge < top)
             assertEquals(edge, (0 until w).first { android.graphics.Color.alpha(bitmap.getPixel(w - 1 - it, h / 2)) > 0 })
             assertTrue(android.graphics.Color.alpha(bitmap.getPixel(edge + 8, h / 2)) in 100..235)

@@ -1,6 +1,6 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:paddingHorizontal="4dp" android:paddingVertical="8dp">
+    android:paddingHorizontal="4dp" android:paddingTop="7dp" android:paddingBottom="12dp">
     <LinearLayout
         android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="@drawable/cash_panel" android:orientation="vertical"
