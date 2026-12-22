@@ -2,6 +2,16 @@
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
+### Rencana v0.8 · Saldo bulanan gabungan
+
+- Ganti judul kartu utama menjadi **Total saldo bulan ini**. Tampilkan rentang tanggal kalender dari tanggal 1 sampai hari terakhir bulan sesuai zona waktu HP. Tandai tanggal terakhir yang sudah dihitung untuk bulan berjalan.
+- Hilangkan panel **Usaha · QRIS** di Beranda dan Laporan. Gabungkan saldo usaha dengan rekening pribadi, dompet digital, dan tunai aktif. Pertahankan data lama, kategori QRIS, dan akses pencatatan lewat formulir transaksi.
+- Gunakan saldo awal bulan dari saldo akhir bulan lalu, lalu tambahkan perubahan saldo sampai hari ini. Untuk bulan yang sudah selesai, gunakan seluruh bulan. Tampilkan saldo awal, pemasukan, pengeluaran, dan saldo akhir atau terkini. Penyesuaian mengubah saldo saja. Jangan menambahkan penjualan QRIS untuk kedua kali bila sudah masuk saldo rekening.
+- Jika ada rekening tanpa saldo awal, beri keterangan di bawah angka beserta akses untuk melengkapinya. Jangan menganggap saldo yang belum diketahui sebagai nol.
+- Uji pergantian bulan, Februari tahun kabisat, rekening tanpa saldo awal, dan pencairan antar rekening sendiri. Contoh dengan saldo awal gabungan Rp500.000, penjualan Rp100.000 dan biaya Rp1.000 harus menghasilkan Rp599.000 baik sebelum maupun setelah pencairan internal Rp99.000 tanpa biaya tambahan.
+
+### Panduan v0.7
+
 1. Buka ARTAGO, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
 2. Ketuk **Tambah transaksi**, masukkan nominal di keypad lalu tekan **Simpan**. Sumber pengeluaran manual terbaru yang aktif dipilih lebih dulu. Ketuk nama sumber untuk menggantinya, geser mendatar untuk melihat pilihan lain. Tahan tombol hapus untuk mengosongkan nominal. Ketuk baris catatan untuk mengubah waktu dan tanggal.
 3. Ketuk periode di Beranda atau Transaksi untuk mengatur tanggal. Ketuk transaksi untuk mengubah atau menghapusnya. Di Pengaturan, periksa saldo tiap akun.
