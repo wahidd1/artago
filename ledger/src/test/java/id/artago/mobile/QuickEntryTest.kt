@@ -16,6 +16,18 @@ class QuickEntryTest {
         assertEquals("1234567890", keypad("1234567890", "000"))
     }
 
+    @Test fun editAtCursor() {
+        val middle = AmountEdit("20000").at(1).press("5")
+        assertEquals(AmountEdit("250000", 2), middle)
+        assertEquals(AmountEdit("20000", 1), middle.press("hapus"))
+        assertEquals(AmountEdit("7"), AmountEdit("12000", replace = true).press("7"))
+        assertEquals(AmountEdit("0"), AmountEdit().press("0", allowZero = true))
+        assertEquals(AmountEdit("9"), AmountEdit("0").press("9", allowZero = true))
+        assertEquals(AmountEdit("500", 0), AmountEdit("10500", 1).press("hapus"))
+        assertEquals(AmountEdit("500", 0), AmountEdit("500", 0).press("hapus"))
+        assertEquals(AmountEdit(), middle.press("reset"))
+    }
+
     @Test fun preferRecentManualExpense() {
         val recent = e.copy(source = 1, origin = "test")
         assertEquals(b, preferred(listOf(a,b), listOf(recent,e)))

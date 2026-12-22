@@ -98,7 +98,8 @@ fun ReconcileScreen(book: Book, accounts: List<Account>, balances: Map<Long,Long
     var index by remember { mutableIntStateOf(0) }
     val account = accounts[index.coerceIn(accounts.indices)]
     val balance = balances[account.id]
-    var actual by remember(account.id) { mutableStateOf("") }
+    var input by remember(account.id) { mutableStateOf(AmountEdit()) }
+    val actual = input.digits
     val diff = actual.toLongOrNull()?.let { if (balance == null) null else it - balance }
     Form(book, "Cocokkan saldo") {
         Choice("Rekening", account.name, accounts.map { it.name }) { index = it }
@@ -106,11 +107,11 @@ fun ReconcileScreen(book: Book, accounts: List<Account>, balances: Map<Long,Long
         else {
             Text("Tercatat " + rupiah(balance))
             Text("Saldo aktual", color = muted)
-            Money(if (actual.isEmpty()) "Rp—" else rupiah(actual.toLong()), 34)
+            AmountInput(input, 34, Modifier.fillMaxWidth(), empty = "Rp—") { input = it }
             if (diff != null) Text(if (diff == 0L) "Sudah sesuai" else "Selisih " + signed(diff), color = green)
             Text("Penyesuaian mengubah saldo tanpa menambah pemasukan atau pengeluaran.", color = muted)
             Pad(48.dp) { k ->
-                actual = if (k == "0" && actual.isEmpty()) "0" else keypad(actual, k)
+                input = input.press(k, allowZero = true)
             }
             Action("Catat penyesuaian", diff != null && diff != 0L && !book.busy) {
                 if (diff != null) book.commit(correction(account.id, diff))

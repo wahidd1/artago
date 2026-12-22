@@ -211,9 +211,4 @@ fun balancesOf(accounts: List<Account>, entries: List<Entry>): Map<Long, Long?> 
 
 fun signed(n: Long) = (if (n > 0) "+" else if (n < 0) "−" else "") + rupiah(kotlin.math.abs(n))
 
-fun keypad(value: String, key: String): String = when {
-    key == "hapus" -> value.dropLast(1)
-    key == "reset" -> ""
-    key.length + value.length > 12 || key.any { it !in '0'..'9' } -> value
-    else -> (value + key).trimStart('0')
-}
+fun keypad(value: String, key: String): String = AmountEdit(value).press(key).digits

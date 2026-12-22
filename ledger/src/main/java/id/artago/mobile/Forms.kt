@@ -2,7 +2,6 @@ package id.artago.mobile
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -24,6 +23,26 @@ import androidx.compose.ui.unit.*
 import java.time.*
 
 @Composable
+fun OptionSheet(title: String, options: List<String>, selected: Int, close: () -> Unit, select: (Int) -> Unit) {
+    GlassSheet(close) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Medium)
+            GlassIcon(close) { Icon(Icons.Outlined.Close, "Tutup pilihan") }
+        }
+        options.forEachIndexed { index, option ->
+            val active = index == selected
+            Row(Modifier.fillMaxWidth().liquidFrost(18, strong = active)
+                .clickable(interactionSource = null, indication = null) { select(index) }
+                .heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(option, Modifier.weight(1f), color = if (active) green else Color.White)
+                if (active) Icon(Icons.Outlined.Check, "Terpilih", tint = green)
+            }
+        }
+    }
+}
+
+@Composable
 fun Choice(label: String, value: String, options: List<String>, select: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column {
@@ -33,10 +52,9 @@ fun Choice(label: String, value: String, options: List<String>, select: (Int) ->
                 Text(value, Modifier.weight(1f))
                 Icon(Icons.Outlined.ArrowDropDown, null)
             }
-            DropdownMenu(expanded, { expanded = false }, shape = corners, containerColor = paper.copy(alpha = .97f)) {
-                options.forEachIndexed { i, name ->
-                    DropdownMenuItem({ Text(name) }, { expanded = false; select(i) }, modifier = Modifier.liquid())
-                }
+            if (expanded) OptionSheet(label, options, options.indexOf(value), { expanded = false }) {
+                expanded = false
+                select(it)
             }
         }
     }
@@ -100,16 +118,14 @@ fun AccountForm(book: Book, a: Account, accounts: List<Account>) {
 
 @Composable
 private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) {
-    val scroll = rememberScrollState()
-    Row(Modifier.fillMaxWidth().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEachIndexed { i, value ->
             val chosen = selected == i
-            val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-            LaunchedEffect(chosen) { if (chosen) bring.bringIntoView() }
             val fill by androidx.compose.animation.animateColorAsState(if (chosen) green else tint, label = "choice")
-            Box(Modifier.bringIntoViewRequester(bring).bounceOnChange(chosen).liquid(gap = 6.dp, rim = true).clip(corners).polished(18).background(fill)
+            Box(Modifier.bounceOnChange(chosen).liquid(gap = 6.dp, rim = true).clip(corners).polished(18).background(fill)
                 .clickable(interactionSource = null, indication = null) { change(i) }
-                .heightIn(min = 46.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                .heightIn(min = 42.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) ink else Color.White, fontSize = 15.sp)
             }
         }
@@ -141,8 +157,10 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     var kind by remember { mutableStateOf(e.kind) }
     var source by remember { mutableLongStateOf(e.source) }
     var target by remember { mutableStateOf(e.target) }
-    var amount by remember { mutableStateOf(if (e.amount == 0L) "" else e.amount.toString()) }
-    var fee by remember { mutableStateOf(if (e.fee == 0L) "" else e.fee.toString()) }
+    var main by remember { mutableStateOf(AmountEdit(if (e.amount == 0L) "" else e.amount.toString(), replace = e.amount > 0)) }
+    var cost by remember { mutableStateOf(AmountEdit(if (e.fee == 0L) "" else e.fee.toString())) }
+    val amount = main.digits
+    val fee = cost.digits
     var category by remember { mutableStateOf(e.category) }
     var note by remember { mutableStateOf(e.note) }
     var date by remember { mutableStateOf(e.local()) }
@@ -158,15 +176,11 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
         kind = kind, note = note.trim(), category = if (move) "" else category, time = date.toInstant().toEpochMilli())
     var details by remember { mutableStateOf(false) }
     var typingFee by remember { mutableStateOf(false) }
-    var replace by remember { mutableStateOf(e.amount > 0) }
     val hasFee = sale || move
     val height = LocalConfiguration.current.screenHeightDp
-    val keyHeight = ((height - 620) / 4).coerceIn(48, 66).dp
+    val keyHeight = ((height - 640) / 4).coerceIn(48, 62).dp
     val padClick: (String) -> Unit = { key ->
-        val old = if (typingFee) fee else amount
-        val next = keypad(if (replace && key != "hapus") "" else old, key)
-        replace = false
-        if (typingFee) fee = next else amount = next
+        if (typingFee) cost = cost.press(key) else main = main.press(key)
     }
     val feeLabel = if (move) "Biaya admin" else "Biaya layanan"
     val title = if (book.reviewing != null) "Tinjau transaksi" else if (e.id == 0L) "Tambah transaksi" else "Ubah transaksi"
@@ -176,13 +190,12 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Medium)
             if (e.id != 0L) GlassIcon({ confirm = true }) { Icon(Icons.Outlined.Delete, "Hapus transaksi", tint = coral) }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
             val chooseKind: (Int) -> Unit = { position ->
                 val next = Kind.entries[position]
                 if (next != kind) {
-                    kind = next; category = ""; fee = ""; typingFee = false
-                    replace = amount.isNotBlank()
+                    kind = next; category = ""; cost = AmountEdit(); typingFee = false
                 }
             }
             LensRow(kind.ordinal, Kind.entries.size, chooseKind) { preview, _ ->
@@ -196,42 +209,63 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             if (book.partner != null) Text("Dua notifikasi akan disimpan sebagai satu transfer.", color = green)
             if (e.merchantKey != null && kind == Kind.OUT) Text("Pilihan kategori dipakai lagi untuk " + e.merchantKey + ".", color = muted, fontSize = 13.sp)
             e.origin?.let { Text("Notifikasi · $it", color = green, fontSize = 13.sp) }
-            Column(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {
-                typingFee = false; replace = amount.isNotBlank()
-            }.liquidFrost(24, strong = true, passive = true).padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxWidth().liquidFrost(24, strong = true, passive = true)
+                .padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(when {
                         move -> "Diterima tujuan"
                         sale -> "Dibayar pelanggan"
                         else -> "Nominal"
-                    }, Modifier.weight(1f), color = if (typingFee) muted else green, fontSize = 14.sp)
+                    }, Modifier.weight(1f).liquid().clickable(interactionSource = null, indication = null) {
+                        typingFee = false; main = main.at(main.cursor)
+                    }, color = if (typingFee) muted else green, fontSize = 14.sp)
                     Text("Reset", Modifier.liquid(amount.isNotEmpty()).clickable(interactionSource = null, indication = null, enabled = amount.isNotEmpty()) {
-                        amount = ""; typingFee = false; replace = false
+                        main = AmountEdit(); typingFee = false
                     }.padding(6.dp), fontSize = 14.sp, color = if (amount.isNotEmpty()) green else muted)
                 }
-                Money(rupiah(draft.amount), 42, modifier = Modifier.fillMaxWidth())
+                AmountInput(main, 42, Modifier.fillMaxWidth(), active = !typingFee) { main = it; typingFee = false }
                 if (hasFee) {
                     HorizontalDivider(Modifier.padding(vertical = 6.dp), color = line)
-                    Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) {
-                        typingFee = true; replace = fee.isNotBlank()
-                    }.heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(feeLabel, Modifier.weight(1f), color = if (typingFee) green else Color.White)
-                        Money(rupiah(draft.fee), 19, if (typingFee) green else Color.White)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(feeLabel, Modifier.weight(1f).liquid().clickable(interactionSource = null, indication = null) {
+                            typingFee = true; cost = cost.at(cost.cursor)
+                        }.padding(vertical = 10.dp), color = if (typingFee) green else Color.White)
+                        AmountInput(cost, 19, Modifier.widthIn(max = 160.dp), active = typingFee,
+                            color = if (typingFee) green else Color.White) { cost = it; typingFee = true }
                     }
                     if (sale && draft.fee > 0 && draft.fee >= draft.amount) Text("Biaya harus lebih kecil dari penjualan.", color = coral)
                     else Text(if (move) "Saldo asal berkurang " + rupiah(draft.amount + draft.fee)
                         else "Saldo bertambah " + rupiah(draft.amount - draft.fee), color = muted, fontSize = 14.sp)
                 }
             }
-            Text((if (move) "Dari" else "Sumber dana") + if (sources.size > 3) "  ·  Geser untuk memilih" else "", color = muted, fontSize = 14.sp)
-            Options(sources.map { it.name }, sources.indexOfFirst { it.id == source }) {
+            val chooseSource: (Int) -> Unit = {
                 source = sources[it].id
                 if (target == source) target = null
             }
+            val sourceIndex = sources.indexOfFirst { it.id == source }
+            val targetIndex = targets.indexOfFirst { it.id == target }
+            val compactTransfer = move && sources.size > 3
+            if (compactTransfer) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.weight(1f)) {
+                        Choice("Dari", sources.getOrNull(sourceIndex)?.name ?: "Pilih rekening",
+                            sources.map { it.name }, chooseSource)
+                    }
+                    Box(Modifier.weight(1f)) {
+                        Choice("Ke rekening sendiri", targets.getOrNull(targetIndex)?.name ?: "Pilih rekening",
+                            targets.map { it.name }) { target = targets[it].id }
+                    }
+                }
+            } else {
+                Text(if (move) "Dari" else "Sumber dana", color = muted, fontSize = 14.sp)
+                Options(sources.map { it.name }, sourceIndex, chooseSource)
+            }
             if (move) {
-                Text(if (merchant) "Cairkan ke rekening sendiri" else "Ke rekening sendiri", color = muted, fontSize = 14.sp)
-                if (targets.isEmpty()) Text("Tambahkan rekening kedua di Pengaturan.", color = coral)
-                else Options(targets.map { it.name }, targets.indexOfFirst { it.id == target }) { target = targets[it].id }
+                if (!compactTransfer) {
+                    Text(if (merchant) "Cairkan ke rekening sendiri" else "Ke rekening sendiri", color = muted, fontSize = 14.sp)
+                    if (targets.isEmpty()) Text("Tambahkan rekening kedua di Pengaturan.", color = coral)
+                    else Options(targets.map { it.name }, targetIndex) { target = targets[it].id }
+                }
             } else {
                 val options = categories.filter {
                     if (kind == Kind.IN) it in listOf("Gaji", QRIS, "Lainnya") else it != "Gaji" && it != QRIS
@@ -239,7 +273,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                 Text("Kategori · opsional", color = muted, fontSize = 14.sp)
                 Options(options, options.indexOf(category)) {
                     category = if (category == options[it]) "" else options[it]
-                    typingFee = false; fee = ""; replace = false
+                    typingFee = false; cost = AmountEdit()
                 }
                 if (book.reviewing != null && kind == Kind.IN && !merchant && accounts.any { it.type == MERCHANT && it.active })
                     Text("Untuk pencairan saldo usaha, pilih Transfer dari rekening usaha.", color = muted)
@@ -251,18 +285,14 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                     " · " + date.format(clockFmt), fontSize = 14.sp)
                 Icon(Icons.Outlined.KeyboardArrowRight, "Ubah detail")
             }
-            if (height < 680) Pad(keyHeight, padClick)
-            Spacer(Modifier.height(2.dp))
-        }
-        if (height >= 680) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(1.dp))
             Pad(keyHeight, padClick)
         }
         if (book.error.isNotBlank()) Text(book.error, color = coral)
         Spacer(Modifier.height(8.dp))
         Action(if (typingFee) "Selesai isi biaya" else "Simpan",
             !book.busy && (typingFee || draft.valid())) {
-            if (typingFee) { typingFee = false; replace = amount.isNotBlank() }
+            if (typingFee) { typingFee = false; main = main.at(main.cursor) }
             else book.commit(draft)
         }
     }

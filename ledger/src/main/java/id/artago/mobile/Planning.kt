@@ -136,13 +136,14 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
 fun PlanForm(book: Book, plan: Plan, plans: List<Plan>) {
     val options = scopes.filter { choice -> plans.none { it.id != plan.id && it.name == choice } }
     var name by remember { mutableStateOf(plan.name.ifBlank { options.firstOrNull().orEmpty() }) }
-    var amount by remember { mutableStateOf(if (plan.amount > 0) plan.amount.toString() else "") }
+    var input by remember { mutableStateOf(AmountEdit(if (plan.amount > 0) plan.amount.toString() else "")) }
+    val amount = input.digits
     var confirm by remember { mutableStateOf(false) }
     Form(book, "Target pengeluaran") {
         Choice("Kategori", name, options) { name = options[it] }
         Text("Batas per bulan", color = muted)
-        Money(rupiah(amount.toLongOrNull() ?: 0L), 30, green)
-        Pad(48.dp) { amount = keypad(amount, it) }
+        AmountInput(input, 30, Modifier.fillMaxWidth(), color = green) { input = it }
+        Pad(48.dp) { input = input.press(it) }
         Action("Simpan", name in options && (amount.toLongOrNull() ?: 0) > 0 && !book.busy) {
             book.commit(plan.copy(name = name, amount = amount.toLong()))
         }

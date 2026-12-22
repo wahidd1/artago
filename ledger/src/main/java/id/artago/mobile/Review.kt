@@ -210,10 +210,10 @@ private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, a
                     Text((if (incoming) "Dari " else "Ke ") + (account?.name ?: "Pilih rekening"), Modifier.weight(1f))
                     Icon(Icons.Outlined.ArrowDropDown, null)
                 }
-                DropdownMenu(menu, { menu = false }, shape = corners, containerColor = paper.copy(alpha = .97f)) {
-                    accounts.forEach { a ->
-                        DropdownMenuItem({ Text(a.name) }, { choice = a.id; menu = false }, modifier = Modifier.liquid())
-                    }
+                if (menu) OptionSheet("Pilih rekening", accounts.map { it.name },
+                    accounts.indexOfFirst { it.id == account?.id }, { menu = false }) {
+                    choice = accounts[it].id
+                    menu = false
                 }
             }
             GlassButton({

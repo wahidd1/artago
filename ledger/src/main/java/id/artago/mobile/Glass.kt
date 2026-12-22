@@ -123,6 +123,8 @@ fun BalanceCard(data: MonthBalance, details: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Total saldo bulan ini",
                     Modifier.weight(1f), fontSize = 16.sp)
+                if (data.missing.isNotEmpty()) Icon(Icons.Outlined.Info, "Ada rekening belum dihitung",
+                    tint = Color(0xFFFFDEAA), modifier = Modifier.size(17.dp))
                 Icon(Icons.Outlined.KeyboardArrowRight, "Rincian saldo")
             }
             Spacer(Modifier.height(3.dp))
@@ -131,12 +133,7 @@ fun BalanceCard(data: MonthBalance, details: () -> Unit) {
                 total < 0 -> signed(total)
                 else -> rupiah(total)
             }, 39, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(4.dp))
-            Text(data.dates.caption(), color = green, fontSize = 14.sp)
-            Text("Dihitung hingga " + data.through.format(dateFmt), fontSize = 13.sp)
-            if (data.missing.isNotEmpty()) Text("${data.missing.size} rekening belum dihitung · Isi saldo awal →",
-                color = Color(0xFFFFDEAA), fontSize = 13.sp)
-            else if (total == null) Text("Tambahkan sumber dana untuk mulai", fontSize = 13.sp)
+
         }
     }
 }

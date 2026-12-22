@@ -94,13 +94,13 @@ private fun Density.stretch(size: Size, p: Offset, depth: Float, limit: Float) =
 
 // Measure the gesture outside the transformed layer so the hit area stays fixed.
 // A child action or a scroll takes priority over the surrounding card.
-fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: Int = 18, nativeDrag: Boolean = false, gap: Dp = 10.dp, rim: Boolean = false): Modifier =
+fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: Int = 18, nativeDrag: Boolean = false, gap: Dp = 10.dp, rim: Boolean = false, trackCursor: Boolean = false): Modifier =
     if (!enabled) this else composed {
         val depth = remember { Animatable(0f) }
         var displacement by remember { mutableStateOf(Offset.Zero) }
         var contact by remember { mutableStateOf(Offset(.5f, .5f)) }
         val pull = animateOffsetAsState(displacement, spring(.53f, 1350f), label = "pull")
-        pointerInput(passive, nativeDrag) {
+        pointerInput(passive, nativeDrag, trackCursor) {
             coroutineScope {
                 var animation: Job? = null
                 awaitEachGesture {
@@ -128,7 +128,7 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
                             if (pulling) move.consume()
                             if (!move.pressed) break
                             val final = awaitPointerEvent(PointerEventPass.Final).changes.find { it.id == down.id } ?: break
-                            if (!pulling && final.isConsumed && move.position != move.previousPosition) {
+                            if (!pulling && !trackCursor && final.isConsumed && move.position != move.previousPosition) {
                                 scrolling = true
                                 break
                             }
@@ -224,8 +224,21 @@ fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
 
 @Composable
 fun GlassIcon(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
-    Box(Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp).size(48.dp), contentAlignment = Alignment.Center) {
-        IconButton(onClick, Modifier.size(40.dp).liquidFrost(24, enabled = enabled), enabled, content = content)
+    // One circular drawing surface, including the press. No nested Material ripple.
+    Box(Modifier.padding(end = 6.dp, top = 4.dp, bottom = 4.dp).size(48.dp)
+        .liquid(enabled, radius = 24, gap = 5.dp)
+        .drawWithCache {
+            val fill = Brush.linearGradient(listOf(Color(0x4DFFFFFF), Color(0x1458C3CC), Color(0x245B92C5)))
+            val edge = Brush.linearGradient(listOf(Color(0xBFFFFFFF), Color(0x3074DAD9), Color(0x91DCFDFD)))
+            val stroke = Stroke(1.dp.toPx())
+            onDrawBehind {
+                drawCircle(fill)
+                drawCircle(edge, radius = (size.minDimension - stroke.width) / 2, style = stroke)
+            }
+        }.clickable(interactionSource = null, indication = null, enabled = enabled,
+            role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalContentColor provides if (enabled) Color.White else muted) { content() }
     }
 }
 
@@ -326,7 +339,9 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
                 val d = lift.value
                 val width = cell * (1f + stretch + .12f * d)
                 val height = size.height + d * (if (dock) 20.dp else 13.dp).toPx()
-                val left = (front + .5f) * cell - width / 2f
+                val travel = 9.dp.toPx()
+                val left = ((front + .5f) * cell - width / 2f)
+                    .coerceIn(-travel, maxOf(-travel, size.width - width + travel))
                 val top = Offset(left, (size.height - height) / 2f + offset.value * 6.dp.toPx())
                 val bounds = Size(width, height)
                 val radius = CornerRadius(bounds.minDimension / 2f)

@@ -26,12 +26,12 @@ private val calendarMonth = DateTimeFormatter.ofPattern("MMMM yyyy", indonesia)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CalendarSheet(close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
+internal fun GlassSheet(close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = close, containerColor = paper.copy(alpha = .97f),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         dragHandle = { Box(Modifier.padding(vertical = 12.dp).size(42.dp, 4.dp).background(line, CircleShape)) }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
     }
 }
@@ -43,20 +43,8 @@ fun PeriodPicker(mode: Int, range: Period, close: () -> Unit, apply: (Int, Perio
         CustomDates(range, close) { apply(3, it) }
         return
     }
-    CalendarSheet(close) {
-        Section("Pilih periode")
-        Column(Modifier.fillMaxWidth().frost()) {
-            periods.forEachIndexed { i, title ->
-                Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) {
-                    if (i == 3) manual = true else apply(i, range)
-                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, Modifier.weight(1f))
-                    if (i == mode) Icon(Icons.Outlined.Check, null, tint = green)
-                    if (i == 3) Icon(Icons.Outlined.DateRange, null, tint = muted)
-                }
-                if (i < 3) HorizontalDivider(color = line)
-            }
-        }
+    OptionSheet("Pilih periode", periods, mode, close) {
+        if (it == 3) manual = true else apply(it, range)
     }
 }
 
@@ -64,7 +52,7 @@ fun PeriodPicker(mode: Int, range: Period, close: () -> Unit, apply: (Int, Perio
 fun DateButton(label: String, day: LocalDate, set: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     GlassButton({ open = true }) { Text(label + day.format(dateFmt)) }
-    if (open) CalendarSheet({ open = false }) {
+    if (open) GlassSheet({ open = false }) {
         Section("Tanggal transaksi")
         var month by remember { mutableStateOf(YearMonth.from(day)) }
         MonthGrid(month, Period(day, day), { month = it }) {
@@ -83,7 +71,7 @@ fun CustomDates(range: Period, close: () -> Unit, apply: (Period) -> Unit) {
     var dates by remember { mutableStateOf(range) }
     var end by remember { mutableStateOf(false) }
     var month by remember { mutableStateOf(YearMonth.from(range.from)) }
-    CalendarSheet(close) {
+    GlassSheet(close) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Periode custom", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Medium)
             GlassIcon(close) { Icon(Icons.Outlined.Close, "Tutup kalender") }

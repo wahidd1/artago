@@ -1,4 +1,4 @@
-# ARTAGO 0.9.6
+# ARTAGO 0.9.7
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -21,7 +21,7 @@ File .artago versi 1 memakai AES-128-GCM dengan kunci acak dan nonce 12 byte. Ba
 
 ## Saldo bulanan gabungan
 
-**Total saldo bulan ini** memuat rekening pribadi, tunai, dompet digital, dan usaha yang aktif dengan saldo awal diketahui. Ketuk kartu untuk membandingkan saldo awal dengan saldo terkini atau melihat bulan sebelumnya. Periode kartu selalu satu bulan kalender. Saldo bulan berjalan mencakup transaksi sampai tanggal hari ini menurut zona waktu perangkat. Setelah pergantian bulan, saldo akhir menjadi saldo awal bulan berikutnya.
+**Total saldo bulan ini** memuat rekening pribadi, tunai, dompet digital, dan usaha yang aktif dengan saldo awal diketahui. Ikon informasi menandai rekening yang belum dihitung. Ketuk kartu untuk membandingkan saldo awal dengan saldo terkini atau melihat bulan sebelumnya. Periode kartu selalu satu bulan kalender. Saldo bulan berjalan mencakup transaksi sampai tanggal hari ini menurut zona waktu perangkat. Setelah pergantian bulan, saldo akhir menjadi saldo awal bulan berikutnya.
 
 Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal, transaksi lama, atau status aktif rekening juga mengubah perhitungan bulan lalu. Rekening tanpa saldo awal ditandai dan dapat dilengkapi dari rincian kartu. Transfer antara rekening yang dihitung dan rekening di luar perhitungan muncul sebagai baris terpisah. Pemasukan dan pengeluaran pada rincian saldo hanya menggunakan rekening yang dihitung. Arus kas dan Laporan menggunakan semua rekening.
 
@@ -34,7 +34,7 @@ Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini 
 ## Panduan transaksi
 
 1. Buka ARTAGO, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
-2. Ketuk **Tambah transaksi**, masukkan nominal di keypad lalu tekan **Simpan**. Sumber pengeluaran manual terbaru yang aktif dipilih lebih dulu. Ketuk nama sumber untuk menggantinya, geser mendatar untuk melihat pilihan lain. Tahan tombol hapus untuk mengosongkan nominal. Ketuk baris catatan untuk mengubah waktu dan tanggal.
+2. Ketuk **Tambah transaksi**, masukkan nominal di keypad lalu tekan **Simpan**. Sumber pengeluaran manual terbaru yang aktif dipilih lebih dulu. Ketuk nama rekening untuk mengganti sumber. Ketuk atau geser kursor hijau di angka untuk menyisipkan digit. Saat angka disorot, mengetik akan mengganti nominal. Kursor juga tersedia di biaya, target pengeluaran dan pencocokan saldo. Tahan tombol hapus untuk mengosongkan nominal. Ketuk baris catatan untuk mengubah waktu dan tanggal.
 3. Ketuk periode di Beranda atau Transaksi untuk mengatur tanggal. Ketuk transaksi untuk mengubah atau menghapusnya. Di Pengaturan, periksa saldo tiap akun.
 
 4. Di Pengaturan, ketuk sumber dana, pilih aplikasi resmi lewat **Pilih aplikasi**, lalu simpan. Satu aplikasi dapat dikaitkan ke satu sumber dana. Pilih Lepaskan untuk menghapus kaitan.
@@ -47,7 +47,7 @@ Ketuk **Laporan → Custom** untuk membuka kalender. Pilih tanggal awal lalu akh
 
 Tab **Laporan** menggunakan semua rekening dan membuka bulan berjalan hingga hari ini. Pemilihan periode di tab ini terpisah dari Beranda. Hari ini dibandingkan dengan kemarin. Minggu berjalan dihitung dari Senin sampai hari ini dan dibandingkan dengan hari yang sama minggu lalu. Bulan berjalan dibandingkan dengan tanggal setara bulan lalu, dibatasi hari terakhir bulan tersebut. Saat akhir bulan, kedua bulan dibandingkan penuh. Rentang khusus dibandingkan dengan rentang tepat sebelumnya yang sama panjang.
 
-Ketuk batang grafik untuk melihat nominal. Periode satu hari dibagi menjadi enam interval empat jam. Periode 2–31 hari ditampilkan per hari dan rentang yang lebih panjang dikelompokkan menjadi paling banyak 12 bagian. Hari tanpa transaksi termasuk dalam penyebut rata-rata. Perbandingan memakai catatan yang tersedia. Data yang terlewat atau riwayat yang belum lengkap dapat memengaruhi hasil.
+Ketuk batang grafik untuk melihat nominal. Periode satu hari dibagi menjadi enam interval empat jam. Periode 2–31 hari ditampilkan per hari dan rentang yang lebih panjang dikelompokkan menjadi paling banyak 12 bagian. Hari tanpa transaksi termasuk dalam penyebut rata-rata. Data yang terlewat atau riwayat yang belum lengkap dapat memengaruhi hasil.
 
 Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan QRIS, hanya biaya masuk grafik pengeluaran. Penjualan QRIS masuk ke pemasukan gabungan dan biaya layanan ke pengeluaran. Saran yang belum disimpan tidak masuk laporan.
 

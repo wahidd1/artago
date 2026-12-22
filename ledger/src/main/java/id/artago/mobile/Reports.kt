@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.abs
 
 private val swatches = listOf(green, Color(0xFFA9B5FF), coral, Color(0xFFFFD38B),
     Color(0xFF7FD4FF), Color(0xFFE9ACFA), Color(0xFF9CE7AB), Color(0xFFFF93C3))
@@ -61,7 +60,6 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                 Text(data.period.caption(), color = green)
                 Text("Total pengeluaran", color = Color.White)
                 Money(rupiah(data.expense), 36, modifier = Modifier.fillMaxWidth())
-                Compare(data)
                 HorizontalDivider(color = line)
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Summary(Modifier.weight(1f), "Pemasukan", rupiah(data.income), green)
@@ -77,10 +75,6 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
         } else {
             item { SpendChart(data) }
             item { Distribution(data) { detail = it } }
-        }
-        item {
-            Text("Semua rekening · Transfer internal dan penyesuaian saldo tidak masuk arus kas. Biaya layanan dan admin masuk pengeluaran.",
-                color = muted, fontSize = 13.sp)
         }
     }
     if (picker) CustomDates(data.period, { picker = false }) { p -> picker = false; change(3, p) }
@@ -108,7 +102,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
 
 @Composable
 private fun Summary(modifier: Modifier, title: String, value: String, color: Color) {
-    Column(modifier) {
+    Column(modifier.liquid(passive = true)) {
         Text(title, fontSize = 14.sp, color = muted)
         Money(value, 20, color, Modifier.fillMaxWidth())
     }
@@ -119,25 +113,6 @@ private fun Metric(label: String, amount: Long, color: Color = Color.White) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         Money(rupiah(amount), 17, color, Modifier.widthIn(max = 160.dp))
-    }
-}
-
-@Composable
-private fun Compare(data: ReportData) {
-    val prior = data.priorExpense
-    if (prior == null) {
-        Text("Belum ada catatan pembanding untuk " + data.previous.caption(), color = muted, fontSize = 14.sp)
-    } else {
-        val difference = data.expense - prior
-        val percent = if (prior == 0L) "" else " (" +
-            String.format(indonesia, "%.1f", abs(difference) * 100.0 / prior) + "%)"
-        val label = when {
-            difference == 0L -> "Sama dengan periode sebelumnya"
-            difference > 0 -> "Naik " + rupiah(difference) + percent
-            else -> "Turun " + rupiah(-difference) + percent
-        }
-        Text(visibleAmount(label), color = if (difference > 0) coral else green, fontSize = 15.sp)
-        Text(data.previous.caption() + " · " + visibleAmount(rupiah(prior)), color = muted, fontSize = 13.sp)
     }
 }
 
@@ -187,8 +162,6 @@ private fun SpendChart(data: ReportData) {
                 }
             }
         }
-        Text(if (bars.size > 8) "Geser grafik dan ketuk batang untuk rincian." else "Ketuk batang untuk melihat nominal.",
-            fontSize = 12.sp, color = muted)
         HorizontalDivider(color = line)
         Metric("Rata-rata per hari", data.average)
     }
@@ -199,7 +172,7 @@ private fun Distribution(data: ReportData, select: (SpendGroup) -> Unit) {
     val first = data.groups.first()
     Glass {
         Section("Kategori pengeluaran")
-        Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.liquid().clickable(interactionSource = null, indication = null) { select(first) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(104.dp).bounceOnChange(data.period), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(88.dp)) {
                     var start = -90f

@@ -44,6 +44,33 @@ class GlassTest {
             throw e
         }
     }
+    private fun sevenAccounts() {
+        val store = (ui.activity.application as Artago).database.store()
+        val labels = listOf("ShopeePay", "SeaBank", "Tunai", "Dana", "QRIS")
+        runBlocking {
+            labels.forEachIndexed { i, label -> store.save(Account(i + 3L, label, "Bank", 10000L)) }
+        }
+        ui.onNodeWithContentDescription("Kembali").performClick()
+        awaitText("+  Tambah transaksi")
+        ui.onNodeWithText("+  Tambah transaksi").performClick()
+        awaitText("QRIS")
+        ui.onNodeWithText("QRIS").assertIsDisplayed()
+        screenshot("seven")
+        ui.onNodeWithText("Transfer").performClick()
+        ui.onNodeWithText("Ke rekening sendiri").assertIsDisplayed()
+        ui.onNodeWithText("000").assertIsDisplayed()
+        screenshot("seven-transfer")
+        ui.onNodeWithText("Pilih rekening").performClick()
+        ui.onNodeWithText("SeaBank").performClick()
+        ui.onNodeWithText("SeaBank").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Tutup").performClick()
+        ui.onNodeWithText("Transaksi").performClick()
+        ui.onAllNodesWithText("Semua")[1].performClick()
+        screenshot("categories", sheet = true)
+        ui.onNodeWithText("Transportasi").performClick()
+        ui.onNodeWithText("Transportasi").assertIsDisplayed()
+    }
+
     @Test fun recordExpense() {
         val store = (ui.activity.application as Artago).database.store()
         runBlocking {
@@ -128,6 +155,12 @@ class GlassTest {
         ui.onNodeWithText("8").performTouchInput { swipe(center, Offset(width * 1.5f, -height.toFloat()), 350) }
         ui.onNodeWithText("Rp25.000").assertExists()
         screenshot("input")
+        ui.onNodeWithText("Rp25.000").performTouchInput { swipe(centerRight, centerLeft, 600) }
+        ui.onNodeWithText("1").performClick()
+        screenshot("cursor")
+        ui.onNodeWithText("Rp125.000").assertExists()
+        ui.onNodeWithContentDescription("Hapus digit").performClick()
+        ui.onNodeWithText("Rp25.000").assertExists()
         ui.onNodeWithText("Simpan").performClick()
         awaitText("Rp3.637.000")
         ui.onNodeWithText("+  Tambah transaksi").performClick()
@@ -148,6 +181,10 @@ class GlassTest {
         ui.onNodeWithText("Transaksi").performClick()
         assertTrue(add.fetchSemanticsNode().boundsInRoot.bottom < top("Sumber"))
         screenshot("riwayat")
+        ui.onAllNodesWithText("Semua")[0].performClick()
+        ui.onNodeWithContentDescription("Terpilih").assertExists()
+        screenshot("filter", sheet = true)
+        ui.onNodeWithContentDescription("Tutup pilihan").performClick()
         ui.onNodeWithText("Pengaturan").performClick()
         screenshot("pengaturan")
         ui.onNodeWithText("Akses notifikasi").performClick()
@@ -254,6 +291,12 @@ class GlassTest {
         val finishDay = firstDay.plusDays(5)
         ui.onNodeWithTag("day-$finishDay").performClick()
         screenshot("custom", sheet = true)
+        val close = ui.onNodeWithContentDescription("Tutup kalender")
+        close.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(700)
+        close.performTouchInput { moveTo(centerLeft, 800) }
+        screenshot("circle", sheet = true)
+        close.performTouchInput { cancel() }
         ui.onNodeWithText("Terapkan · 7 hari").performClick()
         awaitText(Period(lastDay, finishDay).caption())
         ui.onNodeWithText("Custom").performClick()
@@ -336,9 +379,14 @@ class GlassTest {
         ui.onNodeWithText("Tambah target").performClick()
         awaitText("Batas per bulan")
         listOf("2", "000", "000").forEach { ui.onNodeWithText(it).performClick() }
+        ui.onNodeWithText("Rp2.000.000").performTouchInput { swipe(centerRight, centerLeft, 600) }
+        ui.onNodeWithText("1").performClick()
+        ui.onNodeWithText("Rp12.000.000").assertExists()
+        ui.onNodeWithContentDescription("Hapus digit").performClick()
         ui.onNodeWithText("Simpan").performScrollTo().performClick()
         awaitText("Sisa " + rupiah(2000000 - data.expense - 1000))
         assertEquals(2000000L, runBlocking { store.plans().first().single().amount })
+        sevenAccounts()
     }
 
     private fun automaticLedger() {
