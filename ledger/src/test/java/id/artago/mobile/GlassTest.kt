@@ -173,7 +173,7 @@ class GlassTest {
         assertEquals("Lewat batas " + rupiah(data.expense - 60000), title())
         assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
         assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT))
-        assertEquals(android.app.NotificationManager.IMPORTANCE_LOW,
+        assertEquals(android.app.NotificationManager.IMPORTANCE_HIGH,
             manager.getNotificationChannel(notification()!!.channelId).importance)
         assertEquals("Makan · Lewat batas Rp500", target.copy(name = "Makan").alertTitle(60500, false))
         runBlocking { store.save(target.copy(amount = data.expense)) }
@@ -182,10 +182,17 @@ class GlassTest {
         runBlocking { store.save(target.copy(amount = data.expense - 1)) }
         awaitText("Melebihi batas Rp1")
         ui.waitUntil(5000) { notification() != null }
+        assertEquals(0, notification()!!.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE)
+        manager.cancel("limit-" + target.id, 1)
         runBlocking { store.save(target.copy(amount = data.expense - 2)) }
         ui.waitUntil(5000) {
             title() == "Lewat batas Rp2"
         }
+        assertEquals(0, notification()!!.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE)
+        runBlocking {
+            store.save(Entry(0, 1, null, Kind.OUT, 1000, 0, "Makan", "Contoh", System.currentTimeMillis()))
+        }
+        ui.waitUntil(5000) { title() == "Lewat batas Rp1.002" }
         assertTrue(notification()!!.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
         app.options.hidden = true
         app.alerts.refresh()
@@ -199,7 +206,7 @@ class GlassTest {
         awaitText("Batas per bulan")
         listOf("2", "000", "000").forEach { ui.onNodeWithText(it).performClick() }
         ui.onNodeWithText("Simpan").performScrollTo().performClick()
-        awaitText("Sisa " + rupiah(2000000 - data.expense))
+        awaitText("Sisa " + rupiah(2000000 - data.expense - 1000))
         assertEquals(2000000L, runBlocking { store.plans().first().single().amount })
     }
 

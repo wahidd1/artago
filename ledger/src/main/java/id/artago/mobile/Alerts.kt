@@ -16,7 +16,10 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 const val OPEN_LIMITS = "id.artago.mobile.OPEN_LIMITS"
-private const val CHANNEL = "spending_limits"
+private const val OLD_CHANNEL = "spending_limits"
+private const val POPUP_CHANNEL = "spending_limit_popups"
+
+
 internal fun Plan.alertTitle(used: Long, hidden: Boolean): String {
     if (hidden) return "Target terlampaui"
     val prefix = if (name == ALL) "" else "$name · "
@@ -25,6 +28,11 @@ internal fun Plan.alertTitle(used: Long, hidden: Boolean): String {
 
 class SpendingAlerts(private val app: Artago) {
     private val manager = app.getSystemService(NotificationManager::class.java)
+    // Android cannot raise the importance of the quiet channel created in 0.82.
+    // Preserve an explicit user choice, including a blocked channel.
+    private val channel = manager.getNotificationChannel(OLD_CHANNEL)?.takeIf {
+        it.hasUserSetImportance() || it.importance == NotificationManager.IMPORTANCE_NONE
+    }?.id ?: POPUP_CHANNEL
     private val sent = app.getSharedPreferences("limit_alerts", Context.MODE_PRIVATE)
     private val revision = MutableStateFlow(0)
     private val allowed = MutableStateFlow(false)
@@ -32,7 +40,7 @@ class SpendingAlerts(private val app: Artago) {
 
     fun refresh() {
         allowed.value = manager.areNotificationsEnabled() &&
-            manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE &&
+            manager.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE &&
             (Build.VERSION.SDK_INT < 33 || app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED)
         revision.update { it + 1 }
@@ -40,8 +48,11 @@ class SpendingAlerts(private val app: Artago) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Target pengeluaran",
-            NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(channel, "Target pengeluaran",
+            NotificationManager.IMPORTANCE_HIGH))
+        if (channel == POPUP_CHANNEL && manager.getNotificationChannel(OLD_CHANNEL) != null) {
+            manager.deleteNotificationChannel(OLD_CHANNEL)
+        }
         refresh()
         app.registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) = refresh()
@@ -78,12 +89,13 @@ class SpendingAlerts(private val app: Artago) {
             val signature = period + plan.amount + "|" + used + "|" + hidden + "|compact"
             val previous = sent.getString(tag, null)
             if (previous == signature) continue
-            val update = previous?.startsWith(period) == true
-            // Respect a dismissal until this target crosses the limit again.
+            // A new limit is a new alert even if the previous limit was already exceeded.
+            val update = previous?.startsWith(period + plan.amount + "|") == true
+            // Respect a dismissal for subsequent spending under the same limit.
             if (update && manager.activeNotifications.none { it.tag == tag }) continue
             val intent = Intent(app, MainActivity::class.java).setAction(OPEN_LIMITS)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            val note = Notification.Builder(app, CHANNEL)
+            val note = Notification.Builder(app, channel)
                 .setSmallIcon(R.drawable.ic_limit)
                 .setContentTitle(plan.alertTitle(used, hidden))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)

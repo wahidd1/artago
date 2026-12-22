@@ -1,4 +1,4 @@
-# ARTAGO 0.82
+# ARTAGO 0.83
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -12,7 +12,7 @@ Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal,
 
 Di Beranda atau Pengaturan, buka **Target pengeluaran** dan ketuk **Tambah target**. Pilih semua pengeluaran atau satu kategori. Batas berlaku setiap bulan dan penggunaan dihitung ulang sejak tanggal 1. Ketuk kartu untuk mengubah atau menghapus target. Data tabungan dan tagihan versi lama tetap tersimpan dan tidak digunakan.
 
-Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Notifikasi satu baris menampilkan selisih, misalnya **Lewat batas Rp35.000**. Ketuk untuk melihat rinciannya. Secara default kanal ini senyap dan mengikuti pengaturan Android yang sudah kamu pilih. Jika disapu, notifikasi baru muncul lagi saat target terlampaui kembali setelah pengeluaran turun ke batas atau bulan berganti. Mode sembunyikan saldo menyamarkan nominal.
+Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Notifikasi satu baris menampilkan selisih, misalnya **Lewat batas Rp35.000**. Ketuk untuk melihat rinciannya. Android dapat menampilkan banner saat pengeluaran melewati batas atau saat kamu menyimpan batas baru di bawah pengeluaran bulan ini. Transaksi berikutnya hanya memperbarui nominal tanpa mengulang banner. Setelah disapu, peringatan untuk batas yang sama baru muncul saat pengeluaran kembali dalam batas lalu melampauinya lagi atau pada bulan baru. Tampilan banner mengikuti izin notifikasi mengambang dan mode Jangan Ganggu di HP. Mode sembunyikan saldo menyamarkan nominal.
 
 ## Panduan transaksi
 
