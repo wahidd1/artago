@@ -1,8 +1,12 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:weightSum="4"
     android:paddingHorizontal="4dp" android:paddingTop="7dp" android:paddingBottom="12dp">
+    <!-- Keep the compact 110dp layout intact. Leave a quarter of extra height
+         below the panel to align with two rows of launcher icons. -->
     <LinearLayout
-        android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:id="@android:id/background" android:layout_width="match_parent"
+        android:layout_height="91dp" android:layout_weight="3"
         android:background="@drawable/cash_panel" android:orientation="vertical"
         android:paddingHorizontal="14dp" android:paddingVertical="6dp">
         <LinearLayout android:id="@+id/cash_open" android:layout_width="match_parent"
@@ -59,4 +63,4 @@
                 android:textColor="#DFECF3" android:textSize="13sp" android:fontFamily="sans-serif-medium"/>
         </LinearLayout>
     </LinearLayout>
-</FrameLayout>
+</LinearLayout>

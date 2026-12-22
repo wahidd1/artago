@@ -59,8 +59,8 @@ class GlassTest {
             fun amount(id: Int) = view.findViewById<android.widget.TextView>(id).text.toString()
             assertEquals("Rp250.000", amount(R.id.cash_in))
             assertEquals("Rp18.000", amount(R.id.cash_out))
-            val w = listOf(720, 1080, 961)[mode]
-            val h = listOf(330, 432, 390)[mode]
+            val w = listOf(720, 1080, 723)[mode]
+            val h = listOf(330, 432, 576)[mode]
             view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
                 android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
             view.layout(0, 0, w, h)
@@ -80,7 +80,11 @@ class GlassTest {
             val top = (0 until h).first { android.graphics.Color.alpha(bitmap.getPixel(w / 2, it)) > 0 }
             assertEquals((7 * app.resources.displayMetrics.density).toInt(), top)
             val bottom = (0 until h).first { android.graphics.Color.alpha(bitmap.getPixel(w / 2, h - 1 - it)) > 0 }
-            assertEquals((12 * app.resources.displayMetrics.density).toInt(), bottom)
+            val density = app.resources.displayMetrics.density
+            assertTrue(bottom >= 12 * density)
+            if (mode == 0) assertEquals(12 * density, bottom.toFloat(), 1f)
+            // 192dp tall launcher cell at 440dpi: move the lower edge up ~57px.
+            if (mode == 2) assertEquals(57f, (bottom / density - 12f) * 2.75f, 2f)
             val week = view.findViewById<android.widget.TextView>(R.id.cash_week)
             val tabs = android.graphics.Rect(0, 0, week.width, week.height)
             (view as android.view.ViewGroup).offsetDescendantRectToMyCoords(week, tabs)
