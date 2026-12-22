@@ -38,15 +38,17 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Laporan", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Medium)
-                TextButton({
+                GlassButton({
                     book.hidden = !book.hidden
                     book.options.hidden = book.hidden
                 }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
             }
-            Row(Modifier.fillMaxWidth().frost().padding(4.dp)) {
+            Spacer(Modifier.height(12.dp))
+            val choose: (Int) -> Unit = { if (it == 3) picker = true else change(it, custom) }
+            LensRow(mode, 4, choose) {
                 listOf("Hari ini", "Minggu", "Bulan", "Tanggal").forEachIndexed { i, label ->
-                    Box(Modifier.weight(1f).clip(corners).background(if (i == mode) green else Color.Transparent)
-                        .clickable { if (i == 3) picker = true else change(i, custom) }
+                    Box(Modifier.weight(1f).clip(corners)
+                        .liquid().clickable { choose(i) }
                         .heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
                         Text(label, fontSize = 14.sp, color = if (i == mode) ink else Color.White)
                     }
@@ -83,7 +85,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
     }
     if (picker) PeriodPicker(3, data.period, { picker = false }) { m, p -> picker = false; change(m, p) }
     detail?.let { group ->
-        ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = paper) {
+        ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = paper.copy(alpha = .95f)) {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Section(group.title)
                 Text(data.period.caption(), color = muted)
@@ -91,14 +93,14 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(group.entries, key = { it.id }) { entry ->
-                        Glass(Modifier.clickable { detail = null; book.open(entry) }) {
+                        Glass(Modifier.liquid().clickable { detail = null; book.open(entry) }) {
                             Metric(entry.note.ifBlank { names[entry.source].orEmpty() }, entry.outgoing, coral)
                             Text(names[entry.source].orEmpty() + " · " + entry.local().format(dateFmt) + " · " +
                                 entry.local().format(clockFmt), color = muted, fontSize = 13.sp)
                         }
                     }
                 }
-                TextButton({ detail = null }) { Text("Tutup") }
+                GlassButton({ detail = null }) { Text("Tutup") }
             }
         }
     }
@@ -144,6 +146,8 @@ private fun SpendChart(data: ReportData) {
     val bars = data.bars
     val peak = bars.indices.maxBy { bars[it].amount }
     var selected by remember(data) { mutableIntStateOf(peak) }
+    val growth = remember(data) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(growth) { growth.animateTo(1f, androidx.compose.animation.core.spring(.82f, 230f)) }
     val top = bars[peak].amount.coerceAtLeast(1)
     val hidden = Conceal.current
     Glass {
@@ -166,11 +170,14 @@ private fun SpendChart(data: ReportData) {
                     val height = if (bar.amount == 0L) 3.dp else maxOf(7.dp, 98.dp * (bar.amount.toFloat() / top))
                     Column(Modifier.width(width).clip(RoundedCornerShape(12.dp))
                         .background(if (highlight) tint else Color.Transparent)
-                        .clickable { selected = index }
+                        .liquid().clickable { selected = index }
                         .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }
                         .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.height(100.dp), contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.width(18.dp).height(height).background(Brush.verticalGradient(
+                            Box(Modifier.width(18.dp).height(height).graphicsLayer {
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f)
+                                scaleY = growth.value
+                            }.background(Brush.verticalGradient(
                                 if (highlight) listOf(green, Color(0xFF28A8AF)) else listOf(Color(0xFF99B8EA), Color(0x664D72AD))
                             ), RoundedCornerShape(7.dp)))
                         }
@@ -216,7 +223,7 @@ private fun Distribution(data: ReportData, select: (SpendGroup) -> Unit) {
         }
         data.groups.forEachIndexed { index, group ->
             HorizontalDivider(color = line)
-            Row(Modifier.fillMaxWidth().clickable { select(group) }.heightIn(min = 48.dp),
+            Row(Modifier.fillMaxWidth().liquid().clickable { select(group) }.heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(swatches[index % swatches.size], CircleShape))
                 Spacer(Modifier.width(10.dp))

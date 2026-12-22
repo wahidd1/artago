@@ -1,6 +1,12 @@
 package id.artago.mobile
 
 import androidx.compose.foundation.*
+import androidx.compose.animation.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,36 +18,76 @@ val Conceal = compositionLocalOf { false }
 @Composable fun visibleAmount(value: String) = if (Conceal.current) "••••••" else value
 
 @Composable
+fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Text(title, Modifier.padding(start = 6.dp, bottom = 8.dp), color = muted, fontWeight = FontWeight.Medium,
+        fontSize = 14.sp, letterSpacing = .4.sp)
+    Column(Modifier.fillMaxWidth().frost(24), content = content)
+    Spacer(Modifier.height(20.dp))
+}
+
+@Composable
+fun SettingRow(icon: ImageVector, title: String, accent: Color, detail: String = "",
+               end: @Composable () -> Unit = { Icon(Icons.Outlined.KeyboardArrowRight, null, tint = muted) },
+               click: () -> Unit) {
+    Row(Modifier.fillMaxWidth().liquid().clickable(onClick = click)
+        .heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).frost(14).background(accent.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title, fontWeight = FontWeight.Medium)
+            if (detail.isNotBlank()) Text(detail, color = muted, fontSize = 13.sp)
+        }
+        end()
+    }
+}
+
+@Composable
+fun SettingDivider() = HorizontalDivider(Modifier.padding(start = 64.dp, end = 16.dp), color = line)
+
+@Composable
 fun Preferences(book: Book, accounts: List<Account>) {
     var identity by remember { mutableStateOf(false) }
     var alias by remember { mutableStateOf(book.options.aliases) }
     var stored by remember { mutableStateOf(alias.isNotBlank()) }
     var auto by remember { mutableStateOf(book.options.automatic) }
-
-    Glass {
-        Section("Pencatatan pintar")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Pencatatan otomatis", Modifier.weight(1f))
-            Switch(auto, { auto = it; book.options.automatic = it })
-        }
-        Text("Pembayaran yang dikenali dan transfer ke rekening sendiri dengan nama serta bank tujuan yang cocok disimpan otomatis.", color = muted, fontSize = 14.sp)
-        TextButton({ identity = true }) { Text(if (stored) "Identitas pemilik rekening · Aktif" else "Atur identitas pemilik rekening") }
-        if (accounts.isNotEmpty()) OutlinedButton({ book.open(Reconcile) }, shape = corners) { Text("Cocokkan saldo") }
+    fun change(value: Boolean) {
+        auto = value
+        book.options.automatic = value
     }
-    if (identity) AlertDialog(onDismissRequest = { identity = false }, title = { Text("Nama pemilik rekening") },
+    SettingsGroup("Keuangan & data") {
+        SettingRow(Icons.Outlined.DateRange, "Target pengeluaran", green) { book.planning.value = true }
+        if (accounts.any { it.active }) {
+            SettingDivider()
+            SettingRow(Icons.Outlined.CheckCircle, "Cocokkan saldo", Color(0xFF93DFFF)) { book.open(Reconcile) }
+        }
+        SettingDivider()
+        SettingRow(Icons.Outlined.Lock, "Cadangan & pemulihan", Color(0xFFD0BEFF)) { book.open(BackupPage) }
+    }
+    SettingsGroup("Pencatatan pintar") {
+        SettingRow(Icons.Outlined.Refresh, "Pencatatan otomatis", green,
+            "Pembayaran dikenali & transfer sendiri", end = { GlassSwitch(auto, ::change) }) { change(!auto) }
+        SettingDivider()
+        SettingRow(Icons.Outlined.Person, "Pemilik rekening", Color(0xFF93DFFF),
+            if (stored) "Nama tersimpan" else "Atur nama untuk transfer sendiri") { identity = true }
+        SettingDivider()
+        AccessPanel(accounts)
+    }
+    if (identity) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { identity = false }, title = { Text("Nama pemilik rekening") },
         text = {
             Column {
                 Text("Masukkan nama lengkap seperti di notifikasi. Pisahkan variasi dengan tanda titik koma. Data hanya di HP ini.")
-                OutlinedTextField(alias, { alias = it.take(240) }, label = { Text("Nama dan variasi") })
+                OutlinedTextField(alias, { alias = it.take(240) }, shape = corners, colors = glassFields(), label = { Text("Nama dan variasi") })
                 Text("Nama dan tujuan harus cocok dengan satu rekening aktif agar transfer dicatat otomatis.", fontSize = 14.sp)
             }
         }, confirmButton = {
-            TextButton({
+            GlassButton({
                 book.options.aliases = alias
                 stored = alias.isNotBlank()
                 identity = false
             }, enabled = alias.split(';', '\n').all { it.isBlank() || it.trim().length >= 4 }) { Text("Simpan") }
-        }, dismissButton = { TextButton({ alias = book.options.aliases; identity = false }) { Text("Batal") } })
+        }, dismissButton = { GlassButton({ alias = book.options.aliases; identity = false }) { Text("Batal") } })
 }
 
 object Reconcile
@@ -79,10 +125,10 @@ fun CorrectionDetails(book: Book, entry: Entry, name: String) {
         Money(signed(entry.delta(entry.source)), 32)
         Text("Penyesuaian ini hanya memengaruhi saldo. Hapus untuk membatalkan perubahan.")
         var confirm by remember { mutableStateOf(false) }
-        TextButton({ confirm = true }) { Text("Hapus penyesuaian", color = coral) }
-        if (confirm) AlertDialog(onDismissRequest = { confirm = false },
+        GlassButton({ confirm = true }) { Text("Hapus penyesuaian", color = coral) }
+        if (confirm) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = false },
             title = { Text("Batalkan penyesuaian?") },
-            confirmButton = { TextButton({ book.commit(entry, true) }) { Text("Hapus") } },
-            dismissButton = { TextButton({ confirm = false }) { Text("Batal") } })
+            confirmButton = { GlassButton({ book.commit(entry, true) }) { Text("Hapus") } },
+            dismissButton = { GlassButton({ confirm = false }) { Text("Batal") } })
     }
 }

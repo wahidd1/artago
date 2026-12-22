@@ -1,6 +1,12 @@
-# ARTAGO 0.9
+# ARTAGO 0.9.1
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
+
+## Navigasi dan pengaturan
+
+Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Tampilan kaca menggunakan animasi pegas, gradasi, dan pantulan sentuhan di Jetpack Compose.
+
+Di **Pengaturan**, bagian **Keuangan & data** berisi target, pencocokan saldo dan cadangan. **Pencatatan pintar** mengelompokkan otomatisasi, identitas pemilik rekening, dan izin. Ketuk **Akses notifikasi** untuk membuka rincian dan tombol izin. Di **Sumber dana**, ketuk rekening untuk memeriksa atau mengganti aplikasi yang ditautkan.
 
 ## Cadangan dan pemulihan lokal
 
@@ -49,7 +55,7 @@ Ketuk tumpukan **Perlu ditinjau** di Beranda. Buka baris mana pun untuk melihat 
 
 Saat **Pencatatan otomatis** aktif, transfer keluar sukses dengan nominal tunggal, nama pemilik lengkap, dan satu rekening tujuan aktif yang sesuai dapat disimpan sebagai transfer internal. Contohnya, buat rekening bernama SeaBank dan masukkan nama lengkap di Pengaturan. Nama yang disamarkan, rekening ambigu, biaya yang tidak jelas, dan kemungkinan duplikasi tetap perlu ditinjau. Saran lama tidak diproses ulang karena teks notifikasi tidak disimpan.
 
-Di Pengaturan, isi nama pemilik rekening. Pisahkan variasi dengan titik koma. Nama hanya disimpan di perangkat. Pencocokan mengabaikan kapitalisasi dan spasi berlebih. Nama yang terlihat pada notifikasi menjadi petunjuk untuk meninjau transfer, bukan bukti bahwa kedua rekening milik pengguna.
+Di Pengaturan, ketuk **Pemilik rekening** dan isi nama lengkap. Pisahkan variasi dengan titik koma. Nama hanya disimpan di perangkat. Pencocokan mengabaikan kapitalisasi dan spasi berlebih. Nama yang terlihat pada notifikasi menjadi petunjuk untuk meninjau transfer, bukan bukti bahwa kedua rekening milik pengguna.
 
 Jika ada satu notifikasi transfer dan satu penerimaan bernominal sama pada dua rekening dalam lima menit, pilih **Tinjau sebagai satu transfer**. Cek arah, waktu, dan biaya. Menyimpan akan menyelesaikan kedua saran bersama. Jika pasangan meragukan, tinjau satu per satu.
 

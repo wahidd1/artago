@@ -30,11 +30,11 @@ fun Choice(label: String, value: String, options: List<String>, select: (Int) ->
     Column {
         Text(label, color = muted, fontSize = 13.sp)
         Box {
-            OutlinedButton({ expanded = true }, Modifier.fillMaxWidth(), enabled = options.isNotEmpty(), shape = corners) {
+            GlassButton({ expanded = true }, Modifier.fillMaxWidth(), enabled = options.isNotEmpty(), shape = corners) {
                 Text(value, Modifier.weight(1f))
                 Icon(Icons.Outlined.ArrowDropDown, null)
             }
-            DropdownMenu(expanded, { expanded = false }) {
+            DropdownMenu(expanded, { expanded = false }, shape = corners, containerColor = paper.copy(alpha = .97f)) {
                 options.forEachIndexed { i, name ->
                     DropdownMenuItem({ Text(name) }, { expanded = false; select(i) })
                 }
@@ -46,7 +46,7 @@ fun Choice(label: String, value: String, options: List<String>, select: (Int) ->
 @Composable
 fun DateButton(label: String, day: LocalDate, set: (LocalDate) -> Unit) {
     val context = LocalContext.current
-    OutlinedButton({
+    GlassButton({
         DatePickerDialog(context, { _, y, m, d -> set(LocalDate.of(y, m + 1, d)) },
             day.year, day.monthValue - 1, day.dayOfMonth).show()
     }, shape = corners) { Text(label + day.format(dateFmt)) }
@@ -62,7 +62,7 @@ fun PeriodPicker(mode: Int, range: Period, close: () -> Unit, apply: (Int, Perio
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp).frost().padding(16.dp)) {
             Text("Pilih periode", fontSize = 22.sp, fontWeight = FontWeight.Medium)
             periods.forEachIndexed { i, title ->
-                Row(Modifier.fillMaxWidth().clickable {
+                Row(Modifier.fillMaxWidth().liquid().clickable {
                     if (i == 3) manual = true else apply(i, range)
                 }.padding(vertical = 16.dp)) {
                     Text(title, Modifier.weight(1f))
@@ -85,7 +85,7 @@ fun Form(book: Book, title: String, body: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp).frost(26).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ book.open(null) }, enabled = !book.busy) {
+            GlassIcon({ book.open(null) }, enabled = !book.busy) {
                 Icon(Icons.Outlined.ArrowBack, "Kembali")
             }
             Text(title, fontSize = 21.sp, fontWeight = FontWeight.Medium)
@@ -99,7 +99,7 @@ fun Form(book: Book, title: String, body: @Composable ColumnScope.() -> Unit) {
 fun Field(label: String, value: String, money: Boolean = false, update: (String) -> Unit) {
     OutlinedTextField(value, {
         if (!money || (it.length <= 12 && it.all { c -> c in '0'..'9' })) update(it.trimStartIfMoney(money))
-    }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = corners,
+    }, Modifier.fillMaxWidth(), colors = glassFields(), label = { Text(label) }, singleLine = true, shape = corners,
         keyboardOptions = KeyboardOptions(keyboardType = if (money) KeyboardType.Number else KeyboardType.Text))
 }
 
@@ -127,7 +127,7 @@ fun AccountForm(book: Book, a: Account, accounts: List<Account>) {
         Text("Gunakan saldo sebelum transaksi pertama yang dicatat. Kosongkan jika belum tahu.", color = muted)
         if (a.id != 0L) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Aktif", Modifier.weight(1f))
-            Switch(active, { active = it })
+            GlassSwitch(active, { active = it })
         }
         Action("Simpan", name.isNotBlank() && !duplicate && !book.busy) {
             book.commit(a.copy(name = name.trim(), type = type, opening = opening.toLongOrNull(),
@@ -144,8 +144,9 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
             val chosen = selected == i
             val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
             LaunchedEffect(chosen) { if (chosen) bring.bringIntoView() }
-            Box(Modifier.bringIntoViewRequester(bring).clip(corners).background(if (chosen) green else tint)
-                .border(1.dp, if (chosen) green else line, corners).clickable { change(i) }
+            val fill by androidx.compose.animation.animateColorAsState(if (chosen) green else tint, label = "choice")
+            Box(Modifier.bringIntoViewRequester(bring).clip(corners).background(fill)
+                .border(1.dp, if (chosen) green else line, corners).liquid().clickable { change(i) }
                 .heightIn(min = 46.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) ink else Color.White, fontSize = 15.sp)
             }
@@ -159,7 +160,7 @@ fun Pad(keyHeight: Dp, press: (String) -> Unit) {
         listOf("1","2","3","4","5","6","7","8","9","000","0","hapus").chunked(3).forEach { keys ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 keys.forEach { k ->
-                    Box(Modifier.weight(1f).height(keyHeight).frost(18)
+                    Box(Modifier.weight(1f).height(keyHeight).liquid().frost(18)
                         .semantics { if (k == "hapus") contentDescription = "Hapus digit" }
                         .combinedClickable(onClick = { press(k) }, onLongClick = {
                             press(if (k == "hapus") "reset" else k)
@@ -210,21 +211,23 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     val title = if (book.reviewing != null) "Tinjau transaksi" else if (e.id == 0L) "Tambah transaksi" else "Ubah transaksi"
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ book.open(null) }, enabled = !book.busy) { Icon(Icons.Outlined.Close, "Tutup") }
+            GlassIcon({ book.open(null) }, enabled = !book.busy) { Icon(Icons.Outlined.Close, "Tutup") }
             Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Medium)
-            if (e.id != 0L) IconButton({ confirm = true }) { Icon(Icons.Outlined.Delete, "Hapus transaksi", tint = coral) }
+            if (e.id != 0L) GlassIcon({ confirm = true }) { Icon(Icons.Outlined.Delete, "Hapus transaksi", tint = coral) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().frost(24).padding(4.dp)) {
+            val chooseKind: (Int) -> Unit = { position ->
+                val next = Kind.entries[position]
+                if (next != kind) {
+                    kind = next; category = ""; fee = ""; typingFee = false
+                    replace = amount.isNotBlank()
+                }
+            }
+            LensRow(kind.ordinal, Kind.entries.size, chooseKind) {
                 Kind.entries.forEach { item ->
-                    Box(Modifier.weight(1f).clip(corners).background(if (item == kind) green else Color.Transparent)
-                        .clickable {
-                            if (item != kind) {
-                                kind = item; category = ""; fee = ""; typingFee = false
-                                replace = amount.isNotBlank()
-                            }
-                        }.heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).clip(corners).liquid().clickable { chooseKind(item.ordinal) }
+                        .heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
                         Text(item.label, color = if (item == kind) ink else Color.White, fontWeight = FontWeight.Medium)
                     }
                 }
@@ -232,7 +235,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             if (book.partner != null) Text("Dua notifikasi akan disimpan sebagai satu transfer.", color = green)
             if (e.merchantKey != null && kind == Kind.OUT) Text("Pilihan kategori dipakai lagi untuk " + e.merchantKey + ".", color = muted, fontSize = 13.sp)
             e.origin?.let { Text("Notifikasi · $it", color = green, fontSize = 13.sp) }
-            Column(Modifier.fillMaxWidth().frost(24, true).clickable {
+            Column(Modifier.fillMaxWidth().frost(24, true).liquid().clickable {
                 typingFee = false; replace = amount.isNotBlank()
             }.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -241,14 +244,14 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                         sale -> "Dibayar pelanggan"
                         else -> "Nominal"
                     }, Modifier.weight(1f), color = if (typingFee) muted else green, fontSize = 14.sp)
-                    Text("Reset", Modifier.clickable(enabled = amount.isNotEmpty()) {
+                    Text("Reset", Modifier.liquid().clickable(enabled = amount.isNotEmpty()) {
                         amount = ""; typingFee = false; replace = false
                     }.padding(6.dp), fontSize = 14.sp, color = if (amount.isNotEmpty()) green else muted)
                 }
                 Money(rupiah(draft.amount), 42, modifier = Modifier.fillMaxWidth())
                 if (hasFee) {
                     HorizontalDivider(Modifier.padding(vertical = 6.dp), color = line)
-                    Row(Modifier.fillMaxWidth().clickable {
+                    Row(Modifier.fillMaxWidth().liquid().clickable {
                         typingFee = true; replace = fee.isNotBlank()
                     }.heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(feeLabel, Modifier.weight(1f), color = if (typingFee) green else Color.White)
@@ -280,7 +283,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                 if (book.reviewing != null && kind == Kind.IN && !merchant && accounts.any { it.type == MERCHANT && it.active })
                     Text("Untuk pencairan saldo usaha, pilih Transfer dari rekening usaha.", color = muted)
             }
-            Row(Modifier.fillMaxWidth().clickable { details = true }.heightIn(min = 48.dp),
+            Row(Modifier.fillMaxWidth().frost(16).liquid().clickable { details = true }.padding(horizontal = 12.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(note.ifBlank { "+ Catatan" }, Modifier.weight(1f), color = green, maxLines = 1)
                 Text((if (date.toLocalDate() == LocalDate.now()) "Hari ini" else date.format(dateFmt)) +
@@ -310,7 +313,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             Field("Catatan", note) { note = it.take(160) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DateButton("", date.toLocalDate()) { date = date.with(it) }
-                OutlinedButton({
+                GlassButton({
                     TimePickerDialog(context, { _, h, m -> date = date.withHour(h).withMinute(m).withSecond(0).withNano(0) },
                         date.hour, date.minute, true).show()
                 }, shape = corners) { Text(date.format(clockFmt)) }
@@ -320,6 +323,6 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     }
     if (confirm) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = false }, title = { Text("Hapus transaksi?") },
         text = { Text("Saldo dan laporan akan dihitung kembali. Tindakan ini tidak bisa dibatalkan.") },
-        confirmButton = { TextButton({ confirm = false; book.commit(e, true) }) { Text("Hapus") } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Batal") } })
+        confirmButton = { GlassButton({ confirm = false; book.commit(e, true) }) { Text("Hapus") } },
+        dismissButton = { GlassButton({ confirm = false }) { Text("Batal") } })
 }

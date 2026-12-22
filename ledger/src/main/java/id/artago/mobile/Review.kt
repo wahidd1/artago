@@ -1,5 +1,6 @@
 package id.artago.mobile
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -30,7 +31,7 @@ private fun Suggestion.title(names: Map<Long, String>): String {
 fun InboxStack(items: List<Suggestion>, names: Map<Long,String>, open: () -> Unit) {
     val depth = (items.size - 1).coerceIn(0, 2)
     val first = items.first()
-    Box(Modifier.fillMaxWidth().clickable(onClick = open)) {
+    Box(Modifier.fillMaxWidth().liquid().clickable(onClick = open)) {
         for (layer in depth downTo 1) {
             Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = (layer * 13).dp,
                 vertical = ((depth - layer) * 7).dp).fillMaxWidth().height(44.dp)
@@ -78,21 +79,21 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
+            GlassIcon(close) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
             Text("Tinjauan · " + pending.size, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Medium)
-            if (pending.isNotEmpty()) TextButton({
+            if (pending.isNotEmpty()) GlassButton({
                 if (selecting) reset() else { selecting = true; expanded = null }
             }) { Text(if (selecting) "Batal" else "Pilih") }
         }
         if (pending.isEmpty()) {
             Glass {
                 Section("Semua sudah ditinjau")
-                TextButton(close) { Text("Kembali ke Beranda") }
+                GlassButton(close) { Text("Kembali ke Beranda") }
             }
         } else {
             if (selecting) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${selected.size} dipilih", Modifier.weight(1f), color = muted)
-                TextButton({
+                GlassButton({
                     chosen = if (selected.size == pending.size) emptySet() else pending.map { it.token }.toSet()
                     target = null
                 }) { Text(if (selected.size == pending.size) "Kosongkan" else "Pilih semua") }
@@ -104,14 +105,15 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                     val checked = s.token in chosen
                     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
                     val color = when (s.kind) { Kind.IN -> green; Kind.MOVE -> Color(0xFFB7C7FF); Kind.OUT -> coral }
-                    Column(Modifier.fillMaxWidth().frost(22, checked || opened)) {
-                        Row(Modifier.fillMaxWidth().clickable {
+                    Column(Modifier.fillMaxWidth().frost(22, checked || opened).animateContentSize()) {
+                        Row(Modifier.fillMaxWidth().liquid().clickable {
                             if (selecting) {
                                 chosen = if (checked) chosen - s.token else chosen + s.token
                                 target = null
                             } else expanded = if (opened) null else s.token
                         }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (selecting) Checkbox(checked, null)
+                            if (selecting) Checkbox(checked, null, Modifier.frost(12),
+                                colors = CheckboxDefaults.colors(checkedColor = green, uncheckedColor = muted, checkmarkColor = ink))
                             else Box(Modifier.size(36.dp).background(color.copy(alpha = .15f), CircleShape),
                                 contentAlignment = Alignment.Center) {
                                 Text(when(s.kind) { Kind.IN -> "↙"; Kind.MOVE -> "⇄"; Kind.OUT -> "↗" }, color = color)
@@ -144,11 +146,11 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                     else "Tinjau terpisah jika ada pasangan, rekening belum jelas, atau transfer sudah dicatat.",
                     fontSize = 13.sp, color = muted)
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton({ confirm = ReviewBatch(selected, true) }, Modifier.weight(1f), enabled = !book.busy) {
+                    GlassButton({ confirm = ReviewBatch(selected, true) }, Modifier.weight(1f), enabled = !book.busy) {
                         Text("Buang (${selected.size})", color = coral)
                     }
-                    Button({ confirm = ReviewBatch(selected, false, if (requiresTarget) destination else null) },
-                        Modifier.weight(1f), enabled = allowed && !book.busy) { Text("Simpan (${selected.size})") }
+                    GlassButton({ confirm = ReviewBatch(selected, false, if (requiresTarget) destination else null) },
+                        Modifier.weight(1f), primary = true, enabled = allowed && !book.busy) { Text("Simpan (${selected.size})") }
                 }
                 if (book.error.isNotEmpty()) Text(book.error, color = coral)
             }
@@ -156,7 +158,7 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
     }
     confirm?.let { batch ->
         val verb = if (batch.discard) "Buang" else "Simpan"
-        AlertDialog(onDismissRequest = { confirm = null }, title = { Text("$verb ${batch.items.size} saran?") },
+        AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = null }, title = { Text("$verb ${batch.items.size} saran?") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (batch.discard) Text("Catatan yang sudah disimpan tidak berubah. Saran yang dibuang tidak dapat dipulihkan.")
@@ -170,11 +172,11 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                     }
                 }
             },
-            confirmButton = { TextButton({
+            confirmButton = { GlassButton({
                 confirm = null
                 book.commit(batch) { reset() }
             }) { Text(verb) } },
-            dismissButton = { TextButton({ confirm = null }) { Text("Batal") } })
+            dismissButton = { GlassButton({ confirm = null }) { Text("Batal") } })
     }
 }
 
@@ -203,20 +205,20 @@ private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, a
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) {
-                OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), shape = corners,
+                GlassButton({ menu = true }, Modifier.fillMaxWidth(), shape = corners,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                     Text((if (incoming) "Dari " else "Ke ") + (account?.name ?: "Pilih rekening"), Modifier.weight(1f))
                     Icon(Icons.Outlined.ArrowDropDown, null)
                 }
-                DropdownMenu(menu, { menu = false }) {
+                DropdownMenu(menu, { menu = false }, shape = corners, containerColor = paper.copy(alpha = .97f)) {
                     accounts.forEach { a ->
                         DropdownMenuItem({ Text(a.name) }, { choice = a.id; menu = false })
                     }
                 }
             }
-            Button({
+            GlassButton({
                 if (similar != null) warn = true else if (action != null) book.commit(action)
-            }, Modifier.weight(1f), enabled = action != null && !book.busy, shape = corners,
+            }, Modifier.weight(1f), primary = true, enabled = action != null && !book.busy, shape = corners,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
                 Text("Konfirmasi transfer")
             }
@@ -224,11 +226,11 @@ private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, a
         if (book.error.isNotBlank()) Text(book.error, color = coral)
     }
     if (warn && action != null && similar != null) {
-        AlertDialog(onDismissRequest = { warn = false }, title = { Text("Transaksi berbeda?") },
+        AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { warn = false }, title = { Text("Transaksi berbeda?") },
             text = { Text("Ada catatan " + visibleAmount(rupiah(similar.amount)) + " pada " +
                 similar.local().format(dateFmt) + " pukul " + similar.local().format(clockFmt) +
                 ". Simpan hanya jika ini transfer lain.") },
-            confirmButton = { TextButton({ warn = false; book.commit(action) }) { Text("Simpan transfer baru") } },
-            dismissButton = { TextButton({ warn = false }) { Text("Batal") } })
+            confirmButton = { GlassButton({ warn = false; book.commit(action) }) { Text("Simpan transfer baru") } },
+            dismissButton = { GlassButton({ warn = false }) { Text("Batal") } })
     }
 }

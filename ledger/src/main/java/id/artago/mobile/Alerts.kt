@@ -124,7 +124,7 @@ fun AlertPermission(alerts: SpendingAlerts) {
     }
     Glass {
         Text("Izinkan ARTAGO memberi peringatan saat pengeluaran melebihi target.", color = muted)
-        OutlinedButton({
+        GlassButton({
             if (settings) context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
             else request.launch(Manifest.permission.POST_NOTIFICATIONS)

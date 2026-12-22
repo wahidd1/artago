@@ -89,7 +89,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
                 }
                 HorizontalDivider(color = line)
                 Text("Periksa file tanpa mengubah catatan. Pemulihan hanya tersedia jika buku masih kosong.", color = muted)
-                OutlinedButton({ open.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
+                GlassButton({ open.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
                     Text("Periksa atau pulihkan file")
                 }
             }
@@ -109,7 +109,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
                     typed = normalizeCode(it).take(32)
                     message = ""
                 }, Modifier.fillMaxWidth(), enabled = !book.busy, singleLine = true,
-                    label = { Text("Kode pemulihan") },
+                    shape = corners, colors = glassFields(), label = { Text("Kode pemulihan") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 Text("${typed.length} / 32 karakter", color = muted)
@@ -118,7 +118,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
                     Action("Pilih lokasi file", !book.busy && typed == code) {
                         create.launch("ARTAGO-${LocalDate.now()}.artago")
                     }
-                    TextButton({ typed = ""; step = Step.CODE }, enabled = !book.busy) { Text("Lihat kode lagi") }
+                    GlassButton({ typed = ""; step = Step.CODE }, enabled = !book.busy) { Text("Lihat kode lagi") }
                 } else Action("Periksa file", completeCode(typed) && !book.busy) {
                     val key = typed
                     val uri = checkNotNull(file)
@@ -158,6 +158,6 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
         }
         if (book.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (message.isNotEmpty()) Text(message, color = if (step == Step.DONE) green else coral)
-        if (step == Step.DONE || step == Step.PREVIEW) TextButton({ book.open(null) }, enabled = !book.busy) { Text("Tutup") }
+        if (step == Step.DONE || step == Step.PREVIEW) GlassButton({ book.open(null) }, enabled = !book.busy) { Text("Tutup") }
     }
 }

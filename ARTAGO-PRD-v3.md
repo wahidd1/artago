@@ -69,6 +69,10 @@ Usulan awal memakai satu HP aktif. ARTAGO tetap berfungsi offline setelah akun d
 | 3. Pemulihan | Uji pindah perangkat, kode salah, file rusak, jaringan putus, akun berbeda, dan migrasi versi. Data lama harus tetap utuh jika gagal. |
 | 4. Uji pribadi 14 hari | Bandingkan dengan riwayat resmi tiap sumber. Target minimal 90% transaksi bernotifikasi tercatat benar tanpa koreksi dan nol duplikasi di total. |
 
+### Integrasi Rust untuk rilis final
+
+Versi 0.9.1 menggunakan Kotlin dan Jetpack Compose. Untuk rilis final, gunakan Rust pada perhitungan agregat laporan melalui JNI. Pertahankan UI di Compose, penyimpanan di Room, dan integrasi notifikasi Android di Kotlin. Kirim data numerik per kumpulan transaksi tanpa teks notifikasi atau nama pemilik. Uji kesetaraan hasil sampai satu rupiah untuk transfer internal, biaya admin, QRIS, koreksi saldo, dan batas periode. Verifikasi pustaka native termuat di APK rilis dan jalur Rust benar-benar dijalankan pada iQOO Z7 5G. Ukur latensi dan penggunaan memori pada data yang sama sebelum menilai dampak performa.
+
 ### Skenario uji wajib
 
 - SeaBank berkurang Rp101.000 dan GoPay bertambah Rp100.000 menghasilkan transfer Rp100.000, keluar Rp1.000, masuk Rp0.

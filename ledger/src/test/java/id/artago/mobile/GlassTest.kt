@@ -52,6 +52,10 @@ class GlassTest {
         awaitText("Rp3.662.000")
         ui.onNodeWithText("Total saldo bulan ini").assertExists()
         screenshot("beranda")
+        ui.onNodeWithTag("dock").performTouchInput { swipeRight() }
+        awaitText("Keuangan & data")
+        ui.onNodeWithTag("dock").performTouchInput { swipeLeft() }
+        awaitText("Total saldo bulan ini")
         ui.onNodeWithText("Total saldo bulan ini").performClick()
         ui.onNodeWithText("Saldo awal bulan").assertExists()
         ui.onNodeWithContentDescription("Bulan sebelumnya").performClick()
@@ -69,6 +73,9 @@ class GlassTest {
         ui.onNodeWithText("Simpan").performClick()
         awaitText("Rp3.637.000")
         ui.onNodeWithText("+  Tambah transaksi").performClick()
+        ui.onNodeWithTag("segments").performTouchInput { swipeRight() }
+        awaitText("Biaya admin")
+        ui.onNodeWithText("Keluar").performClick()
         ui.onNodeWithText("Transfer").performClick()
         ui.onNodeWithText("5").performClick()
         ui.onNodeWithText("000").performClick()
@@ -84,7 +91,10 @@ class GlassTest {
         screenshot("riwayat")
         ui.onNodeWithText("Pengaturan").performClick()
         screenshot("pengaturan")
-        ui.onNodeWithText("Cadangan & pemulihan  →").performClick()
+        ui.onNodeWithText("Akses notifikasi").performClick()
+        awaitText("Aktifkan akses ARTAGO")
+        ui.onNodeWithText("Akses notifikasi").performClick()
+        ui.onNodeWithText("Cadangan & pemulihan").performClick()
         awaitText("Cadangan terenkripsi")
         screenshot("cadangan")
         ui.onNodeWithText("Buat cadangan").performClick()
@@ -160,6 +170,9 @@ class GlassTest {
         ui.onNodeWithText("Laporan").performClick()
         awaitText("Tren pengeluaran")
         screenshot("laporan")
+        ui.onNodeWithTag("segments").performTouchInput { swipeLeft() }
+        awaitText("Rp64.000")
+        ui.onNodeWithText("Bulan").performClick()
         ui.onNodeWithText("Hari ini").performClick()
         awaitText("Rp64.000")
         ui.onNodeWithText("Bulan").performClick()

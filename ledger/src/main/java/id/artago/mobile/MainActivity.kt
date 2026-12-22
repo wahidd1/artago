@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.AndroidViewModel
@@ -116,12 +115,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun Action(text: String, enabled: Boolean = true, click: () -> Unit) {
-    val shine = Brush.linearGradient(listOf(Color(0xFFADFFE4), green, Color(0xFF64D8E0)))
-    val style = if (enabled) Modifier.background(shine, corners).border(1.dp, Color(0xA0DCFFFA), corners)
-        else Modifier.frost(18)
-    Button(click, Modifier.fillMaxWidth().heightIn(min = 52.dp).then(style), enabled, shape = corners,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = ink)) {
-        Text(text, fontSize = 16.sp)
+    GlassButton(click, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, primary = true) {
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -159,7 +154,8 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     BackHandler(editing != null || tab != 0 || queue || planning) {
         if (editing != null) { if (!book.busy) book.open(null) } else if (queue) queue = false else if (planning) planning = false else tab = 0
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+    val route = editing?.javaClass ?: if (planning) "targets" else if (queue) "queue" else "tabs"
+    Column(Modifier.fillMaxSize().arrive(route).safeDrawingPadding().imePadding()) {
         if (editing === BackupPage) BackupScreen(book, pending.size, accounts.isNotEmpty() || plans.isNotEmpty())
         else if (editing === Reconcile && active.isNotEmpty()) ReconcileScreen(book, active, balances)
         else if (editing is Plan) PlanForm(book, editing, plans)
@@ -170,23 +166,18 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
         else if (queue) ReviewList(book, pending, names, rows, active, queueState) { queue = false }
         else {
             if (tab == 3) {
-                Reports(Modifier.weight(1f), book, rows, names, today, reportMode, reportCustom) { m, p ->
+                Reports(Modifier.weight(1f).arrive(tab, true), book, rows, names, today, reportMode, reportCustom) { m, p ->
                     reportMode = m
                     reportCustom = p
                 }
             } else key(tab) {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(18.dp),
+                LazyColumn(Modifier.weight(1f).arrive(tab, true).fillMaxWidth(), contentPadding = PaddingValues(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (tab == 2) {
                         item {
                             PageHeading("Pengaturan")
-                            TextButton({ planning = true }) { Text("Target pengeluaran  →") }
-                            TextButton({ book.open(BackupPage) }) { Text("Cadangan & pemulihan  →") }
-                            Preferences(book, active)
-                            Spacer(Modifier.height(12.dp))
-                            AccessPanel(accounts)
-                            Spacer(Modifier.height(18.dp))
-                            Section("Sumber dana")
+                            Preferences(book, accounts)
+                            Text("Sumber dana", Modifier.padding(start = 6.dp), fontSize = 14.sp, color = muted, fontWeight = FontWeight.Medium)
                         }
                         items(accounts, key = { it.id }) { a ->
                             WalletRow(a, balances[a.id]) { book.open(a) }
@@ -194,7 +185,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.9   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.9.1   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {
@@ -203,7 +194,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Brand()
                                     Spacer(Modifier.weight(1f))
-                                    TextButton({
+                                    GlassButton({
                                         book.hidden = !book.hidden
                                         book.options.hidden = book.hidden
                                     }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
@@ -215,7 +206,8 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             if (tab == 0) {
                                 CashFlow(filtered)
                                 if (active.none { it.appId != null } && active.isNotEmpty()) {
-                                    TextButton({ tab = 2 }) { Text("Hubungkan aplikasi keuangan  →") }
+                                    Spacer(Modifier.height(10.dp))
+                                    GlassButton({ tab = 2 }) { Text("Hubungkan aplikasi keuangan  →") }
                                 }
                             } else {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -234,7 +226,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             item {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Transaksi terbaru", Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 19.sp)
-                                    TextButton({ tab = 1 }) { Text("Lihat semua") }
+                                    GlassButton({ tab = 1 }) { Text("Lihat semua") }
                                 }
                             }
                         }

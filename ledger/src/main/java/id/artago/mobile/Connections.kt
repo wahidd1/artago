@@ -5,6 +5,9 @@ import android.content.ComponentName
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.*
+import androidx.compose.animation.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -25,8 +28,8 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
         Text("Aplikasi sumber", fontWeight = FontWeight.Medium)
         Text(id ?: "Manual · belum terhubung", color = muted)
         Row {
-            OutlinedButton({ choosing = true }, shape = corners) { Text("Pilih aplikasi") }
-            if (id != null) TextButton({ select(null) }) { Text("Lepaskan") }
+            GlassButton({ choosing = true }, shape = corners) { Text("Pilih aplikasi") }
+            if (id != null) GlassButton({ select(null) }) { Text("Lepaskan") }
         }
         Text("Simpan, lalu aktifkan akses notifikasi ARTAGO di Pengaturan.", fontSize = 13.sp, color = muted)
     }
@@ -42,16 +45,16 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
         }
     }
     AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { choosing = false }, title = { Text("Pilih aplikasi sumber") },
-        confirmButton = { TextButton({ choosing = false }) { Text("Batal") } },
+        confirmButton = { GlassButton({ choosing = false }) { Text("Batal") } },
         text = {
             Column {
                 Text("Pilih aplikasi keuangan resmi. Satu aplikasi dihubungkan ke satu rekening.", fontSize = 13.sp)
-                OutlinedTextField(query, { query = it }, label = { Text("Cari nama atau paket") }, singleLine = true)
+                OutlinedTextField(query, { query = it }, shape = corners, colors = glassFields(), label = { Text("Cari nama atau paket") }, singleLine = true)
                 val matches = apps.orEmpty().filter { it.first.contains(query,true) || it.second.contains(query,true) }
                 if (matches.isEmpty()) Text(if (apps == null) "Memuat…" else "Aplikasi tidak ditemukan.")
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(matches) { (label, pkg) ->
-                        Column(Modifier.fillMaxWidth().clickable(enabled = pkg !in taken) {
+                        Column(Modifier.fillMaxWidth().liquid().clickable(enabled = pkg !in taken) {
                             select(pkg)
                             choosing = false
                         }.padding(vertical = 12.dp)) {
@@ -83,27 +86,34 @@ fun AccessPanel(accounts: List<Account>) {
     }
     val count = accounts.count { it.active && it.appId != null }
     var fallback by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().frost().padding(16.dp)) {
-        Text("Akses notifikasi", fontWeight = FontWeight.Medium, fontSize = 18.sp)
-        Text(when {
-            !granted -> "Izin belum aktif"
-            !connected -> "Layanan belum terhubung"
-            else -> "Terhubung · $count aplikasi aktif"
-        }, color = green)
-        if (last > 0) {
-            val d = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault())
-            Text("Notifikasi terakhir · " + d.format(dateFmt) + " " + d.format(clockFmt), color = muted)
-        } else Text("Belum ada notifikasi sejak pembaruan.", color = muted)
-        Text("Android memberi akses luas. ARTAGO hanya memeriksa isi notifikasi baru dari aplikasi pilihan.", fontSize = 14.sp)
-        if (failed) Text("Ada notifikasi yang gagal diproses.", color = MaterialTheme.colorScheme.error)
-        TextButton({
-            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, service.flattenToString())
-            if (android.os.Build.VERSION.SDK_INT < 30 || runCatching { context.startActivity(intent) }.isFailure) {
-                fallback = runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }.isFailure
+    var expanded by remember { mutableStateOf(false) }
+    val status = when {
+        failed -> "Ada notifikasi gagal diproses"
+        !granted -> "Izin belum aktif"
+        !connected -> "Layanan belum terhubung"
+        else -> "Terhubung · $count aplikasi aktif"
+    }
+    SettingRow(Icons.Outlined.Notifications, "Akses notifikasi", if (granted && connected && !failed) green else coral,
+        status, end = {
+            Icon(if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = muted)
+        }) { expanded = !expanded }
+    AnimatedVisibility(expanded) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (last > 0) {
+                val d = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault())
+                Text("Terakhir " + d.format(dateFmt) + " · " + d.format(clockFmt), color = muted, fontSize = 13.sp)
             }
-        }) { Text(if (granted) "Kelola izin ARTAGO" else "Aktifkan akses ARTAGO") }
-        if (fallback) Text("Cari Akses notifikasi di pengaturan HP, lalu pilih ARTAGO.")
+            Text("Android memberi akses luas. ARTAGO hanya memeriksa notifikasi baru dari aplikasi pilihan.", fontSize = 14.sp)
+            GlassButton({
+                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, service.flattenToString())
+                if (android.os.Build.VERSION.SDK_INT < 30 || runCatching { context.startActivity(intent) }.isFailure) {
+                    fallback = runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }.isFailure
+                }
+            }) { Text(if (granted) "Kelola izin ARTAGO" else "Aktifkan akses ARTAGO") }
+            if (fallback) Text("Cari Akses notifikasi di pengaturan HP, lalu pilih ARTAGO.")
+        }
     }
 }
 
@@ -125,7 +135,7 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
             val sent = if (s.kind == Kind.MOVE) s else paired
             val received = if (s.kind == Kind.IN) s else paired
             Text("Kemungkinan satu transfer · " + names[sent.account] + " → " + names[received.account])
-            OutlinedButton({
+            GlassButton({
                 book.open(sent.draft().copy(target = received.account, note = "Transfer internal"), received, sent)
             }, shape = corners) { Text("Tinjau sebagai satu transfer") }
         }
@@ -138,22 +148,22 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
         if (s.kind == Kind.IN && !merchant && s.own != true) {
             val candidates = merchants
             var choosing by remember { mutableStateOf(false) }
-            if (candidates.isNotEmpty()) TextButton({ choosing = !choosing }) { Text("Transfer dari rekening sendiri") }
+            if (candidates.isNotEmpty()) GlassButton({ choosing = !choosing }) { Text("Transfer dari rekening sendiri") }
             if (choosing) candidates.forEach { account ->
-                OutlinedButton({ book.open(payout(account.id, s).copy(note = if (account.type == MERCHANT) "Pencairan usaha" else "Transfer internal"), s) }, shape = corners) {
+                GlassButton({ book.open(payout(account.id, s).copy(note = if (account.type == MERCHANT) "Pencairan usaha" else "Transfer internal"), s) }, shape = corners) {
                     Text((if (account.type == MERCHANT) "Pencairan dari " else "Transfer dari ") + account.name)
                 }
             }
         }
         if (merchant && s.kind == Kind.IN) Text("Periksa nilai bruto dan biaya layanan sebelum menyimpan.")
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Button({
+            GlassButton({
                 book.open(s.draft().copy(
                     category = if (merchant && s.kind == Kind.IN) QRIS else s.category.orEmpty(),
                     note = if (merchant && s.kind == Kind.MOVE) "Pencairan usaha" else s.merchantKey.orEmpty(),
                     time = s.time, origin = s.appId), s)
-            }, shape = corners) { Text(if (s.own == true) "Ubah detail" else "Tinjau") }
-            TextButton({ discard = s }) { Text("Buang") }
+            }, primary = true) { Text(if (s.own == true) "Ubah detail" else "Tinjau") }
+            GlassButton({ discard = s }) { Text("Buang") }
         }
 
         if (book.error.isNotBlank()) Text(book.error)
@@ -162,7 +172,7 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
         AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { discard = null },
             title = { Text("Buang saran " + visibleAmount(rupiah(item.amount)) + "?") },
             text = { Text("Catatan yang sudah disimpan tidak berubah.") },
-            confirmButton = { TextButton({ discard = null; book.commit(item) }) { Text("Buang") } },
-            dismissButton = { TextButton({ discard = null }) { Text("Batal") } })
+            confirmButton = { GlassButton({ discard = null; book.commit(item) }) { Text("Buang") } },
+            dismissButton = { GlassButton({ discard = null }) { Text("Batal") } })
     }
 }

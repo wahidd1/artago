@@ -36,17 +36,17 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
     val current = YearMonth.from(today)
     var chosen by remember(current) { mutableStateOf(current) }
     val data = remember(accounts, rows, today, chosen) { monthly(accounts, rows, today, chosen) }
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = paper,
+    ModalBottomSheet(onDismissRequest = dismiss, containerColor = paper.copy(alpha = .95f),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                IconButton({ chosen = chosen.minusMonths(1) }) {
+                GlassIcon({ chosen = chosen.minusMonths(1) }) {
                     Icon(Icons.Outlined.KeyboardArrowLeft, "Bulan sebelumnya")
                 }
                 Section(chosen.format(monthFmt))
-                IconButton({ chosen = chosen.plusMonths(1) }, enabled = chosen < current) {
+                GlassIcon({ chosen = chosen.plusMonths(1) }, enabled = chosen < current) {
                     Icon(Icons.Outlined.KeyboardArrowRight, "Bulan berikutnya")
                 }
             }
@@ -64,10 +64,10 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
             if (data.missing.isNotEmpty()) {
                 Section("Belum dihitung")
                 data.missing.forEach { account ->
-                    OutlinedButton({ open(account) }, shape = corners) { Text("Isi saldo awal · " + account.name) }
+                    GlassButton({ open(account) }, shape = corners) { Text("Isi saldo awal · " + account.name) }
                 }
             }
-            if (chosen != current) TextButton({ chosen = current }) { Text("Kembali ke bulan ini") }
+            if (chosen != current) GlassButton({ chosen = current }) { Text("Kembali ke bulan ini") }
             Action("Lihat sumber dana") { open(null) }
         }
     }
@@ -77,7 +77,7 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
 fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
     val focus = plans.filter { it.used(data) >= it.amount }.maxByOrNull { it.used(data) - it.amount }
         ?: plans.find { it.name == ALL } ?: plans.firstOrNull()
-    Row(Modifier.fillMaxWidth().frost().clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().frost().liquid().clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Target pengeluaran", fontWeight = FontWeight.Medium)
             if (focus != null) {
@@ -100,7 +100,7 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(close) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
+                GlassIcon(close) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
                 Text("Target pengeluaran", fontSize = 22.sp, fontWeight = FontWeight.Medium)
             }
             Text(today.format(monthFmt), color = green)
@@ -109,7 +109,7 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
         items(plans.sortedByDescending { it.used(data) - it.amount }, key = { it.id }) { p ->
             val used = p.used(data)
             val color = if (used >= p.amount) coral else green
-            Glass(Modifier.clickable { book.open(p) }) {
+            Glass(Modifier.liquid().clickable { book.open(p) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))
@@ -143,10 +143,10 @@ fun PlanForm(book: Book, plan: Plan, plans: List<Plan>) {
         Action("Simpan", name in options && (amount.toLongOrNull() ?: 0) > 0 && !book.busy) {
             book.commit(plan.copy(name = name, amount = amount.toLong()))
         }
-        if (plan.id != 0L) TextButton({ confirm = true }) { Text("Hapus target", color = coral) }
+        if (plan.id != 0L) GlassButton({ confirm = true }) { Text("Hapus target", color = coral) }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Hapus target ini?") },
+    if (confirm) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = false }, title = { Text("Hapus target ini?") },
         text = { Text("Transaksi yang sudah dicatat tetap tersimpan.") },
-        confirmButton = { TextButton({ book.commit(plan, true) }) { Text("Hapus") } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Batal") } })
+        confirmButton = { GlassButton({ book.commit(plan, true) }) { Text("Hapus") } },
+        dismissButton = { GlassButton({ confirm = false }) { Text("Batal") } })
 }

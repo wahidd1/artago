@@ -1,6 +1,8 @@
 package id.artago.mobile
 
 import androidx.compose.foundation.*
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicText
@@ -11,6 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.foundation.gestures.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -34,7 +38,14 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
         onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = muted,
         surfaceContainer = paper, surfaceContainerHigh = Color(0xF51B3947),
         primaryContainer = Color(0xFF255A5E), outline = Color(0x667DB4C6), error = coral)) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF06131F))) {
+        var touch by remember { mutableStateOf(Offset(.82f, .22f)) }
+        val light = animateOffsetAsState(touch, spring(.94f, 90f), label = "ambient light")
+        Box(Modifier.fillMaxSize().background(Color(0xFF06131F)).pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(false, PointerEventPass.Initial)
+                touch = Offset(down.position.x / size.width, down.position.y / size.height)
+            }
+        }) {
             Canvas(Modifier.fillMaxSize()) {
                 fun glow(x: Float, y: Float, r: Float, c: Color) {
                     val p = Offset(x * size.width, y * size.height)
@@ -46,6 +57,11 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
                 glow(.06f, .42f, .32f, Color(0x6635ADA5))
                 glow(.86f, .72f, .5f, Color(0x78353380))
                 glow(-.06f, .87f, .75f, Color(0xDB135F65))
+            }
+            Canvas(Modifier.matchParentSize()) {
+                val p = light.value
+                drawRect(Brush.radialGradient(listOf(Color(0x265FFAE0), Color.Transparent),
+                    Offset(size.width * p.x, size.height * p.y), size.width * .68f))
             }
             CompositionLocalProvider(LocalContentColor provides Color.White) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = font, fontSize = 16.sp,
@@ -60,7 +76,8 @@ fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
     val colors = if (strong) listOf(Color(0x91358185), Color(0x4A36969D), Color(0x55254380))
         else listOf(Color(0x2FF0FFFF), Color(0x0DCCEEFF), Color(0x17BBDEFF))
     return clip(shape).background(Brush.linearGradient(colors))
-        .border(1.dp, Brush.linearGradient(listOf(Color(0x66E2FFFF), line, Color(0x16E2FFFF), line)), shape)
+        .background(Brush.verticalGradient(listOf(Color(0x11FFFFFF), Color.Transparent, Color(0x071BB9E0))))
+        .border(1.dp, Brush.linearGradient(listOf(Color(0x90E2FFFF), line, Color(0x16E2FFFF), line)), shape)
 }
 
 @Composable
@@ -96,7 +113,7 @@ fun Section(title: String) {
 @Composable
 fun BalanceCard(data: MonthBalance, details: () -> Unit) {
     val total = data.total
-    Box(Modifier.fillMaxWidth().frost(30, true).clickable(onClick = details)) {
+    Box(Modifier.fillMaxWidth().frost(30, true).liquid().clickable(onClick = details)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
@@ -136,9 +153,9 @@ fun BalanceCard(data: MonthBalance, details: () -> Unit) {
 
 @Composable
 fun RangeControl(mode: Int, period: Period, pick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(if (mode == 3) "Periode" else "Arus kas", Modifier.weight(1f), fontWeight = FontWeight.Medium)
-        TextButton(pick) {
+        GlassButton(pick) {
             Text(if (mode == 3) period.from.format(dateFmt) + " – " + period.to.format(dateFmt) else periods[mode])
             Icon(Icons.Outlined.ArrowDropDown, null)
         }
@@ -161,23 +178,31 @@ fun CashFlow(entries: List<Entry>) {
 
 @Composable
 fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
-    Column(Modifier.fillMaxWidth().frost().clickable(onClick = edit).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(account.name, Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 18.sp)
-            Icon(Icons.Outlined.KeyboardArrowRight, "Ubah sumber dana", tint = muted)
+    Row(Modifier.fillMaxWidth().liquid().frost(20).clickable(onClick = edit).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).frost(14, true), contentAlignment = Alignment.Center) {
+            Text(account.name.take(1).uppercase(), color = green, fontWeight = FontWeight.Medium)
         }
-        Text(if (account.active) account.type + " · " + (account.appId ?: "Manual") else "Nonaktif",
-            color = muted, fontSize = 13.sp)
-        Spacer(Modifier.height(8.dp))
-        if (balance == null) Text("Isi saldo awal  →", color = green)
-        else Money(if (balance < 0) signed(balance) else rupiah(balance), 26, green, Modifier.fillMaxWidth())
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(account.name, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+            Text(when {
+                !account.active -> "Nonaktif"
+                account.appId == null -> account.type + " · Manual"
+                else -> "Terhubung"
+            }, color = muted, fontSize = 12.sp, lineHeight = 16.sp)
+        }
+        if (balance == null) Text("Isi saldo awal", color = green, fontSize = 14.sp)
+        else Box(Modifier.weight(.88f), contentAlignment = Alignment.CenterEnd) {
+            Money(if (balance < 0) signed(balance) else rupiah(balance), 18, green)
+        }
+        Icon(Icons.Outlined.KeyboardArrowRight, "Ubah sumber dana", tint = muted)
     }
 }
 
 @Composable
 fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> Unit) {
     val color = when(e.kind) { Kind.IN -> green; Kind.OUT -> coral; Kind.MOVE -> Color(0xFFB7C7FF) }
-    Row(Modifier.fillMaxWidth().frost(20).clickable(onClick = open).padding(14.dp),
+    Row(Modifier.fillMaxWidth().frost(20).liquid().clickable(onClick = open).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).background(color.copy(alpha = .13f), CircleShape), contentAlignment = Alignment.Center) {
             Text(when(e.kind) { Kind.IN -> "↙"; Kind.OUT -> "↗"; Kind.MOVE -> "⇄" }, color = color, fontSize = 21.sp)
@@ -207,16 +232,20 @@ fun Dock(tab: Int, empty: Boolean, switch: (Int) -> Unit, add: () -> Unit) {
     val labels = listOf("Beranda", "Transaksi", "Pengaturan", "Laporan")
     val icons = listOf(Icons.Outlined.Home, Icons.Outlined.List, Icons.Outlined.Settings)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 6.dp)) {
-        if (tab == 0 || tab == 1) {
-            Action(if (empty) "+  Tambah sumber dana" else "+  Tambah transaksi", click = add)
-            Spacer(Modifier.height(10.dp))
+        AnimatedVisibility(tab == 0 || tab == 1, enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()) {
+            Column {
+                Action(if (empty) "+  Tambah sumber dana" else "+  Tambah transaksi", click = add)
+                Spacer(Modifier.height(10.dp))
+            }
         }
-        Row(Modifier.fillMaxWidth().frost(28).padding(6.dp)) {
-            listOf(0, 1, 3, 2).forEach { i ->
+        val order = listOf(0, 1, 3, 2)
+        LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true) {
+            order.forEach { i ->
                 val title = labels[i]
-                val color = if (tab == i) green else muted
-                Column(Modifier.weight(1f).clip(corners).background(if (tab == i) green.copy(alpha = .13f) else Color.Transparent)
-                    .clickable { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val color by animateColorAsState(if (tab == i) green else muted, label = "tab")
+                Column(Modifier.weight(1f).clip(corners)
+                    .liquid().clickable { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (i == 3) Canvas(Modifier.size(24.dp)) {
                         listOf(.36f,.8f,.57f).forEachIndexed { index, h ->
                             val x = size.width * (.22f + index * .28f)
