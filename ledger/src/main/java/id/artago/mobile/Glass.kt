@@ -229,19 +229,25 @@ fun MerchantPanel(book: Book, merchants: List<Account>, sales: List<Entry>) {
 
 @Composable
 fun Dock(tab: Int, empty: Boolean, switch: (Int) -> Unit, add: () -> Unit) {
-    val labels = listOf("Beranda", "Transaksi", "Pengaturan")
+    val labels = listOf("Beranda", "Transaksi", "Pengaturan", "Laporan")
     val icons = listOf(Icons.Outlined.Home, Icons.Outlined.List, Icons.Outlined.Settings)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 6.dp)) {
-        if (tab != 2) {
+        if (tab == 0 || tab == 1) {
             Action(if (empty) "+  Tambah sumber dana" else "+  Tambah transaksi", click = add)
             Spacer(Modifier.height(10.dp))
         }
         Row(Modifier.fillMaxWidth().frost(28).padding(6.dp)) {
-            labels.forEachIndexed { i, title ->
+            listOf(0, 1, 3, 2).forEach { i ->
+                val title = labels[i]
                 val color = if (tab == i) green else muted
                 Column(Modifier.weight(1f).clip(corners).background(if (tab == i) green.copy(alpha = .13f) else Color.Transparent)
                     .clickable { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(icons[i], null, tint = color)
+                    if (i == 3) Canvas(Modifier.size(24.dp)) {
+                        listOf(.36f,.8f,.57f).forEachIndexed { index, h ->
+                            val x = size.width * (.22f + index * .28f)
+                            drawLine(color, Offset(x, size.height * .84f), Offset(x, size.height * (.84f - h)), 3.dp.toPx(), StrokeCap.Round)
+                        }
+                    } else Icon(icons[i], null, tint = color)
                     Text(title, color = color, fontSize = 12.sp)
                 }
             }

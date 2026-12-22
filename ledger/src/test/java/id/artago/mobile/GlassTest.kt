@@ -117,6 +117,28 @@ class GlassTest {
         ui.onNodeWithText("Kembali ke Beranda").performClick()
         awaitText("Rp3.605.000")
         ui.onNodeWithText("Rp44.000").assertExists()
+        runBlocking {
+            val now = java.time.ZonedDateTime.now()
+            val examples = listOf(18000L, 55000L, 82000L, 31000L, 42000L, 150000L, 65000L, 35000L, 72000L)
+            examples.forEachIndexed { i, price ->
+                store.save(Entry(0, 1, null, Kind.OUT, price, 0, listOf("Makan", "Transportasi", "Belanja")[i % 3],
+                    "Contoh", now.minusDays(i.toLong()).toInstant().toEpochMilli()))
+            }
+            store.save(Entry(0,1,null,Kind.IN,350000L,2000L,QRIS,"Contoh",now.toInstant().toEpochMilli()))
+            store.save(Entry(0,1,null,Kind.OUT,560000L,0,"Makan","Contoh",now.minusMonths(1).toInstant().toEpochMilli()))
+        }
+        ui.onNodeWithText("Laporan").performClick()
+        awaitText("Tren pengeluaran")
+        screenshot("laporan")
+        ui.onNodeWithText("Hari ini").performClick()
+        awaitText("Rp64.000")
+        ui.onNodeWithText("Bulan").performClick()
+        ui.onNodeWithTag("report-list").performScrollToNode(hasText("Setelah biaya"))
+        ui.onNodeWithText("Rp348.000").assertExists()
+        screenshot("kategori")
+        ui.onNodeWithText("Biaya QRIS").performClick()
+        ui.onNodeWithText("Tutup").assertExists()
+        ui.onNodeWithText("Tutup").performClick()
     }
 
     private fun automaticLedger() {

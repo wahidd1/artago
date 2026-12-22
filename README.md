@@ -1,4 +1,4 @@
-# ARTAGO 0.62
+# ARTAGO 0.7
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -9,6 +9,14 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 4. Di Pengaturan, ketuk sumber dana, pilih aplikasi resmi lewat **Pilih aplikasi**, lalu simpan. Satu aplikasi dapat dikaitkan ke satu sumber dana. Pilih Lepaskan untuk menghapus kaitan.
 5. Aktifkan akses notifikasi untuk **ARTAGO** bila diinginkan. Android memberi akses luas. Isi notifikasi hanya diperiksa untuk aplikasi pilihan yang aktif. Akses ARTAGO Uji terpisah dan dapat dicabut.
 6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Saran tidak masuk laporan sebelum disimpan.
+
+## Laporan
+
+Tab **Laporan** menggunakan semua rekening dan membuka bulan berjalan hingga hari ini. Pemilihan periode di tab ini terpisah dari Beranda. Hari ini dibandingkan dengan kemarin. Minggu berjalan dihitung dari Senin sampai hari ini dan dibandingkan dengan hari yang sama minggu lalu. Bulan berjalan dibandingkan dengan tanggal setara bulan lalu, dibatasi hari terakhir bulan tersebut. Saat akhir bulan, kedua bulan dibandingkan penuh. Rentang khusus dibandingkan dengan rentang tepat sebelumnya yang sama panjang.
+
+Ketuk batang grafik untuk melihat nominal. Periode satu hari dibagi menjadi enam interval empat jam. Periode 2–31 hari ditampilkan per hari dan rentang yang lebih panjang dikelompokkan menjadi paling banyak 12 bagian. Hari tanpa transaksi termasuk dalam penyebut rata-rata. Perbandingan memakai catatan yang tersedia. Data yang terlewat atau riwayat yang belum lengkap dapat memengaruhi hasil.
+
+Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan QRIS, hanya biaya masuk grafik pengeluaran. Penjualan QRIS setelah biaya layanan ditampilkan terpisah dari arus kas bersih. Saran yang belum disimpan tidak masuk laporan.
 
 ## Pencatatan pintar
 

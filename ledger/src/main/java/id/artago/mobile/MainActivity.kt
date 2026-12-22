@@ -115,6 +115,8 @@ fun Action(text: String, enabled: Boolean = true, click: () -> Unit) {
 @Composable
 fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     var tab by remember { mutableIntStateOf(0) }
+    var reportMode by remember { mutableIntStateOf(2) }
+    var reportCustom by remember { mutableStateOf(preset(0, LocalDate.now())) }
     var queue by remember { mutableStateOf(false) }
     val queueState = rememberLazyListState()
     var mode by remember { mutableIntStateOf(0) }
@@ -144,7 +146,12 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
         else if (editing is Entry) EntryForm(book, editing, accounts)
         else if (queue) ReviewList(book, pending, names, rows, active, queueState) { queue = false }
         else {
-            key(tab) {
+            if (tab == 3) {
+                Reports(Modifier.weight(1f), book, rows, names, today, reportMode, reportCustom) { m, p ->
+                    reportMode = m
+                    reportCustom = p
+                }
+            } else key(tab) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (tab == 2) {
@@ -162,7 +169,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.62   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.7   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {
