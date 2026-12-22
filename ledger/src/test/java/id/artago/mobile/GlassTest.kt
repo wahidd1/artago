@@ -63,7 +63,7 @@ class GlassTest {
         add.performTouchInput { moveTo(Offset(width * .78f, height * .24f), 90) }
         val moved = screenshot("geser")
         add.performTouchInput { cancel() }
-        assertTrue("Press appearance should not track the pointer", touched.sameAs(moved))
+        assertFalse("The pressed control should stretch during a drag", touched.sameAs(moved))
         val bounds = add.fetchSemanticsNode().boundsInRoot
         var changed = 0
         for (y in 0 until still.height step 12) {
@@ -76,7 +76,14 @@ class GlassTest {
         }
         assertTrue(changed > 0)
         ui.onNodeWithText("Total saldo bulan ini").assertExists()
-        ui.onNodeWithTag("dock").performTouchInput { swipeRight() }
+        val dock = ui.onNodeWithTag("dock")
+        dock.performTouchInput { down(Offset(width * .12f, height * .5f)) }
+        screenshot("dock-pressed")
+        dock.performTouchInput { moveTo(Offset(width * .62f, height * .5f), 140) }
+        screenshot("dock-drag")
+        dock.performTouchInput { cancel() }
+        ui.onNodeWithText("Total saldo bulan ini").assertExists()
+        dock.performTouchInput { swipeRight() }
         awaitText("Keuangan & data")
         ui.onNodeWithTag("dock").performTouchInput { swipeLeft() }
         awaitText("Total saldo bulan ini")
@@ -206,6 +213,10 @@ class GlassTest {
         awaitText("Rp64.000")
         ui.onNodeWithText("Bulan").performClick()
         ui.onNodeWithTag("report-list").performScrollToNode(hasText("Biaya QRIS"))
+        // Scroll the last category clear of the floating navigation bar before tapping.
+        ui.onNodeWithTag("report-list").performTouchInput { swipeUp() }
+        val lastCategory = ui.onNodeWithText("Biaya QRIS").fetchSemanticsNode().boundsInRoot
+        assertTrue(lastCategory.bottom < dock.fetchSemanticsNode().boundsInRoot.top)
         ui.onNodeWithText("Usaha · QRIS").assertDoesNotExist()
         screenshot("kategori")
         ui.onNodeWithText("Biaya QRIS").performClick()

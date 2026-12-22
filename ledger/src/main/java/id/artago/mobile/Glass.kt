@@ -213,16 +213,21 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> U
 }
 
 @Composable
-fun Dock(tab: Int, switch: (Int) -> Unit) {
+fun Dock(tab: Int, backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?, switch: (Int) -> Unit) {
     val labels = listOf("Beranda", "Transaksi", "Pengaturan", "Laporan")
     val icons = listOf(Icons.Outlined.Home, Icons.Outlined.List, Icons.Outlined.Settings)
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 6.dp)) {
+    Column(Modifier.padding(start = dockInset, end = dockInset, bottom = dockBottom, top = 10.dp)) {
         val order = listOf(0, 1, 3, 2)
-        LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true) { preview ->
+        LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true, backdrop = backdrop) { preview, held ->
             order.forEach { i ->
                 val title = labels[i]
-                val color by animateColorAsState(if (order[preview] == i) green else muted, label = "tab")
-                Column(Modifier.weight(1f).clip(corners)
+                val color by animateColorAsState(if (order[preview] == i) green else Color(0xFFE2F1FA), tween(90), label = "tab")
+                val zoom = animateFloatAsState(if (held && order[preview] == i) 1.13f else 1f,
+                    spring(.57f, 620f), label = "tab lift")
+                Column(Modifier.weight(1f).graphicsLayer {
+                    scaleX = zoom.value
+                    scaleY = zoom.value
+                }.clip(corners)
                     .clickable(interactionSource = null, indication = null) { switch(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (i == 3) Canvas(Modifier.size(24.dp)) {
                         listOf(.36f,.8f,.57f).forEachIndexed { index, h ->
@@ -230,7 +235,7 @@ fun Dock(tab: Int, switch: (Int) -> Unit) {
                             drawLine(color, Offset(x, size.height * .84f), Offset(x, size.height * (.84f - h)), 3.dp.toPx(), StrokeCap.Round)
                         }
                     } else Icon(icons[i], null, tint = color)
-                    Text(title, color = color, fontSize = 12.sp)
+                    Text(title, color = color, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

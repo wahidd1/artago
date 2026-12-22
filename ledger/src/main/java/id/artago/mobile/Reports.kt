@@ -27,13 +27,13 @@ private val swatches = listOf(green, Color(0xFFA9B5FF), coral, Color(0xFFFFD38B)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,String>, today: LocalDate,
-            mode: Int, custom: Period, change: (Int, Period) -> Unit) {
+            mode: Int, custom: Period, listPadding: PaddingValues, change: (Int, Period) -> Unit) {
     val zone = ZoneId.systemDefault()
     val data = remember(rows, today, mode, custom, zone) { report(rows, mode, today, custom, zone) }
     var picker by remember { mutableStateOf(false) }
     var detail by remember(data) { mutableStateOf<SpendGroup?>(null) }
     val list = rememberLazyListState()
-    LazyColumn(modifier.fillMaxWidth().testTag("report-list"), state = list, contentPadding = PaddingValues(18.dp),
+    LazyColumn(modifier.fillMaxWidth().testTag("report-list"), state = list, contentPadding = listPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -45,7 +45,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             }
             Spacer(Modifier.height(12.dp))
             val choose: (Int) -> Unit = { if (it == 3) picker = true else change(it, custom) }
-            LensRow(mode, 4, choose) { preview ->
+            LensRow(mode, 4, choose) { preview, _ ->
                 listOf("Hari ini", "Minggu", "Bulan", "Tanggal").forEachIndexed { i, label ->
                     Box(Modifier.weight(1f).clip(corners)
                         .clickable(interactionSource = null, indication = null) { choose(i) }
@@ -168,7 +168,7 @@ private fun SpendChart(data: ReportData) {
                 bars.forEachIndexed { index, bar ->
                     val highlight = index == selected
                     val height = if (bar.amount == 0L) 3.dp else maxOf(7.dp, 98.dp * (bar.amount.toFloat() / top))
-                    Column(Modifier.width(width).clip(RoundedCornerShape(12.dp))
+                    Column(Modifier.width(width).liquid().clip(RoundedCornerShape(12.dp))
                         .background(if (highlight) tint else Color.Transparent)
                         .clickable(interactionSource = null, indication = null) { selected = index }
                         .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }

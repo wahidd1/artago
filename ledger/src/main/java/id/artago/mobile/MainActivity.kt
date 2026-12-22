@@ -14,7 +14,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.AndroidViewModel
@@ -164,102 +171,119 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
         else if (editing is Entry) EntryForm(book, editing, accounts)
         else if (planning) PlansScreen(book, plans, spending, today) { planning = false }
         else if (queue) ReviewList(book, pending, names, rows, active, queueState) { queue = false }
-        else {
-            if (tab == 3) {
-                Reports(Modifier.weight(1f).arrive(tab, true), book, rows, names, today, reportMode, reportCustom) { m, p ->
-                    reportMode = m
-                    reportCustom = p
-                }
-            } else key(tab) {
-                LazyColumn(Modifier.weight(1f).arrive(tab, true).fillMaxWidth(), contentPadding = PaddingValues(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (tab == 2) {
-                        item {
-                            PageHeading("Pengaturan")
-                            Preferences(book, accounts)
-                            Text("Sumber dana", Modifier.padding(start = 6.dp), fontSize = 14.sp, color = muted, fontWeight = FontWeight.Medium)
-                        }
-                        items(accounts, key = { it.id }) { a ->
-                            WalletRow(a, balances[a.id]) { book.open(a) }
-                        }
-                        item {
-                            Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
-                            Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.9.2   ·   Data lokal", color = muted)
-                            Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
-                        }
-                    } else {
-                        item {
-                            if (tab == 0) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Brand()
-                                    Spacer(Modifier.weight(1f))
-                                    GlassButton({
-                                        book.hidden = !book.hidden
-                                        book.options.hidden = book.hidden
-                                    }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
-                                }
-                                Spacer(Modifier.height(16.dp))
-                                BalanceCard(summary) { if (active.isEmpty()) tab = 2 else monthDetails = true }
-                                Spacer(Modifier.height(12.dp))
-                            } else PageHeading("Transaksi")
-                            Action(if (active.isEmpty()) "+  Tambah sumber dana" else "+  Tambah transaksi") {
-                                val account = preferred(active, rows)
-                                if (account == null) book.open(Account(name = "", type = "Bank", opening = null))
-                                else book.open(Entry(source = account.id, target = null, kind = Kind.OUT, amount = 0,
-                                    fee = 0, category = "", note = "", time = System.currentTimeMillis()))
-                            }
-                            RangeControl(mode, period) { picking = true }
-                            if (tab == 0) {
-                                CashFlow(filtered)
-                                if (active.none { it.appId != null } && active.isNotEmpty()) {
-                                    Spacer(Modifier.height(10.dp))
-                                    GlassButton({ tab = 2 }) { Text("Hubungkan aplikasi keuangan  →") }
-                                }
-                            } else {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(Modifier.weight(1f)) { Choice("Sumber", names[source?.id] ?: "Semua", listOf("Semua") + accounts.map { it.name }) {
-                                        source = accounts.getOrNull(it - 1)
-                                    } }
-                                    Box(Modifier.weight(1f)) { Choice("Kategori", category.ifEmpty { "Semua" }, listOf("Semua") + categories) {
-                                        category = categories.getOrNull(it - 1).orEmpty()
-                                    } }
-                                }
-                            }
-                        }
-                        if (tab == 0) {
-                            if (pending.isNotEmpty()) item { InboxStack(pending, names) { queue = true } }
-                            item { PlanShortcut(plans, spending) { planning = true } }
+        else Box(Modifier.fillMaxSize()) {
+            val layer = rememberGraphicsLayer()
+            val hardware = LocalView.current.isHardwareAccelerated && android.os.Build.VERSION.SDK_INT >= 31
+            val density = LocalDensity.current
+            var dockHeight by remember { mutableStateOf(88.dp) }
+            val listPadding = PaddingValues(18.dp, 18.dp, 18.dp, dockHeight + 12.dp)
+            // Record the list once. The floating dock reuses just the portion below it.
+            Box(Modifier.fillMaxSize().drawWithContent {
+                if (hardware && drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+                    layer.record { this@drawWithContent.drawContent() }
+                    drawLayer(layer)
+                } else drawContent()
+            }) {
+                if (tab == 3) {
+                    Reports(Modifier.fillMaxSize().arrive(tab, true), book, rows, names, today, reportMode, reportCustom, listPadding) { m, p ->
+                        reportMode = m
+                        reportCustom = p
+                    }
+                } else key(tab) {
+                    LazyColumn(Modifier.fillMaxSize().arrive(tab, true), contentPadding = listPadding,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (tab == 2) {
                             item {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Transaksi terbaru", Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 19.sp)
-                                    GlassButton({ tab = 1 }) { Text("Lihat semua") }
+                                PageHeading("Pengaturan")
+                                Preferences(book, accounts)
+                                Text("Sumber dana", Modifier.padding(start = 6.dp), fontSize = 14.sp, color = muted, fontWeight = FontWeight.Medium)
+                            }
+                            items(accounts, key = { it.id }) { a ->
+                                WalletRow(a, balances[a.id]) { book.open(a) }
+                            }
+                            item {
+                                Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
+                                Spacer(Modifier.height(16.dp))
+                                Text("ARTAGO 0.9.3   ·   Data lokal", color = muted)
+                                Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
+                            }
+                        } else {
+                            item {
+                                if (tab == 0) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Brand()
+                                        Spacer(Modifier.weight(1f))
+                                        GlassButton({
+                                            book.hidden = !book.hidden
+                                            book.options.hidden = book.hidden
+                                        }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
+                                    }
+                                    Spacer(Modifier.height(16.dp))
+                                    BalanceCard(summary) { if (active.isEmpty()) tab = 2 else monthDetails = true }
+                                    Spacer(Modifier.height(12.dp))
+                                } else PageHeading("Transaksi")
+                                Action(if (active.isEmpty()) "+  Tambah sumber dana" else "+  Tambah transaksi") {
+                                    val account = preferred(active, rows)
+                                    if (account == null) book.open(Account(name = "", type = "Bank", opening = null))
+                                    else book.open(Entry(source = account.id, target = null, kind = Kind.OUT, amount = 0,
+                                        fee = 0, category = "", note = "", time = System.currentTimeMillis()))
+                                }
+                                RangeControl(mode, period) { picking = true }
+                                if (tab == 0) {
+                                    CashFlow(filtered)
+                                    if (active.none { it.appId != null } && active.isNotEmpty()) {
+                                        Spacer(Modifier.height(10.dp))
+                                        GlassButton({ tab = 2 }) { Text("Hubungkan aplikasi keuangan  →") }
+                                    }
+                                } else {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Box(Modifier.weight(1f)) { Choice("Sumber", names[source?.id] ?: "Semua", listOf("Semua") + accounts.map { it.name }) {
+                                            source = accounts.getOrNull(it - 1)
+                                        } }
+                                        Box(Modifier.weight(1f)) { Choice("Kategori", category.ifEmpty { "Semua" }, listOf("Semua") + categories) {
+                                            category = categories.getOrNull(it - 1).orEmpty()
+                                        } }
+                                    }
                                 }
                             }
-                        }
-                        if (filtered.isEmpty()) item {
-                            Glass {
-                                Text(if (active.isEmpty()) "Tambahkan sumber dana pertama" else "Belum ada transaksi di periode ini.")
-                                Text(if (active.isEmpty()) "Mulai dari rekening, dompet digital, atau tunai." else "Ketuk Tambah untuk mencatat transaksi.", color = muted, fontSize = 14.sp)
-                            }
-                        }
-                        val visible = if (tab == 0) filtered.take(5) else filtered
-                        visible.groupBy { it.local().toLocalDate() }.forEach { (day, group) ->
-                            if (tab == 1) item {
-                                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                    Text(day.format(dateFmt), Modifier.weight(1f), color = muted)
-                                    val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
-                                    Text(visibleAmount(signed(net)), color = if (net < 0) coral else green)
+                            if (tab == 0) {
+                                if (pending.isNotEmpty()) item { InboxStack(pending, names) { queue = true } }
+                                item { PlanShortcut(plans, spending) { planning = true } }
+                                item {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Transaksi terbaru", Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 19.sp)
+                                        GlassButton({ tab = 1 }) { Text("Lihat semua") }
+                                    }
                                 }
                             }
-                            items(group, key = { it.id }) { e ->
-                                Movement(e, names, day != today) { book.open(e) }
+                            if (filtered.isEmpty()) item {
+                                Glass {
+                                    Text(if (active.isEmpty()) "Tambahkan sumber dana pertama" else "Belum ada transaksi di periode ini.")
+                                    Text(if (active.isEmpty()) "Mulai dari rekening, dompet digital, atau tunai." else "Ketuk Tambah untuk mencatat transaksi.", color = muted, fontSize = 14.sp)
+                                }
+                            }
+                            val visible = if (tab == 0) filtered.take(5) else filtered
+                            visible.groupBy { it.local().toLocalDate() }.forEach { (day, group) ->
+                                if (tab == 1) item {
+                                    Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                        Text(day.format(dateFmt), Modifier.weight(1f), color = muted)
+                                        val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
+                                        Text(visibleAmount(signed(net)), color = if (net < 0) coral else green)
+                                    }
+                                }
+                                items(group, key = { it.id }) { e ->
+                                    Movement(e, names, day != today) { book.open(e) }
+                                }
                             }
                         }
                     }
                 }
             }
-            Dock(tab) { tab = it }
+            Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                dockHeight = with(density) { it.height.toDp() }
+            }) {
+                Dock(tab, if (hardware) layer else null) { tab = it }
+            }
         }
     }
     if (monthDetails) MonthlySheet(accounts, rows, today, { monthDetails = false }) { account ->

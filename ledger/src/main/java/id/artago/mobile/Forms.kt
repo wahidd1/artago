@@ -145,8 +145,8 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
             val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
             LaunchedEffect(chosen) { if (chosen) bring.bringIntoView() }
             val fill by androidx.compose.animation.animateColorAsState(if (chosen) green else tint, label = "choice")
-            Box(Modifier.bringIntoViewRequester(bring).clip(corners).background(fill)
-                .border(1.dp, if (chosen) green else line, corners).liquid().clickable(interactionSource = null, indication = null) { change(i) }
+            Box(Modifier.bringIntoViewRequester(bring).liquid().clip(corners).background(fill)
+                .border(1.dp, if (chosen) green else line, corners).clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 46.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) ink else Color.White, fontSize = 15.sp)
             }
@@ -223,7 +223,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                     replace = amount.isNotBlank()
                 }
             }
-            LensRow(kind.ordinal, Kind.entries.size, chooseKind) { preview ->
+            LensRow(kind.ordinal, Kind.entries.size, chooseKind) { preview, _ ->
                 Kind.entries.forEach { item ->
                     Box(Modifier.weight(1f).clip(corners).clickable(interactionSource = null, indication = null) { chooseKind(item.ordinal) }
                         .heightIn(min = 46.dp), contentAlignment = Alignment.Center) {

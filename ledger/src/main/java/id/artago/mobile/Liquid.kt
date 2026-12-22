@@ -15,6 +15,11 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.platform.testTag
 import kotlin.math.abs
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalDensity
 
 // The sheen is painted inside the rim, including while the control is at rest.
 fun Modifier.polished(radius: Int): Modifier = drawWithCache {
@@ -34,10 +39,13 @@ fun Modifier.polished(radius: Int): Modifier = drawWithCache {
     }
 }
 
-// Only scale the pressed control. No pixel is shaded based on the pointer position.
+// Move the control as one elastic surface. The hit area stays in place and a
+// parent scroll can take ownership without activating the control.
 fun Modifier.liquid(enabled: Boolean = true): Modifier = if (!enabled) this else composed {
     var pressed by remember { mutableStateOf(false) }
-    val scale = animateFloatAsState(if (pressed) .973f else 1f, spring(.83f, 680f), label = "press")
+    var displacement by remember { mutableStateOf(Offset.Zero) }
+    val depth = animateFloatAsState(if (pressed) 1f else 0f, spring(.52f, 720f), label = "press")
+    val pull = animateOffsetAsState(displacement, spring(.56f, 940f), label = "pull")
     pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(false, PointerEventPass.Initial)
@@ -45,14 +53,22 @@ fun Modifier.liquid(enabled: Boolean = true): Modifier = if (!enabled) this else
             try {
                 while (true) {
                     val change = awaitPointerEvent(PointerEventPass.Final).changes.find { it.id == down.id } ?: break
-                    if (!change.pressed || change.isOutOfBounds(size, extendedTouchPadding) ||
-                        (change.isConsumed && change.position != change.previousPosition)) break
+                    if (!change.pressed || (change.isConsumed && change.position != change.previousPosition)) break
+                    val delta = (change.position - down.position) / 44.dp.toPx()
+                    displacement = delta / maxOf(1f, delta.getDistance())
                 }
-            } finally { pressed = false }
+            } finally {
+                pressed = false
+                displacement = Offset.Zero
+            }
         }
     }.graphicsLayer {
-        scaleX = scale.value
-        scaleY = scale.value
+        val p = pull.value
+        val d = depth.value
+        translationX = p.x * 5.dp.toPx()
+        translationY = p.y * 5.dp.toPx()
+        scaleX = 1f - d * .025f + abs(p.x) * .04f - abs(p.y) * .012f
+        scaleY = 1f - d * .045f + abs(p.y) * .087f - abs(p.x) * .015f
     }
 }
 
@@ -101,44 +117,102 @@ fun glassFields() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = tint, focusedContainerColor = green.copy(alpha = .09f),
     unfocusedBorderColor = line, focusedBorderColor = green, cursorColor = green)
 
-// Two spring speeds stretch the leading edge during motion, then settle together.
+val dockInset = 14.dp
+val dockBottom = 10.dp
+
+@Composable
+private fun GlassTrack(dock: Boolean, backdrop: GraphicsLayer?, modifier: Modifier) {
+    val shape = RoundedCornerShape(50)
+    val blur = with(LocalDensity.current) { 7.dp.toPx() }
+    val effect = remember(blur, backdrop) {
+        if (backdrop != null) BlurEffect(blur, blur, TileMode.Clamp) else null
+    }
+    Box(modifier.clip(shape)) {
+        if (backdrop != null) {
+            Canvas(Modifier.matchParentSize().graphicsLayer { renderEffect = effect }) {
+                if (drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+                    translate(-dockInset.roundToPx().toFloat(),
+                        size.height + dockBottom.roundToPx() - backdrop.size.height) {
+                        drawLayer(backdrop)
+                    }
+                }
+            }
+        }
+        val tint = when {
+            !dock -> Color(0x29132938)
+            backdrop != null -> Color(0x8C081F30)
+            else -> Color(0xC0081F30)
+        }
+        Box(Modifier.matchParentSize().polished(64).background(tint)
+            .background(Brush.linearGradient(listOf(Color(0x2349A5B7), Color(0x08132736), Color(0x1A9EA7CD)))))
+    }
+}
+
+// The lens can rise above the rail without clipping. Its center follows the
+// pointer, while the trailing spring controls the stretch and release.
 @Composable
 fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false,
-            content: @Composable RowScope.(Int) -> Unit) {
+            backdrop: GraphicsLayer? = null, content: @Composable RowScope.(Int, Boolean) -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
-    val destination = drag ?: index.toFloat()
-    val lead = animateFloatAsState(destination, spring(.74f, 640f), label = "lens")
-    val tail = animateFloatAsState(destination, spring(.84f, 310f), label = "edge")
+    var held by remember { mutableStateOf<Int?>(null) }
+    var vertical by remember { mutableFloatStateOf(0f) }
+    val destination = drag ?: held?.toFloat() ?: index.toFloat()
+    val touching = held != null || drag != null
+    val lift = animateFloatAsState(if (touching) 1f else 0f, spring(.55f, 660f), label = "lift")
+    val offset = animateFloatAsState(vertical, spring(.6f, 800f), label = "tilt")
+    val lead = animateFloatAsState(destination, spring(.72f, 850f), label = "lens")
+    val tail = animateFloatAsState(destination, spring(.78f, 350f), label = "edge")
     val choose by rememberUpdatedState(select)
-    Box(Modifier.fillMaxWidth().frost(if (dock) 32 else 24).padding(5.dp)) {
-        Box(Modifier.fillMaxWidth().testTag(if (dock) "dock" else "segments").pointerInput(count) {
-            fun at(x: Float) = (x * count / size.width - .5f).coerceIn(0f, count - 1f)
-            detectHorizontalDragGestures(
-                onDragStart = { drag = at(it.x) },
-                onDragCancel = { drag = null },
-                onDragEnd = {
-                    val position = drag
-                    drag = null
-                    if (position != null) choose((position + .5f).toInt())
+    Box(Modifier.fillMaxWidth()) {
+        GlassTrack(dock, backdrop, Modifier.matchParentSize())
+        Box(Modifier.fillMaxWidth().padding(5.dp).testTag(if (dock) "dock" else "segments")
+            .pointerInput(count) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(false, PointerEventPass.Initial)
+                    held = (down.position.x * count / size.width).toInt().coerceIn(0, count - 1)
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent(PointerEventPass.Final).changes.find { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            if (change.isConsumed && drag == null && change.position != change.previousPosition) break
+                            vertical = ((change.position.y - down.position.y) / size.height).coerceIn(-1f, 1f)
+                        }
+                    } finally { held = null; vertical = 0f }
                 }
-            ) { change, _ -> drag = at(change.position.x) }
-        }) {
+            }.pointerInput(count) {
+                fun at(x: Float) = (x * count / size.width - .5f).coerceIn(0f, count - 1f)
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = at(it.x) },
+                    onDragCancel = { drag = null },
+                    onDragEnd = {
+                        val position = drag
+                        drag = null
+                        if (position != null) choose((position + .5f).toInt())
+                    }
+                ) { change, _ -> drag = at(change.position.x) }
+            }) {
             Canvas(Modifier.matchParentSize()) {
                 val cell = size.width / count
-                val front = drag ?: lead.value
-                val extra = abs(front - tail.value).coerceAtMost(.18f) * cell
-                val width = cell + extra
-                val left = (front * cell - extra / 2f).coerceIn(0f, size.width - width)
-                val top = Offset(left, 0f)
-                val bounds = Size(width, size.height)
-                val radius = CornerRadius(size.height * .46f)
-                val colors = listOf(Color(0xDC226668), Color(0xD214455A), Color(0xDD2A5674))
-                drawRoundRect(Brush.linearGradient(colors, top, top + Offset(width, size.height)), top, bounds, radius)
-                drawRoundRect(Brush.verticalGradient(listOf(Color(0xB2FFFFFF), Color.Transparent, line)),
-                    top, bounds, radius, style = Stroke(1.dp.toPx()))
+                val front = drag ?: lead.value.coerceIn(-.04f, count - .96f)
+                val stretch = abs(front - tail.value).coerceAtMost(.26f)
+                val d = lift.value
+                val width = cell * (1f + stretch + .12f * d)
+                val height = size.height + d * (if (dock) 20.dp else 13.dp).toPx()
+                val left = (front + .5f) * cell - width / 2f
+                val top = Offset(left, (size.height - height) / 2f + offset.value * 4.dp.toPx())
+                val bounds = Size(width, height)
+                val radius = CornerRadius(height / 2f)
+                val base = if (dock) Color(0x4845CAB6) else Color(0x95286675)
+                drawRoundRect(Brush.linearGradient(listOf(Color(0x6355C8BB), base, Color(0x574B90C1)),
+                    top, top + Offset(width, height)), top, bounds, radius)
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .23f + .16f * d),
+                    Color.Transparent, Color(0x3073C4FB)), top.y, top.y + height), top, bounds, radius)
+                drawRoundRect(Brush.linearGradient(listOf(Color(0xCEFFFFFF), Color(0x2656E3EE),
+                    Color(0xAAE5FFFA)), top, top + Offset(width, height)), top, bounds, radius,
+                    style = Stroke((1f + .55f * d).dp.toPx()))
             }
             val preview = (destination + .5f).toInt().coerceIn(0, count - 1)
-            Row(Modifier.fillMaxWidth()) { content(preview) }
+            Row(Modifier.fillMaxWidth()) { content(preview, touching) }
         }
     }
 }
