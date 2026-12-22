@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.combine
 
 val dateFmt = DateTimeFormatter.ofPattern("dd MMM yyyy", indonesia)
 val clockFmt = DateTimeFormatter.ofPattern("HH.mm")
-val periods = listOf("Hari ini", "Minggu ini", "Bulan ini", "Pilih tanggal")
+val periods = listOf("Hari ini", "Minggu ini", "Bulan ini", "Custom")
 val categories = listOf("Makan", "Transportasi", "Belanja", "Tagihan", QRIS, "Gaji", "Lainnya")
 
 class Book(app: Application) : AndroidViewModel(app) {
@@ -204,7 +204,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             item {
                                 Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                                 Spacer(Modifier.height(16.dp))
-                                Text("ARTAGO 0.9.3   ·   Data lokal", color = muted)
+                                Text("ARTAGO 0.9.4   ·   Data lokal", color = muted)
                                 Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                             }
                         } else {

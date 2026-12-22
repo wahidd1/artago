@@ -1,10 +1,10 @@
-# ARTAGO 0.9.3
+# ARTAGO 0.9.4
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
 ## Navigasi dan pengaturan
 
-Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Bilah navigasi mengambang di atas daftar. Konten dapat digulir di belakangnya. Pada Android 12 ke atas dengan akselerasi grafis, bagian di balik bilah tampak buram. Saat ditahan, indikator terangkat dan membesar. Tombol dan kartu tertarik mengikuti geseran pendek lalu memantul kembali saat dilepas. Tidak ada lingkaran cahaya atau riak yang mengikuti jari. Menahan tombol angka tidak mengubah nominal. Tahan tombol hapus untuk mengosongkan nominal.
+Ketuk atau geser langsung di bilah navigasi bawah untuk berpindah tab. Kontrol jenis transaksi dan periode laporan juga bisa digeser. Indikator mengikuti jari lalu berhenti pada pilihan saat jari dilepas. Bilah navigasi mengambang di atas daftar. Konten dapat digulir di belakangnya. Pada Android 12 ke atas dengan akselerasi grafis, bagian di balik bilah tampak buram. Saat ditahan, indikator terangkat dan membesar. Tombol dan kartu mengikuti arah geseran pendek dan memantul saat dilepas. Pantulan bergerak di tepi komponen yang disentuh. Saat daftar mulai bergulir, respons tekan dilepas. Menahan tombol angka tidak mengubah nominal. Tahan tombol hapus untuk mengosongkan nominal.
 
 Di Beranda, **Tambah transaksi** ada tepat di bawah saldo dan di atas Arus kas. Pada tab Transaksi, tombol ini ada di bawah judul sebelum filter. Tombol ikut bergulir bersama konten. Jika belum ada rekening aktif, gunakan **Tambah sumber dana** di posisi yang sama.
 
@@ -42,6 +42,8 @@ Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini 
 6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Saran tidak masuk laporan sebelum disimpan.
 
 ## Laporan
+
+Ketuk **Laporan → Custom** untuk membuka kalender. Pilih tanggal awal lalu akhir, atau terapkan langsung untuk satu hari. Geser kalender ke kiri atau kanan untuk mengganti bulan. Ketuk **Dari** atau **Sampai** untuk memilih bagian rentang yang ingin diatur. Tombol **Ke hari ini** memilih tanggal hari ini. Perubahan baru berlaku setelah mengetuk **Terapkan**. Menutup kalender membatalkan pilihan.
 
 Tab **Laporan** menggunakan semua rekening dan membuka bulan berjalan hingga hari ini. Pemilihan periode di tab ini terpisah dari Beranda. Hari ini dibandingkan dengan kemarin. Minggu berjalan dihitung dari Senin sampai hari ini dan dibandingkan dengan hari yang sama minggu lalu. Bulan berjalan dibandingkan dengan tanggal setara bulan lalu, dibatasi hari terakhir bulan tersebut. Saat akhir bulan, kedua bulan dibandingkan penuh. Rentang khusus dibandingkan dengan rentang tepat sebelumnya yang sama panjang.
 

@@ -46,7 +46,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             Spacer(Modifier.height(12.dp))
             val choose: (Int) -> Unit = { if (it == 3) picker = true else change(it, custom) }
             LensRow(mode, 4, choose) { preview, _ ->
-                listOf("Hari ini", "Minggu", "Bulan", "Tanggal").forEachIndexed { i, label ->
+                listOf("Hari ini", "Minggu", "Bulan", "Custom").forEachIndexed { i, label ->
                     Box(Modifier.weight(1f).clip(corners)
                         .clickable(interactionSource = null, indication = null) { choose(i) }
                         .heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
@@ -56,7 +56,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().frost(26, true).padding(18.dp),
+            Column(Modifier.fillMaxWidth().liquid(passive = true).frost(26, true).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(data.period.caption(), color = green)
                 Text("Total pengeluaran", color = Color.White)
@@ -83,7 +83,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                 color = muted, fontSize = 13.sp)
         }
     }
-    if (picker) PeriodPicker(3, data.period, { picker = false }) { m, p -> picker = false; change(m, p) }
+    if (picker) CustomDates(data.period, { picker = false }) { p -> picker = false; change(3, p) }
     detail?.let { group ->
         ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = paper.copy(alpha = .95f)) {
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -174,7 +174,7 @@ private fun SpendChart(data: ReportData) {
                         .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }
                         .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.height(100.dp), contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.width(18.dp).height(height).graphicsLayer {
+                            Box(Modifier.width(18.dp).height(height).bounceOnChange(highlight).graphicsLayer {
                                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f)
                                 scaleY = growth.value
                             }.background(Brush.verticalGradient(
@@ -200,7 +200,7 @@ private fun Distribution(data: ReportData, select: (SpendGroup) -> Unit) {
     Glass {
         Section("Kategori pengeluaran")
         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(104.dp).bounceOnChange(data.period), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(88.dp)) {
                     var start = -90f
                     data.groups.forEachIndexed { index, group ->

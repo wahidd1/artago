@@ -105,14 +105,14 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                     val checked = s.token in chosen
                     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
                     val color = when (s.kind) { Kind.IN -> green; Kind.MOVE -> Color(0xFFB7C7FF); Kind.OUT -> coral }
-                    Column(Modifier.fillMaxWidth().frost(22, checked || opened).animateContentSize()) {
+                    Column(Modifier.fillMaxWidth().bounceOnChange(checked).frost(22, checked || opened).animateContentSize()) {
                         Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) {
                             if (selecting) {
                                 chosen = if (checked) chosen - s.token else chosen + s.token
                                 target = null
                             } else expanded = if (opened) null else s.token
                         }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (selecting) Checkbox(checked, null, Modifier.frost(12),
+                            if (selecting) Checkbox(checked, null, Modifier.bounceOnChange(checked).frost(12),
                                 colors = CheckboxDefaults.colors(checkedColor = green, uncheckedColor = muted, checkmarkColor = ink))
                             else Box(Modifier.size(36.dp).background(color.copy(alpha = .15f), CircleShape),
                                 contentAlignment = Alignment.Center) {

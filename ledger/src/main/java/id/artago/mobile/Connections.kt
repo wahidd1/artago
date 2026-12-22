@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -95,7 +96,9 @@ fun AccessPanel(accounts: List<Account>) {
     }
     SettingRow(Icons.Outlined.Notifications, "Akses notifikasi", if (granted && connected && !failed) green else coral,
         status, end = {
-            Icon(if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = muted)
+            val rotation = androidx.compose.animation.core.animateFloatAsState(if (expanded) 180f else 0f,
+                androidx.compose.animation.core.spring(.55f, 450f), label = "details")
+            Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.graphicsLayer { rotationZ = rotation.value }, tint = muted)
         }) { expanded = !expanded }
     AnimatedVisibility(expanded) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),

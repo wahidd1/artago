@@ -22,11 +22,13 @@ import org.robolectric.annotation.GraphicsMode
 class GlassTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
-    private fun screenshot(name: String): Bitmap {
+    private fun screenshot(name: String, sheet: Boolean = false): Bitmap {
         val directory = File("build/previews")
         directory.mkdirs()
         val image = ui.runOnIdle {
-            val view = ui.activity.window.decorView
+            val view = if (sheet) android.view.inspector.WindowInspector.getGlobalWindowViews()
+                .last { it.isShown && it.width > 0 && it.height > 0 && it != ui.activity.window.decorView }
+                else ui.activity.window.decorView
             val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(bitmap))
             bitmap
@@ -62,7 +64,11 @@ class GlassTest {
         val touched = screenshot("sentuh")
         add.performTouchInput { moveTo(Offset(width * .78f, height * .24f), 90) }
         val moved = screenshot("geser")
+        add.performTouchInput { moveTo(Offset(width * .22f, height * .24f), 100) }
+        val reversed = screenshot("geser-kiri")
+        assertFalse("Reversing direction should reverse the pull", moved.sameAs(reversed))
         add.performTouchInput { cancel() }
+        ui.waitForIdle()
         assertFalse("The pressed control should stretch during a drag", touched.sameAs(moved))
         val bounds = add.fetchSemanticsNode().boundsInRoot
         var changed = 0
@@ -206,6 +212,24 @@ class GlassTest {
         ui.onNodeWithText("Laporan").performClick()
         awaitText("Tren pengeluaran")
         screenshot("laporan")
+        ui.onNodeWithText("Tanggal").assertDoesNotExist()
+        ui.onNodeWithText("Custom").performClick()
+        awaitText("Periode custom")
+        val firstDay = java.time.LocalDate.now().withDayOfMonth(1)
+        val lastDay = firstDay.minusDays(1)
+        ui.onNodeWithTag("calendar-grid").performTouchInput { swipeRight() }
+        ui.onNodeWithTag("day-$lastDay").performClick()
+        ui.onNodeWithContentDescription("Bulan berikutnya").performClick()
+        val finishDay = firstDay.plusDays(5)
+        ui.onNodeWithTag("day-$finishDay").performClick()
+        screenshot("custom", sheet = true)
+        ui.onNodeWithText("Terapkan · 7 hari").performClick()
+        awaitText(Period(lastDay, finishDay).caption())
+        ui.onNodeWithText("Custom").performClick()
+        ui.onNodeWithText("Ke hari ini").performClick()
+        ui.onNodeWithContentDescription("Tutup kalender").performClick()
+        awaitText(Period(lastDay, finishDay).caption())
+        ui.onNodeWithText("Bulan").performClick()
         ui.onNodeWithTag("segments").performTouchInput { swipeLeft() }
         awaitText("Rp64.000")
         ui.onNodeWithText("Bulan").performClick()

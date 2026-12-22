@@ -1,6 +1,5 @@
 package id.artago.mobile
 
-import android.app.DatePickerDialog
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -38,43 +37,6 @@ fun Choice(label: String, value: String, options: List<String>, select: (Int) ->
                 options.forEachIndexed { i, name ->
                     DropdownMenuItem({ Text(name) }, { expanded = false; select(i) }, modifier = Modifier.liquid())
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun DateButton(label: String, day: LocalDate, set: (LocalDate) -> Unit) {
-    val context = LocalContext.current
-    GlassButton({
-        DatePickerDialog(context, { _, y, m, d -> set(LocalDate.of(y, m + 1, d)) },
-            day.year, day.monthValue - 1, day.dayOfMonth).show()
-    }, shape = corners) { Text(label + day.format(dateFmt)) }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PeriodPicker(mode: Int, range: Period, close: () -> Unit, apply: (Int, Period) -> Unit) {
-    var manual by remember { mutableStateOf(mode == 3) }
-    var start by remember { mutableStateOf(range.from) }
-    var end by remember { mutableStateOf(range.to) }
-    ModalBottomSheet(onDismissRequest = close, containerColor = paper.copy(alpha = .96f)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp).frost().padding(16.dp)) {
-            Text("Pilih periode", fontSize = 22.sp, fontWeight = FontWeight.Medium)
-            periods.forEachIndexed { i, title ->
-                Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) {
-                    if (i == 3) manual = true else apply(i, range)
-                }.padding(vertical = 16.dp)) {
-                    Text(title, Modifier.weight(1f))
-                    if (i == (if (manual) 3 else mode)) Icon(Icons.Outlined.Check, null, tint = green)
-                }
-                HorizontalDivider(color = line)
-            }
-            if (manual) {
-                DateButton("Dari  ", start) { start = it }
-                DateButton("Sampai  ", end) { end = it }
-                if (end < start) Text("Tanggal akhir mendahului tanggal awal.", color = MaterialTheme.colorScheme.error)
-                Action("Terapkan", end >= start) { apply(3, Period(start, end)) }
             }
         }
     }
@@ -145,7 +107,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
             val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
             LaunchedEffect(chosen) { if (chosen) bring.bringIntoView() }
             val fill by androidx.compose.animation.animateColorAsState(if (chosen) green else tint, label = "choice")
-            Box(Modifier.bringIntoViewRequester(bring).liquid().clip(corners).background(fill)
+            Box(Modifier.bringIntoViewRequester(bring).liquid().bounceOnChange(chosen).clip(corners).polished(18).background(fill)
                 .border(1.dp, if (chosen) green else line, corners).clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 46.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) ink else Color.White, fontSize = 15.sp)
@@ -243,7 +205,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                         sale -> "Dibayar pelanggan"
                         else -> "Nominal"
                     }, Modifier.weight(1f), color = if (typingFee) muted else green, fontSize = 14.sp)
-                    Text("Reset", Modifier.liquid().clickable(interactionSource = null, indication = null, enabled = amount.isNotEmpty()) {
+                    Text("Reset", Modifier.liquid(amount.isNotEmpty()).clickable(interactionSource = null, indication = null, enabled = amount.isNotEmpty()) {
                         amount = ""; typingFee = false; replace = false
                     }.padding(6.dp), fontSize = 14.sp, color = if (amount.isNotEmpty()) green else muted)
                 }

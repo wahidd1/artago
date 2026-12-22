@@ -34,6 +34,13 @@ class MonthTest {
         assertEquals(1000L, current.spending)
         assertEquals(31, current.dates.to.dayOfMonth)
     }
+    @Test fun customDatesSupportSingleDayAndReversedLeapDayRange() {
+        val start = LocalDate.of(2024,3,1)
+        val one = selectDate(Period(today,today), start, false)
+        assertEquals(Period(start,start), one)
+        val leap = LocalDate.of(2024,2,29)
+        assertEquals(Period(leap,start), selectDate(one, leap, true))
+    }
     @Test fun missingAndInactive() {
         val missing = accounts[1].copy(opening = null)
         val result = monthly(listOf(accounts[0], missing), listOf(sale,move), today, zone = zone)

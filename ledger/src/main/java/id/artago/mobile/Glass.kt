@@ -66,13 +66,13 @@ fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
 }
 
 @Composable
-fun Glass(modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
+fun Glass(modifier: Modifier = Modifier.liquid(passive = true), body: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().frost().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp), content = body)
 }
 
 @Composable
 fun Money(label: String, max: Int, color: Color = Color.White, modifier: Modifier = Modifier) {
-    BasicText(visibleAmount(label), modifier, maxLines = 1, style = LocalTextStyle.current.copy(
+    BasicText(visibleAmount(label), modifier.bounceOnChange(visibleAmount(label)), maxLines = 1, style = LocalTextStyle.current.copy(
         color = color, fontWeight = FontWeight.Medium, lineHeight = TextUnit.Unspecified,
         letterSpacing = (-0.035).em), autoSize = TextAutoSize.StepBased(11.sp, max.sp, 1.sp))
 }
@@ -152,7 +152,7 @@ fun CashFlow(entries: List<Entry>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(true, false).forEach { incoming ->
             val color = if (incoming) green else coral
-            Column(Modifier.weight(1f).frost().padding(14.dp)) {
+            Column(Modifier.weight(1f).liquid(passive = true).frost().padding(14.dp)) {
                 Text(if (incoming) "↙  Pemasukan" else "↗  Pengeluaran", fontSize = 14.sp, color = color)
                 Spacer(Modifier.height(6.dp))
                 Money(rupiah(entries.sumOf { if (incoming) it.incoming else it.outgoing }), 22, modifier = Modifier.fillMaxWidth())

@@ -109,13 +109,16 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
         items(plans.sortedByDescending { it.used(data) - it.amount }, key = { it.id }) { p ->
             val used = p.used(data)
             val color = if (used >= p.amount) coral else green
+            val progress = androidx.compose.animation.core.animateFloatAsState(
+                (used.toFloat() / p.amount).coerceIn(0f, 1f),
+                androidx.compose.animation.core.spring(.76f, 420f), label = "target")
             Glass(Modifier.liquid().clickable(interactionSource = null, indication = null) { book.open(p) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))
                 }
                 Money(p.status(used), 22, color, Modifier.fillMaxWidth())
-                LinearProgressIndicator(progress = { (used.toFloat() / p.amount).coerceIn(0f, 1f) },
+                LinearProgressIndicator(progress = { progress.value.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = color, trackColor = line)
                 BalanceLine("Terpakai", used)
                 BalanceLine("Target", p.amount)
