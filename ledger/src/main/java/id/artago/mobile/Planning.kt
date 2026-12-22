@@ -74,21 +74,25 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
 }
 
 @Composable
-fun PlanShortcut(plans: List<Plan>, data: ReportData, today: LocalDate, open: () -> Unit) {
-    val warn = plans.filter { it.warning(data) }.maxByOrNull { it.used(data).toDouble() / it.amount }
-    val due = plans.count { it.type == PlanType.BILL && it.used(data) == 0L && it.dueDate(today) <= today }
-    val limit = plans.find { it.type == PlanType.LIMIT && it.name == ALL }
+fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
+    val focus = plans.filter { it.used(data) >= it.amount }.maxByOrNull { it.used(data) - it.amount }
+        ?: plans.find { it.name == ALL } ?: plans.firstOrNull()
     Row(Modifier.fillMaxWidth().frost().clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Anggaran & target", fontWeight = FontWeight.Medium)
-            if (warn != null) Text(warn.name + if (warn.used(data) >= warn.amount) " · Batas tercapai" else " · Sudah terpakai ≥80%",
-                color = coral, fontSize = 14.sp)
-            else if (limit != null) Text(visibleAmount("Sisa bulan ini " + rupiah(limit.amount - limit.used(data))), color = green, fontSize = 14.sp)
-            if (due > 0) Text("$due tagihan jatuh tempo", color = coral, fontSize = 14.sp)
+            Text("Target pengeluaran", fontWeight = FontWeight.Medium)
+            if (focus != null) {
+                val used = focus.used(data)
+                val prefix = if (focus.name == ALL) "" else focus.name + " · "
+                Text(prefix + visibleAmount(focus.status(used)), color = if (used >= focus.amount) coral else green,
+                    fontSize = 14.sp)
+            }
         }
-        Icon(Icons.Outlined.KeyboardArrowRight, "Buka rencana", tint = green)
+        Icon(Icons.Outlined.KeyboardArrowRight, "Buka target", tint = green)
     }
 }
+
+private val scopes = listOf(ALL) + categories.filter { it != QRIS && it != "Gaji" } +
+    listOf("Tanpa kategori", "Biaya QRIS", "Biaya transfer")
 
 @Composable
 fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDate, close: () -> Unit) {
@@ -97,95 +101,51 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(close) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
-                Text("Anggaran & target", fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                Text("Target pengeluaran", fontSize = 22.sp, fontWeight = FontWeight.Medium)
             }
             Text(today.format(monthFmt), color = green)
+            Text("Penghitungan dimulai lagi setiap tanggal 1.", color = muted, fontSize = 14.sp)
         }
-        PlanType.entries.forEach { type ->
-            val group = plans.filter { it.type == type }
-            item {
+        items(plans.sortedByDescending { it.used(data) - it.amount }, key = { it.id }) { p ->
+            val used = p.used(data)
+            val color = if (used >= p.amount) coral else green
+            Glass(Modifier.clickable { book.open(p) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(type.label, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                    TextButton({ book.open(Plan(type = type, name = "", amount = 0)) }) { Text("+ Tambah") }
+                    Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                    Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))
                 }
-                Text(when (type) {
-                    PlanType.LIMIT -> "Batas berlaku setiap bulan. Peringatan muncul mulai 80%."
-                    PlanType.GOAL -> "Perbarui jumlah terkumpul secara manual. Saldo tidak berubah."
-                    PlanType.BILL -> "Tandai status tiap bulan. Catat pembayaran terpisah di Transaksi."
-                }, fontSize = 13.sp, color = muted)
-            }
-            items(group, key = { it.id }) { p ->
-                val used = p.used(data)
-                val alert = p.warning(data)
-                Glass(Modifier.clickable { book.open(p) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                        Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))
-                    }
-                    if (type == PlanType.BILL) {
-                        Money(rupiah(p.amount), 22)
-                        val paid = used > 0
-                        Text("Jatuh tempo " + p.dueDate(today).format(dateFmt),
-                            color = if (!paid && p.dueDate(today) <= today) coral else muted)
-                        TextButton({
-                            book.commit(p.copy(paidMonth = if (paid) null else data.period.from.toString()))
-                        }, enabled = !book.busy) { Text(if (paid) "Sudah dibayar · Batalkan" else "Tandai sudah dibayar") }
-                    } else {
-                        val ratio = used.toFloat() / p.amount
-                        Money(rupiah(used) + " / " + rupiah(p.amount), 18, if (alert) coral else green,
-                            Modifier.fillMaxWidth())
-                        LinearProgressIndicator(progress = { ratio.coerceIn(0f,1f) },
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                            color = if (alert) coral else green, trackColor = line)
-                        val label = when {
-                            type == PlanType.GOAL && used >= p.amount -> "Target tercapai"
-                            used > p.amount -> "Melebihi batas " + rupiah(used - p.amount)
-                            used == p.amount -> "Batas tercapai"
-                            type == PlanType.GOAL -> "Kurang " + rupiah(p.amount - used)
-                            else -> "Sisa " + rupiah(p.amount - used)
-                        }
-                        Text(visibleAmount(label), fontSize = 14.sp, color = if (alert) coral else muted)
-                    }
-                }
+                Money(p.status(used), 22, color, Modifier.fillMaxWidth())
+                LinearProgressIndicator(progress = { (used.toFloat() / p.amount).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = color, trackColor = line)
+                BalanceLine("Terpakai", used)
+                BalanceLine("Target", p.amount)
             }
         }
+        if (plans.size < scopes.size) item {
+            Action("Tambah target") { book.open(Plan(type = PlanType.LIMIT, name = "", amount = 0)) }
+        }
+        item { AlertPermission(book.alerts) }
         if (book.error.isNotBlank()) item { Text(book.error, color = coral) }
     }
 }
 
 @Composable
 fun PlanForm(book: Book, plan: Plan, plans: List<Plan>) {
-    val type = plan.type
-    val scopes = listOf(ALL) + categories.filter { it != QRIS && it != "Gaji" } +
-        listOf("Tanpa kategori", "Biaya QRIS", "Biaya transfer")
-    val options = scopes.filter { choice -> plans.none { it.type == type && it.id != plan.id && it.name == choice } }
-    var name by remember { mutableStateOf(if (type == PlanType.LIMIT && plan.name.isBlank()) options.firstOrNull().orEmpty() else plan.name) }
+    val options = scopes.filter { choice -> plans.none { it.id != plan.id && it.name == choice } }
+    var name by remember { mutableStateOf(plan.name.ifBlank { options.firstOrNull().orEmpty() }) }
     var amount by remember { mutableStateOf(if (plan.amount > 0) plan.amount.toString() else "") }
-    var saved by remember { mutableStateOf(if (plan.saved > 0) plan.saved.toString() else "") }
-    var day by remember { mutableIntStateOf(plan.due) }
     var confirm by remember { mutableStateOf(false) }
-    Form(book, type.label) {
-        if (type == PlanType.LIMIT) {
-            if (options.isEmpty()) Text("Semua kategori sudah memiliki batas. Ubah salah satu anggaran yang ada.")
-            else Choice("Batas bulanan", name, options) { name = options[it] }
-        } else Field("Nama", name) { name = it.take(48) }
-        Field(when(type) {
-            PlanType.LIMIT -> "Batas pengeluaran (Rp)"
-            PlanType.GOAL -> "Target (Rp)"
-            PlanType.BILL -> "Tagihan per bulan (Rp)"
-        }, amount, true) { amount = it }
-        Money(rupiah(amount.toLongOrNull() ?: 0L), 28, green)
-        if (type == PlanType.GOAL) Field("Sudah terkumpul (Rp)", saved, true) { saved = it }
-        if (type == PlanType.BILL) {
-            Choice("Tanggal jatuh tempo", day.toString(), (1..31).map { it.toString() }) { day = it + 1 }
-            Text("Jika tanggal tidak tersedia, jatuh tempo pada hari terakhir bulan itu.", color = muted)
+    Form(book, "Target pengeluaran") {
+        Choice("Kategori", name, options) { name = options[it] }
+        Text("Batas per bulan", color = muted)
+        Money(rupiah(amount.toLongOrNull() ?: 0L), 30, green)
+        Pad(48.dp) { amount = keypad(amount, it) }
+        Action("Simpan", name in options && (amount.toLongOrNull() ?: 0) > 0 && !book.busy) {
+            book.commit(plan.copy(name = name, amount = amount.toLong()))
         }
-        Action("Simpan", name.isNotBlank() && (amount.toLongOrNull() ?: 0) > 0 && !book.busy) {
-            book.commit(plan.copy(name = name.trim(), amount = amount.toLong(), saved = saved.toLongOrNull() ?: 0, due = day))
-        }
-        if (plan.id != 0L) TextButton({ confirm = true }) { Text("Hapus rencana", color = coral) }
+        if (plan.id != 0L) TextButton({ confirm = true }) { Text("Hapus target", color = coral) }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Hapus rencana ini?") },
+    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Hapus target ini?") },
         text = { Text("Transaksi yang sudah dicatat tetap tersimpan.") },
         confirmButton = { TextButton({ book.commit(plan, true) }) { Text("Hapus") } },
         dismissButton = { TextButton({ confirm = false }) { Text("Batal") } })

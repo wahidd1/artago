@@ -12,6 +12,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class Artago : Application() {
     val options by lazy { LocalOptions(this) }
+    val alerts by lazy { SpendingAlerts(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        alerts.start()
+    }
+
     val database by lazy { Room.databaseBuilder(this, Ledger::class.java, "artago.db").build() }
 }
 

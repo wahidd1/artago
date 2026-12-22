@@ -48,7 +48,8 @@ fun monthly(accounts: List<Account>, entries: List<Entry>, today: LocalDate,
         income, spending, corrections, moves)
 }
 
-enum class PlanType(val label: String) { LIMIT("Anggaran"), GOAL("Target tabungan"), BILL("Tagihan rutin") }
+// Retain the 0.8 enum values and columns so archived records survive the update.
+enum class PlanType { LIMIT, GOAL, BILL }
 
 const val ALL = "Semua pengeluaran"
 
@@ -56,11 +57,14 @@ const val ALL = "Semua pengeluaran"
 data class Plan(@PrimaryKey(autoGenerate = true) val id: Long = 0,
     val type: PlanType, val name: String, val amount: Long, val saved: Long = 0,
     val due: Int = 1, val paidMonth: String? = null) {
-    fun used(data: ReportData) = when (type) {
-        PlanType.LIMIT -> if (name == ALL) data.expense else data.groups.find { it.title == name }?.amount ?: 0L
-        PlanType.GOAL -> saved
-        PlanType.BILL -> if (paidMonth == data.period.from.toString()) amount else 0L
+    fun used(data: ReportData) =
+        if (name == ALL) data.expense else data.groups.find { it.title == name }?.amount ?: 0L
+
+    fun exceeded(data: ReportData) = type == PlanType.LIMIT && used(data) > amount
+
+    fun status(used: Long) = when {
+        used > amount -> "Melebihi batas " + rupiah(used - amount)
+        used == amount -> "Batas tercapai"
+        else -> "Sisa " + rupiah(amount - used)
     }
-    fun dueDate(today: LocalDate) = today.withDayOfMonth(due.coerceIn(1, today.lengthOfMonth()))
-    fun warning(data: ReportData) = type == PlanType.LIMIT && used(data) >= amount * .8
 }

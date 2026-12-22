@@ -152,12 +152,49 @@ class GlassTest {
             store.save(Plan(type = PlanType.BILL, name = "Internet", amount = 200000, due = 5))
         }
         ui.onNodeWithText("Beranda").performClick()
-        awaitText("Anggaran & target")
-        ui.onNodeWithText("Anggaran & target").performClick()
-        awaitText("Liburan")
+        val today = java.time.LocalDate.now()
+        val data = report(runBlocking { store.entries().first() }, 2, today, preset(2, today))
+        val excess = "Melebihi batas " + rupiah(data.expense - 60000)
+        awaitText(excess)
+        ui.onNodeWithText("Target pengeluaran").performClick()
+        awaitText("Terpakai")
+        ui.onNodeWithText(excess).assertExists()
+        ui.onNodeWithText("Liburan").assertDoesNotExist()
+        ui.onNodeWithText("Internet").assertDoesNotExist()
         screenshot("rencana")
-        ui.onNodeWithText("Tandai sudah dibayar").performScrollTo().performClick()
-        awaitText("Sudah dibayar · Batalkan")
+        val app = ui.activity.application as Artago
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        app.alerts.refresh()
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        val target = runBlocking { store.plans().first().single() }
+        fun notification() = manager.activeNotifications.find { it.tag == "limit-" + target.id }?.notification
+        ui.waitUntil(5000) { notification() != null }
+        assertTrue(notification()!!.extras.getString(android.app.Notification.EXTRA_TEXT)!!.contains(excess))
+        runBlocking { store.save(target.copy(amount = data.expense)) }
+        awaitText("Batas tercapai")
+        ui.waitUntil(5000) { notification() == null }
+        runBlocking { store.save(target.copy(amount = data.expense - 1)) }
+        awaitText("Melebihi batas Rp1")
+        ui.waitUntil(5000) { notification() != null }
+        runBlocking { store.save(target.copy(amount = data.expense - 2)) }
+        ui.waitUntil(5000) {
+            notification()?.extras?.getString(android.app.Notification.EXTRA_TEXT)?.contains("Melebihi batas Rp2") == true
+        }
+        assertTrue(notification()!!.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        app.options.hidden = true
+        app.alerts.refresh()
+        ui.waitUntil(5000) {
+            notification()?.extras?.getString(android.app.Notification.EXTRA_TEXT)?.contains("Rp") == false
+        }
+        app.options.hidden = false
+        runBlocking { store.delete(target) }
+        ui.waitUntil(5000) { notification() == null }
+        ui.onNodeWithText("Tambah target").performClick()
+        awaitText("Batas per bulan")
+        listOf("2", "000", "000").forEach { ui.onNodeWithText(it).performClick() }
+        ui.onNodeWithText("Simpan").performScrollTo().performClick()
+        awaitText("Sisa " + rupiah(2000000 - data.expense))
+        assertEquals(2000000L, runBlocking { store.plans().first().single().amount })
     }
 
     private fun automaticLedger() {

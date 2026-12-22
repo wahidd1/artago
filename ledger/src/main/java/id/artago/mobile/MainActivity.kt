@@ -32,6 +32,8 @@ val categories = listOf("Makan", "Transportasi", "Belanja", "Tagihan", QRIS, "Ga
 
 class Book(app: Application) : AndroidViewModel(app) {
     val options = (app as Artago).options
+    val alerts = (app as Artago).alerts
+    val planning = mutableStateOf(false)
     var hidden by mutableStateOf(options.hidden)
     var partner: Suggestion? = null
     private val db = (app as Artago).database
@@ -88,8 +90,17 @@ class Book(app: Application) : AndroidViewModel(app) {
 
 class MainActivity : ComponentActivity() {
     private val book by viewModels<Book>()
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_LIMITS) book.planning.value = true
+    }
+    override fun onResume() {
+        super.onResume()
+        book.alerts.refresh()
+    }
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        if (state == null && intent.action == OPEN_LIMITS) book.planning.value = true
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val font = FontFamily(Font(R.font.plex_regular), Font(R.font.plex_medium, FontWeight.Medium))
@@ -119,7 +130,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     var tab by remember { mutableIntStateOf(0) }
     var reportMode by remember { mutableIntStateOf(2) }
     var reportCustom by remember { mutableStateOf(preset(0, LocalDate.now())) }
-    var planning by remember { mutableStateOf(false) }
+    var planning by book.planning
     var monthDetails by remember { mutableStateOf(false) }
     val plans by book.plans.collectAsState(emptyList())
     var queue by remember { mutableStateOf(false) }
@@ -131,6 +142,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     var category by remember { mutableStateOf("") }
     var today by remember { mutableStateOf(LocalDate.now()) }
     LaunchedEffect(Unit) { while (true) { today = LocalDate.now(); delay(15000) } }
+    LaunchedEffect(today, book.hidden) { book.alerts.refresh() }
     val zone = ZoneId.systemDefault()
     val summary = remember(accounts, rows, today, zone) { monthly(accounts, rows, today, zone = zone) }
     val spending = remember(rows, today, zone) { report(rows, 2, today, summary.dates, zone) }
@@ -167,7 +179,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     if (tab == 2) {
                         item {
                             PageHeading("Pengaturan")
-                            TextButton({ planning = true }) { Text("Anggaran & target  →") }
+                            TextButton({ planning = true }) { Text("Target pengeluaran  →") }
                             Preferences(book, active)
                             Spacer(Modifier.height(12.dp))
                             AccessPanel(accounts)
@@ -180,7 +192,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.8   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.81   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {
@@ -216,7 +228,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         }
                         if (tab == 0) {
                             if (pending.isNotEmpty()) item { InboxStack(pending, names) { queue = true } }
-                            item { PlanShortcut(plans, spending, today) { planning = true } }
+                            item { PlanShortcut(plans, spending) { planning = true } }
                             item {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Transaksi terbaru", Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 19.sp)

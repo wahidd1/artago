@@ -1,4 +1,4 @@
-# ARTAGO 0.8
+# ARTAGO 0.81
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -8,13 +8,11 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 
 Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal, transaksi lama, atau status aktif rekening juga mengubah perhitungan bulan lalu. Rekening tanpa saldo awal ditandai dan dapat dilengkapi dari rincian kartu. Transfer antara rekening yang dihitung dan rekening di luar perhitungan muncul sebagai baris terpisah. Pemasukan dan pengeluaran pada rincian saldo hanya menggunakan rekening yang dihitung. Arus kas dan Laporan menggunakan semua rekening.
 
-## Anggaran, target tabungan, dan tagihan
+## Target pengeluaran
 
-Ketuk **Anggaran & target** di Beranda atau Pengaturan. Ketuk **+ Tambah** di bagian yang diinginkan. Ketuk rencana yang tersimpan untuk mengubah atau menghapusnya.
+Di Beranda atau Pengaturan, buka **Target pengeluaran** dan ketuk **Tambah target**. Pilih semua pengeluaran atau satu kategori. Batas berlaku setiap bulan dan penggunaan dihitung ulang sejak tanggal 1. Ketuk kartu untuk mengubah atau menghapus target. Data tabungan dan tagihan versi lama tetap tersimpan dan tidak digunakan.
 
-- Batas belanja bulanan berlaku untuk semua pengeluaran atau satu kategori. Batas berlaku berulang tiap bulan. Penggunaan dihitung dari transaksi bulan berjalan. Peringatan di Beranda muncul mulai 80% dan saat batas tercapai.
-- Target tabungan menggunakan jumlah terkumpul yang dimasukkan manual. Target tidak memindahkan uang atau mengubah saldo.
-- Tagihan bulanan memiliki tanggal jatuh tempo dan penanda sudah dibayar yang berlaku bulan ini. Tanggal yang melebihi panjang bulan mengikuti hari terakhirnya. Penanda tidak mencatat pengeluaran baru. Peringatan hanya di dalam aplikasi.
+Ketuk **Aktifkan notifikasi** lalu izinkan ARTAGO mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Peringatan aktif diperbarui tanpa bunyi tambahan sampai pengeluaran kembali dalam batas atau bulan berganti. Mode sembunyikan saldo menyamarkan nominal.
 
 ## Panduan transaksi
 

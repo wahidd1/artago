@@ -88,7 +88,7 @@ data class Suggestion(@PrimaryKey val token: String, val account: Long, val appI
 
 @Dao
 interface Store {
-    @Query("SELECT * FROM Plan ORDER BY id") fun plans(): Flow<List<Plan>>
+    @Query("SELECT * FROM Plan WHERE type = 'LIMIT' ORDER BY id") fun plans(): Flow<List<Plan>>
     @Upsert suspend fun save(plan: Plan)
     @Delete suspend fun delete(plan: Plan)
     @Query("SELECT * FROM Account WHERE active=1 AND appId=:pkg LIMIT 1")
