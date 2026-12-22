@@ -85,7 +85,7 @@ fun Money(label: String, max: Int, color: Color = Color.White, modifier: Modifie
 @Composable
 fun Brand() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.ribbon), null, Modifier.size(36.dp))
+        Image(painterResource(R.drawable.artago_logo), null, Modifier.size(36.dp))
         Text("Artago", Modifier.padding(start = 8.dp), fontSize = 23.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.Medium)
     }
 }

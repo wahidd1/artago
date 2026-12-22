@@ -92,7 +92,13 @@ class GlassTest {
         icon.draw(Canvas(preview))
         File("build/previews").mkdirs()
         File("build/previews/launcher.png").outputStream().use { preview.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue((40..320).any { preview.getPixel(192, it) != preview.getPixel(192, 20) })
+        assertEquals(ui.activity.getColor(R.color.launcher_navy), preview.getPixel(192, 192))
+        assertEquals(ui.activity.getColor(R.color.artago_mint), preview.getPixel(192, 278))
+        assertEquals(ui.activity.getColor(R.color.artago_blue), preview.getPixel(292, 278))
+        val small = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, 48, 48)
+        icon.draw(Canvas(small))
+        File("build/previews/launcher-small.png").outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val still = screenshot("beranda")
         add.performTouchInput { down(center) }
         val touched = screenshot("sentuh")
@@ -353,7 +359,7 @@ class GlassTest {
         fun title() = notification()?.extras?.getString(android.app.Notification.EXTRA_TITLE)
         assertEquals("Lewat batas " + rupiah(data.expense - 60000), title())
         assertEquals(R.drawable.ic_artago, notification()!!.smallIcon.resId)
-        assertEquals(R.drawable.ribbon, notification()!!.getLargeIcon().resId)
+        assertEquals(R.drawable.artago_logo, notification()!!.getLargeIcon().resId)
         assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
         assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT))
         assertEquals(android.app.NotificationManager.IMPORTANCE_HIGH,
