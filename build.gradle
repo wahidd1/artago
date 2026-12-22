@@ -1,6 +1,7 @@
 buildscript {
     repositories { google(); mavenCentral() }
     dependencies {
+        classpath 'com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.4'
         classpath 'com.android.tools.build:gradle:9.3.3'
         classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.2.10'
     }

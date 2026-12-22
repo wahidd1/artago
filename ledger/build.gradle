@@ -1,0 +1,25 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'com.google.devtools.ksp'
+android {
+    namespace 'id.artago.mobile'
+    compileSdk { version = release(36) { minorApiLevel = 1 } }
+    defaultConfig {
+        applicationId 'id.artago.mobile'
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName '0.2'
+    }
+    buildFeatures { compose true }
+}
+dependencies {
+    implementation 'androidx.room:room-runtime:2.8.4'
+    ksp 'androidx.room:room-compiler:2.8.4'
+    implementation 'androidx.compose.material:material-icons-core-android:1.7.8'
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.compose.material3:material3-android:1.4.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }

@@ -1,4 +1,20 @@
-# ARTAGO Uji
+# ARTAGO 0.2
+
+Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual. Modul `app` adalah alat uji notifikasi dengan paket dan penyimpanan terpisah.
+
+1. Buka ARTAGO, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
+2. Di Beranda pilih Tambah. Gunakan Transfer untuk perpindahan antarrekening sendiri. Isi nominal yang diterima rekening tujuan dan biaya admin terpisah. Hanya biaya masuk pengeluaran.
+3. Ketuk periode di Beranda atau Transaksi untuk mengatur tanggal. Ketuk transaksi untuk mengubah atau menghapusnya. Di Pengaturan, periksa saldo tiap akun.
+
+Versi uji lokal ini belum mendukung pemulihan, login, enkripsi database tambahan, atau impor otomatis. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
+
+~~~powershell
+./gradlew.bat :ledger:testDebugUnitTest :ledger:assembleDebug
+~~~
+
+APK utama tersedia di `ledger/build/outputs/apk/debug/ledger-debug.apk`.
+
+## ARTAGO Uji 0.1
 
 APK diagnostik pribadi untuk menguji pola notifikasi transaksi di iQOO Z7 5G. Belum menghitung saldo atau menyimpan buku transaksi.
 

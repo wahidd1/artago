@@ -1,3 +1,4 @@
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = 'ARTAGO'
 include ':app'
+include ':ledger'
