@@ -75,6 +75,21 @@ class GlassTest {
             }
             val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(bitmap))
+            // The host may add no margin at all. Verify our own transparent gutters and glass.
+            val edge = (0 until w).first { android.graphics.Color.alpha(bitmap.getPixel(it, h / 2)) > 0 }
+            assertTrue(edge >= 10 * app.resources.displayMetrics.density)
+            assertEquals(edge, (0 until w).first { android.graphics.Color.alpha(bitmap.getPixel(w - 1 - it, h / 2)) > 0 })
+            assertTrue(android.graphics.Color.alpha(bitmap.getPixel(edge + 8, h / 2)) in 100..235)
+            val sample = Bitmap.createBitmap(w, h + 96, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(sample)
+            val paint = android.graphics.Paint().apply {
+                shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(),
+                    intArrayOf(0xFF1C7490.toInt(), 0xFF122547.toInt(), 0xFF966B9C.toInt()),
+                    null, android.graphics.Shader.TileMode.CLAMP)
+            }
+            canvas.drawPaint(paint)
+            canvas.drawBitmap(bitmap, 0f, 48f, null)
+            File("build/previews/glass-widget-$mode.png").outputStream().use { sample.compress(Bitmap.CompressFormat.PNG, 100, it) }
             File("build/previews/widget-$mode.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             CashWidget.render(app, 42, mode, period, null).reapply(app, view)
             assertEquals("••••••", amount(R.id.cash_in))
