@@ -55,6 +55,7 @@ class Book(app: Application) : AndroidViewModel(app) {
             try {
                 when (value) {
                     is Account -> store.save(value)
+                    is QuickTransfer -> store.confirmTransfer(value)
                     is ReviewBatch -> store.batch(value)
                     is Entry -> if (remove) store.delete(value) else {
                         require(value.valid())
@@ -161,7 +162,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         item {
                             Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                             Spacer(Modifier.height(16.dp))
-                            Text("ARTAGO 0.61   ·   Data lokal", color = muted)
+                            Text("ARTAGO 0.62   ·   Data lokal", color = muted)
                             Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
                         }
                     } else {

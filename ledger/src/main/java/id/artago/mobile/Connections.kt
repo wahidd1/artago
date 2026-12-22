@@ -111,7 +111,7 @@ fun AccessPanel(accounts: List<Account>) {
 fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: Map<Long,String>, rows: List<Entry>, active: List<Account>) {
     val merchants = active.filter { it.type == MERCHANT }
     var discard by remember { mutableStateOf<Suggestion?>(null) }
-    val paired = s.pairWith(pending)?.takeIf { p -> (s.destinationId == null || s.destinationId == p.account) && (p.destinationId == null || p.destinationId == s.account) && active.any { it.id == p.account } && active.any { it.id == s.account } }
+    val paired = s.partnerIn(pending, active)
     val match = rows.firstOrNull { s.matchesTransfer(it) }
     val merchant = merchants.any { it.id == s.account }
     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
@@ -135,8 +135,8 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
                 color = MaterialTheme.colorScheme.error)
             Text("Jika itu transfer yang sama, buang saran ini agar tidak tercatat dua kali.")
         } else if (duplicate) Text("Ada catatan serupa. Buang saran jika sudah tercatat.", color = MaterialTheme.colorScheme.error)
-        if (s.kind == Kind.IN && !merchant) {
-            val candidates = if (s.own == true) active.filter { it.id != s.account } else merchants
+        if (s.kind == Kind.IN && !merchant && s.own != true) {
+            val candidates = merchants
             var choosing by remember { mutableStateOf(false) }
             if (candidates.isNotEmpty()) TextButton({ choosing = !choosing }) { Text("Transfer dari rekening sendiri") }
             if (choosing) candidates.forEach { account ->
@@ -152,7 +152,7 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
                     category = if (merchant && s.kind == Kind.IN) QRIS else s.category.orEmpty(),
                     note = if (merchant && s.kind == Kind.MOVE) "Pencairan usaha" else s.merchantKey.orEmpty(),
                     time = s.time, origin = s.appId), s)
-            }, shape = corners) { Text("Tinjau") }
+            }, shape = corners) { Text(if (s.own == true) "Ubah detail" else "Tinjau") }
             TextButton({ discard = s }) { Text("Buang") }
         }
 

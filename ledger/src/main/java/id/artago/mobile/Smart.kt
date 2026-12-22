@@ -108,3 +108,26 @@ data class ReviewBatch(val items: List<Suggestion>, val discard: Boolean, val ta
         else s.draft()
     }
 }
+
+
+data class QuickTransfer(val item: Suggestion, val otherAccount: Long, val pair: Suggestion?) {
+    fun entry(): Entry {
+        val incoming = item.kind == Kind.IN
+        val sent = if (incoming) pair else item
+        require(item.own == true && item.account != otherAccount)
+        if (pair != null) {
+            require(pair.account == otherAccount && item.pairWith(listOf(item, pair)) == pair)
+            require(sent?.destinationId == null || sent.destinationId == (if (incoming) item.account else otherAccount))
+        }
+        return Entry(source = if (incoming) otherAccount else item.account,
+            target = if (incoming) item.account else otherAccount, kind = Kind.MOVE,
+            amount = item.amount, fee = 0, category = "", note = "Transfer internal",
+            time = sent?.time ?: item.time, origin = sent?.appId ?: item.appId, receiptMatched = pair != null)
+    }
+}
+
+fun Suggestion.partnerIn(pending: List<Suggestion>, active: List<Account>) = pairWith(pending)?.takeIf { p ->
+    (destinationId == null || destinationId == p.account) &&
+    (p.destinationId == null || p.destinationId == account) &&
+    active.any { it.id == p.account } && active.any { it.id == account }
+}

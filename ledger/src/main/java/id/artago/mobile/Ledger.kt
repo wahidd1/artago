@@ -104,6 +104,14 @@ interface Store {
     suspend fun receipts(id: Long, value: Long, start: Long, endTime: Long): List<Suggestion>
     @Query("SELECT * FROM Entry WHERE kind='MOVE' AND automatic=1 AND target=:id AND amount=:value AND time BETWEEN :start AND :endTime")
     suspend fun incomingMoves(id: Long, value: Long, start: Long, endTime: Long): List<Entry>
+    @Transaction suspend fun confirmTransfer(action: QuickTransfer) {
+        val e = action.entry()
+        val active = allAccounts().map { it.id }
+        require(e.valid() && e.source in active && e.target in active)
+        check(finish(action.item.token) == 1)
+        action.pair?.let { check(finish(it.token) == 1) }
+        save(e)
+    }
     @Transaction suspend fun batch(batch: ReviewBatch) {
         val ids = allAccounts().map { it.id }
         for (s in batch.items) {

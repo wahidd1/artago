@@ -1,4 +1,4 @@
-# ARTAGO 0.61
+# ARTAGO 0.62
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -11,6 +11,8 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Saran tidak masuk laporan sebelum disimpan.
 
 ## Pencatatan pintar
+
+Untuk saran bertanda **Nama pemilik cocok**, periksa rekening di kartu lalu ketuk **Konfirmasi transfer**. Gunakan **Ke** untuk memilih tujuan atau **Dari** untuk memilih sumber saat dana diterima. Rekening yang dikenali, pasangan yang sesuai, atau satu-satunya rekening lain dapat terpilih lebih dulu. Konfirmasi cepat mencatat biaya nol. Bila ada biaya, buka detail untuk mengubah nominal dan biaya sebelum menyimpan. Konfirmasi hanya mencatat perpindahan di ARTAGO dan tidak mengirim uang.
 
 Ketuk tumpukan **Perlu ditinjau** di Beranda. Buka baris mana pun untuk melihat detail, atau ketuk **Pilih** untuk memilih beberapa saran. **Pilih semua** hanya memilih saran yang tersedia saat diketuk. Pilih tujuan bersama jika semua pilihan adalah transfer yang belum memiliki tujuan. Cek nominal dan tujuan di konfirmasi sebelum menyimpan. Buang hanya saran yang memang tidak dibutuhkan. Pasangan atau konflik transfer tertentu perlu ditinjau terpisah.
 

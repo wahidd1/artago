@@ -127,6 +127,9 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                                 if (!selecting) Icon(if (opened) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, "Detail", tint = muted)
                             }
                         }
+                        if (s.own == true && !selecting && active.any { it.id == s.account }) {
+                            QuickConfirm(book, s, pending, active, rows)
+                        }
                         if (opened && !selecting) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                             HorizontalDivider(color = line)
                             ReviewActions(book, s, pending, names, rows, active)
@@ -172,5 +175,60 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                 book.commit(batch) { reset() }
             }) { Text(verb) } },
             dismissButton = { TextButton({ confirm = null }) { Text("Batal") } })
+    }
+}
+
+@Composable
+private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, active: List<Account>, rows: List<Entry>) {
+    val pair = remember(s, pending, active) { s.partnerIn(pending, active) }
+    val accounts = active.filter { it.id != s.account }
+    val incoming = s.kind == Kind.IN
+    val similar = rows.firstOrNull { s.matchesTransfer(it) ||
+        (it.amount == s.amount && kotlin.math.abs(it.time - s.time) <= 3600000 &&
+            (it.source == s.account || it.target == s.account)) }
+    val preselected = s.destinationId ?: pair?.account ?: accounts.singleOrNull()?.id
+    var choice by remember(s.token, preselected) { mutableStateOf(preselected) }
+    val account = accounts.find { it.id == choice }
+    val matching = pair?.takeIf { it.account == choice }
+    var menu by remember { mutableStateOf(false) }
+    var warn by remember { mutableStateOf(false) }
+    val action = account?.let { QuickTransfer(s, it.id, matching) }
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+        if (accounts.isEmpty()) {
+            Text("Tambahkan rekening kedua di Pengaturan.", color = muted, fontSize = 13.sp)
+            return@Column
+        }
+        if (matching != null) Text("Gabungkan dua notifikasi jadi satu transfer.", color = green, fontSize = 13.sp)
+        if (similar != null) Text("Ada transaksi serupa. Periksa sebelum menyimpan.", color = coral, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) {
+                OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), shape = corners,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text((if (incoming) "Dari " else "Ke ") + (account?.name ?: "Pilih rekening"), Modifier.weight(1f))
+                    Icon(Icons.Outlined.ArrowDropDown, null)
+                }
+                DropdownMenu(menu, { menu = false }) {
+                    accounts.forEach { a ->
+                        DropdownMenuItem({ Text(a.name) }, { choice = a.id; menu = false })
+                    }
+                }
+            }
+            Button({
+                if (similar != null) warn = true else if (action != null) book.commit(action)
+            }, Modifier.weight(1f), enabled = action != null && !book.busy, shape = corners,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                Text("Konfirmasi transfer")
+            }
+        }
+        if (book.error.isNotBlank()) Text(book.error, color = coral)
+    }
+    if (warn && action != null && similar != null) {
+        AlertDialog(onDismissRequest = { warn = false }, title = { Text("Transaksi berbeda?") },
+            text = { Text("Ada catatan " + visibleAmount(rupiah(similar.amount)) + " pada " +
+                similar.local().format(dateFmt) + " pukul " + similar.local().format(clockFmt) +
+                ". Simpan hanya jika ini transfer lain.") },
+            confirmButton = { TextButton({ warn = false; book.commit(action) }) { Text("Simpan transfer baru") } },
+            dismissButton = { TextButton({ warn = false }) { Text("Batal") } })
     }
 }

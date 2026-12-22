@@ -31,4 +31,15 @@ class DestinationTest {
             "ke SEABANK R*** P***", "ke SEABANK RAKA PUTRA biaya Rp1.000", "RAKA PUTRA kirim ke SEABANK DINA"))
             assertNull(match(text))
     }
+
+    @Test fun quickConfirmationEitherDirection() {
+        val sent = Suggestion("out", 1, "example.wallet", 50000, Kind.MOVE, 77, own = true, destinationId = 2)
+        val credit = sent.copy(token = "in", kind = Kind.IN, account = 2, destinationId = null)
+        val action = QuickTransfer(credit, 1, sent)
+        assertEquals(QuickTransfer(sent, 2, credit).entry(), action.entry())
+        assertEquals(1L, action.entry().source)
+        assertEquals(2L, action.entry().target)
+        assertEquals(0L, action.entry().outgoing + action.entry().incoming)
+        assertTrue(runCatching { QuickTransfer(sent, 1, null).entry() }.isFailure)
+    }
 }
