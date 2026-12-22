@@ -14,7 +14,8 @@ enum class Kind(val label: String) { OUT("Keluar"), IN("Masuk"), MOVE("Transfer"
 @Entity(indices = [Index(value = ["name"], unique = true)])
 data class Account(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String, val type: String, val opening: Long?, val active: Boolean = true
+    val name: String, val type: String, val opening: Long?, val active: Boolean = true,
+    val appId: String? = null
 )
 
 @Entity(indices = [Index("time"), Index("source"), Index("target")],
@@ -25,7 +26,8 @@ data class Account(
 data class Entry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val source: Long, val target: Long?, val kind: Kind, val amount: Long,
-    val fee: Long, val category: String, val note: String, val time: Long
+    val fee: Long, val category: String, val note: String, val time: Long,
+    val origin: String? = null
 ) {
     val incoming get() = if (kind == Kind.IN) amount else 0L
     val outgoing get() = if (kind == Kind.OUT) amount else fee
@@ -57,8 +59,22 @@ fun preset(index: Int, day: LocalDate): Period {
     }
 }
 
+@Entity
+data class Suggestion(@PrimaryKey val token: String, val account: Long, val appId: String,
+    val amount: Long, val kind: Kind, val time: Long, val pending: Boolean = true)
+
 @Dao
 interface Store {
+    @Query("SELECT * FROM Account WHERE active=1 AND appId=:pkg LIMIT 1")
+    suspend fun linked(pkg: String): Account?
+    @Query("SELECT * FROM Suggestion WHERE pending=1 ORDER BY time DESC")
+    fun pending(): Flow<List<Suggestion>>
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun enqueue(item: Suggestion)
+    @Query("UPDATE Suggestion SET pending=0, amount=0 WHERE token=:token AND pending=1")
+    suspend fun finish(token: String): Int
+    @Transaction suspend fun resolve(token: String, entry: Entry?) {
+        if (finish(token) == 1 && entry != null) save(entry)
+    }
     @Query("SELECT * FROM Account ORDER BY active DESC, id") fun accounts(): Flow<List<Account>>
     @Query("SELECT * FROM Entry ORDER BY time DESC, id DESC") fun entries(): Flow<List<Entry>>
     @Upsert suspend fun save(account: Account)
@@ -66,7 +82,8 @@ interface Store {
     @Delete suspend fun delete(entry: Entry)
 }
 
-@Database(entities = [Account::class, Entry::class], version = 1)
+@Database(entities = [Account::class, Entry::class, Suggestion::class], version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class Ledger : RoomDatabase() {
     abstract fun store(): Store
 }

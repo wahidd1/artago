@@ -105,12 +105,16 @@ fun AccountForm(book: Book, a: Account, accounts: List<Account>) {
     var type by remember { mutableStateOf(a.type) }
     var opening by remember { mutableStateOf(a.opening?.toString().orEmpty()) }
     var active by remember { mutableStateOf(a.active) }
+    var appId by remember { mutableStateOf(a.appId) }
     val types = listOf("Bank", "Dompet digital", "Tunai")
     val duplicate = accounts.any { it.id != a.id && it.name.equals(name.trim(), true) }
     Form(book, if (a.id == 0L) "Tambah sumber dana" else "Ubah sumber dana") {
         Field("Nama rekening atau dompet", name) { name = it.take(40) }
         if (duplicate) Text("Nama sudah digunakan.", color = MaterialTheme.colorScheme.error)
         Choice("Jenis", type, types) { type = types[it] }
+        if (type != "Tunai") {
+            LinkPicker(appId, accounts.filter { it.id != a.id }.mapNotNull { it.appId }) { appId = it }
+        }
         Field("Saldo awal (Rp, opsional)", opening, true) { opening = it }
         Text("Gunakan saldo sebelum transaksi pertama yang dicatat. Kosongkan jika belum tahu.", color = muted)
         if (a.id != 0L) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,7 +122,8 @@ fun AccountForm(book: Book, a: Account, accounts: List<Account>) {
             Switch(active, { active = it })
         }
         Action("Simpan", name.isNotBlank() && !duplicate && !book.busy) {
-            book.commit(a.copy(name = name.trim(), type = type, opening = opening.toLongOrNull(), active = active))
+            book.commit(a.copy(name = name.trim(), type = type, opening = opening.toLongOrNull(),
+                active = active, appId = if (type == "Tunai") null else appId))
         }
     }
 }
@@ -141,7 +146,8 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     val draft = e.copy(source = source, target = if (move) target else null,
         amount = amount.toLongOrNull() ?: 0, fee = if (move) fee.toLongOrNull() ?: 0 else 0,
         kind = kind, note = note.trim(), category = if (move) "" else category, time = date.toInstant().toEpochMilli())
-    Form(book, if (e.id == 0L) "Tambah transaksi" else "Ubah transaksi") {
+    Form(book, if (book.reviewing != null) "Tinjau transaksi" else if (e.id == 0L) "Tambah transaksi" else "Ubah transaksi") {
+        e.origin?.let { Text("Dari notifikasi $it · Periksa jenis, rekening, waktu, dan nominal.", color = green) }
         Row(Modifier.fillMaxWidth().background(tint, corners).padding(4.dp)) {
             Kind.entries.forEach { item ->
                 Box(Modifier.weight(1f).background(if (item == kind) green else tint, corners)

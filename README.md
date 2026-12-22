@@ -1,12 +1,16 @@
-# ARTAGO 0.2
+# ARTAGO 0.3
 
-Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual. Modul `app` adalah alat uji notifikasi dengan paket dan penyimpanan terpisah.
+Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
 1. Buka ARTAGO, ketuk Tambah sumber dana, lalu masukkan nama dan jenis. Tambahkan rekening lain melalui Pengaturan. Saldo awal dihitung sebelum semua transaksi yang dimasukkan, termasuk transaksi bertanggal mundur.
 2. Di Beranda pilih Tambah. Gunakan Transfer untuk perpindahan antarrekening sendiri. Isi nominal yang diterima rekening tujuan dan biaya admin terpisah. Hanya biaya masuk pengeluaran.
 3. Ketuk periode di Beranda atau Transaksi untuk mengatur tanggal. Ketuk transaksi untuk mengubah atau menghapusnya. Di Pengaturan, periksa saldo tiap akun.
 
-Versi uji lokal ini belum mendukung pemulihan, login, enkripsi database tambahan, atau impor otomatis. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
+4. Di Pengaturan, ketuk sumber dana, pilih aplikasi resmi lewat **Pilih aplikasi**, lalu simpan. Satu aplikasi dapat dikaitkan ke satu sumber dana. Pilih Lepaskan untuk menghapus kaitan.
+5. Aktifkan akses notifikasi untuk **ARTAGO** bila diinginkan. Android memberi akses luas. Isi notifikasi hanya diperiksa untuk aplikasi pilihan yang aktif. Akses ARTAGO Uji terpisah dan dapat dicabut.
+6. Periksa usulan transaksi di Beranda. Hanya notifikasi baru dengan satu nominal rupiah yang dikenali dan pola yang cocok dapat diusulkan. Teks asli tidak disimpan. Periksa jenis, waktu dan nominal. Jika kedua sisi transfer muncul, simpan satu transfer dan buang saran kedua. Saran tidak masuk laporan sebelum disimpan.
+
+Versi uji lokal ini belum mendukung pemulihan, login, enkripsi database tambahan, atau pencocokan otomatis kedua sisi transfer. Gunakan data contoh saat mencoba. Menghapus aplikasi menghapus database lokal.
 
 ~~~powershell
 ./gradlew.bat :ledger:testDebugUnitTest :ledger:assembleDebug

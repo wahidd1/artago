@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.Room
 import java.time.*
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.*
@@ -41,13 +40,19 @@ val periods = listOf("Hari ini", "Minggu ini", "Bulan ini", "Pilih tanggal")
 val categories = listOf("Makan", "Transportasi", "Belanja", "Tagihan", "Gaji", "Lainnya")
 
 class Book(app: Application) : AndroidViewModel(app) {
-    private val db = Room.databaseBuilder(app, Ledger::class.java, "artago.db").build()
+    private val db = (app as Artago).database
     private val store = db.store()
+    val pending = store.pending()
+    var reviewing: Suggestion? = null
     val data = combine(store.accounts(), store.entries()) { a, e -> a to e }
     var edit by mutableStateOf<Any?>(null)
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
-    fun open(value: Any?) { error = ""; edit = value }
+    fun open(value: Any?, suggestion: Suggestion? = null) {
+        error = ""
+        reviewing = suggestion
+        edit = value
+    }
     fun commit(value: Any, remove: Boolean = false) {
         if (busy) return
         busy = true
@@ -57,8 +62,10 @@ class Book(app: Application) : AndroidViewModel(app) {
                     is Account -> store.save(value)
                     is Entry -> if (remove) store.delete(value) else {
                         require(value.valid())
-                        store.save(value)
+                        val token = reviewing?.token
+                        if (token != null) store.resolve(token, value) else store.save(value)
                     }
+                    is Suggestion -> store.resolve(value.token, null)
                 }
                 open(null)
             } catch (e: SQLiteConstraintException) {
@@ -69,7 +76,6 @@ class Book(app: Application) : AndroidViewModel(app) {
             } finally { busy = false }
         }
     }
-    override fun onCleared() { db.close() }
 }
 
 class MainActivity : ComponentActivity() {
@@ -120,6 +126,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     val tabs = listOf("Beranda", "Transaksi", "Pengaturan")
     val icons = listOf(Icons.Outlined.Home, Icons.Outlined.List, Icons.Outlined.Settings)
     val editing = book.edit
+    val pending by book.pending.collectAsState(emptyList())
     BackHandler(editing != null || tab != 0) {
         if (editing != null) { if (!book.busy) book.open(null) } else tab = 0
     }
@@ -132,8 +139,10 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     item {
                         Text("Pengaturan", fontSize = 28.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(28.dp))
+                        AccessPanel(accounts)
+                        Spacer(Modifier.height(22.dp))
                         Text("Sumber dana", fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                        Text("Ketuk rekening untuk mengubah data atau menonaktifkannya.", color = muted)
+                        Text("Ketuk rekening untuk memilih aplikasi sumber.", color = muted)
                     }
                     items(accounts, key = { it.id }) { a ->
                         val balance = a.opening?.plus(rows.sumOf { it.delta(a.id) })
@@ -141,7 +150,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(a.name, fontWeight = FontWeight.Medium)
-                                Text(if (a.active) a.type else "Nonaktif", color = muted, fontSize = 13.sp)
+                                Text(if (a.active) a.appId ?: "Manual" else "Nonaktif", color = muted, fontSize = 13.sp)
                             }
                             Text(balance?.let(::rupiah) ?: "Saldo belum diisi", color = green)
                         }
@@ -151,7 +160,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         Spacer(Modifier.height(18.dp))
                         Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                         Spacer(Modifier.height(28.dp))
-                        Text("ARTAGO 0.2  ·  Pencatatan manual", color = muted)
+                        Text("ARTAGO 0.3  ·  Manual dan notifikasi", color = muted)
                         Text("Data hanya di HP ini. Menghapus aplikasi juga menghapus semua catatan.", color = muted)
                     }
                 } else {
@@ -179,6 +188,13 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 }
                             }
                             Spacer(Modifier.height(26.dp))
+                            if (active.none { it.appId != null } && active.isNotEmpty()) {
+                                OutlinedButton({ tab = 2 }, shape = corners) { Text("Hubungkan aplikasi keuangan") }
+                            }
+                            if (pending.isNotEmpty()) {
+                                Inbox(book, pending, names, rows)
+                                Spacer(Modifier.height(16.dp))
+                            }
                             Text("Transaksi", fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -211,6 +227,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             Row(Modifier.fillMaxWidth().clickable { book.open(e) }.padding(vertical = 15.dp)) {
                                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(e.note.ifBlank { e.category.ifBlank { e.kind.label } }, fontWeight = FontWeight.Medium)
+                                    Text(e.origin?.let { "Notifikasi · $it" } ?: "Manual", fontSize = 12.sp, color = muted)
                                     Text(names[e.source].orEmpty() + (e.target?.let { " → " + names[it] } ?: "") +
                                         " · " + e.local().format(clockFmt), fontSize = 13.sp, color = muted)
                                 }
