@@ -27,7 +27,7 @@ private val calendarMonth = DateTimeFormatter.ofPattern("MMMM yyyy", indonesia)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PanelSheet(close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
-    Porcelain {
+    Smoke {
         ModalBottomSheet(onDismissRequest = close, containerColor = MaterialTheme.colorScheme.surface,
             contentColor = ink, tonalElevation = 0.dp,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

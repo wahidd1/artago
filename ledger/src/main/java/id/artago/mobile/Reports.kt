@@ -11,9 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -23,8 +20,8 @@ import androidx.compose.ui.unit.*
 import java.time.LocalDate
 import java.time.ZoneId
 
-private val swatches = listOf(Color(0xFFE1EDFF), Color(0xFFA9B5FF), Color(0xFFFFBFB6), Color(0xFFE8CC9D),
-    Color(0xFF93C3FC), Color(0xFFD6BEF9), Color(0xFF869DE2), Color(0xFFE8B2C7))
+private val swatches = listOf(Color(0xFFDFEFEB), Color(0xFFEDA971), Color(0xFFFFBDA6), Color(0xFFD7CB92),
+    Color(0xFF81B5AE), Color(0xFFD9BEC0), Color(0xFF7DA1A0), Color(0xFFE4C8B1))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,7 +36,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Laporan", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Medium)
+                Text("Laporan", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Medium)
                 GlassButton({
                     book.toggleHidden()
                 }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
@@ -51,22 +48,29 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                     Box(Modifier.weight(1f).clip(corners)
                         .clickable(interactionSource = null, indication = null) { choose(i) }
                         .heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
-                        Text(label, fontSize = 14.sp, color = if (i == preview) primaryAccent else Color.White)
+                        Text(label, fontSize = 14.sp, color = if (i == preview) ink else primaryAccent)
                     }
                 }
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().liquidFrost(26, strong = true, passive = true).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(data.period.caption(), color = primaryAccent)
-                Text("Total pengeluaran", color = Color.White)
-                Money(rupiah(data.expense), 36, modifier = Modifier.fillMaxWidth())
-                HorizontalDivider(color = line)
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Summary(Modifier.weight(1f), "Pemasukan", rupiah(data.income), primaryAccent)
-                    Summary(Modifier.weight(1f), "Arus kas bersih", signed(data.net), if (data.net < 0) coral else Color.White)
+            Column(Modifier.fillMaxWidth().frost(28).padding(9.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Total pengeluaran", color = primaryAccent, fontSize = 14.sp)
+                        Money(rupiah(data.expense), 34, modifier = Modifier.fillMaxWidth())
+                    }
+                    Text(data.period.caption(), Modifier.widthIn(max = 128.dp), color = primaryAccent, fontSize = 13.sp)
                 }
+                if (data.expense > 0L) SpendChart(data)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Summary(Modifier.weight(1f), "Pemasukan", rupiah(data.income), ink)
+                Summary(Modifier.weight(1f), "Arus kas bersih", signed(data.net),
+                    if (data.net < 0) Color(0xFF642C17) else ink)
             }
         }
         if (data.expense == 0L) item {
@@ -75,7 +79,6 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                 Text("Coba pilih periode lain untuk melihat tren dan kategori.", color = muted)
             }
         } else {
-            item { SpendChart(data) }
             item { Distribution(data) { detail = it } }
         }
     }
@@ -104,14 +107,14 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
 
 @Composable
 private fun Summary(modifier: Modifier, title: String, value: String, color: Color) {
-    Column(modifier.liquid(passive = true)) {
+    Panel(modifier.liquid(passive = true, radius = 24), padding = 15.dp, gap = 5.dp) {
         Text(title, fontSize = 14.sp, color = muted)
         Money(value, 20, color, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun Metric(label: String, amount: Long, color: Color = Color.White) {
+private fun Metric(label: String, amount: Long, color: Color = foreground) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         Money(rupiah(amount), 17, color, Modifier.widthIn(max = 160.dp))
@@ -126,9 +129,8 @@ private fun SpendChart(data: ReportData) {
     val growth = remember(data) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(growth) { growth.animateTo(1f, androidx.compose.animation.core.spring(.82f, 230f)) }
     val top = bars[peak].amount.coerceAtLeast(1)
-    val gridLine = line
     val hidden = LocalConceal.current
-    Glass {
+    Panel(padding = 14.dp, gap = 6.dp) {
         Section("Tren pengeluaran")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(bars[selected].range, Modifier.weight(1f), color = muted, fontSize = 14.sp)
@@ -142,55 +144,27 @@ private fun SpendChart(data: ReportData) {
             LaunchedEffect(data, width) {
                 scroll.scrollTo(with(density) { (width * peak - (maxWidth - width) / 2).roundToPx() }.coerceAtLeast(0))
             }
-            Row(Modifier.horizontalScroll(scroll).drawBehind {
-                val step = size.width / bars.size
-                val base = 140.dp.toPx()
-                val amplitude = 108.dp.toPx() * growth.value.coerceIn(0f, 1f)
-                fun point(i: Int) = Offset(step * (i + .5f), base - amplitude * bars[i].amount / top)
-                val dots = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))
-                for (row in 0..3) {
-                    val y = base - row * 36.dp.toPx()
-                    drawLine(gridLine, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dots)
-                }
-                val curve = Path().apply {
-                    moveTo(point(0).x, point(0).y)
-                    for (i in 1 until bars.size) {
-                        val a = point(i - 1)
-                        val b = point(i)
-                        val mid = (a.x + b.x) / 2f
-                        cubicTo(mid, a.y, mid, b.y, b.x, b.y)
-                    }
-                }
-                val area = Path().apply {
-                    addPath(curve)
-                    lineTo(point(bars.lastIndex).x, base)
-                    lineTo(point(0).x, base)
-                    close()
-                }
-                drawPath(area, Brush.verticalGradient(listOf(Color(0x40B7D3FF), Color.Transparent), 0f, base))
-                drawPath(curve, Color(0xFFE4EFFF), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-                val marker = point(selected)
-                drawLine(Color(0xA8D5ECFF), marker, Offset(marker.x, base), 1.dp.toPx(), pathEffect = dots)
-            }) {
+            Row(Modifier.horizontalScroll(scroll)) {
                 bars.forEachIndexed { index, bar ->
                     val highlight = index == selected
+                    val fill by androidx.compose.animation.animateColorAsState(
+                        if (highlight) ink else Color(0xFFCFDEDA), label = "selected bar")
                     Column(Modifier.width(width).liquid(radius = 12).clip(RoundedCornerShape(12.dp))
                         .clickable(interactionSource = null, indication = null) { selected = index }
                         .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }
-                        .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.height(140.dp)) {
-                            Box(Modifier.offset {
-                                IntOffset(0, (124.dp.toPx() - 108.dp.toPx() * growth.value.coerceIn(0f, 1f) *
-                                    bar.amount / top).roundToInt())
-                            }.size(16.dp).bounceOnChange(highlight)
-                                .background(if (highlight) Color(0x50BDD3FF) else Color.Transparent, CircleShape),
-                                contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(if (highlight) 8.dp else 3.dp)
-                                    .background(if (highlight) Color.White else primaryAccent, CircleShape))
-                            }
+                        .padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.height(120.dp).fillMaxWidth().padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.BottomCenter) {
+                            val ratio = if (hidden) .35f else bar.amount.toFloat() / top
+                            val height = 12.dp + 104.dp * ratio * growth.value.coerceIn(0f, 1f)
+                            Box(Modifier.widthIn(max = 46.dp).fillMaxWidth().height(height)
+                                .bounceOnChange(highlight).background(Brush.verticalGradient(listOf(fill,
+                                    if (highlight) Color(0xFF174948) else Color(0xFFADBFBC))), RoundedCornerShape(10.dp))
+                                .border(1.dp, ink.copy(alpha = .22f), RoundedCornerShape(10.dp)))
                         }
                         Spacer(Modifier.height(6.dp))
-                        Text(bar.label, color = if (highlight) primaryAccent else muted, fontSize = 12.sp)
+                        Text(bar.label, color = if (highlight) ink else muted, fontSize = 12.sp,
+                            fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
             }

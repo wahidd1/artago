@@ -39,16 +39,16 @@ private fun DrawScope.innerRim(brush: Brush, corner: CornerRadius, width: Float,
 // The sheen is painted inside the rim, including while the control is at rest.
 fun Modifier.polished(radius: Int): Modifier = drawWithCache {
     val r = CornerRadius(minOf(radius.dp.toPx(), size.minDimension / 2))
-    val rim = Brush.linearGradient(listOf(Color(0xBCFFFFFF), Color(0x3EE3EDFF),
-        Color(0x0BFFFFFF), Color(0x65ADC8F3), Color(0xA4FFFFFF)))
+    val rim = Brush.linearGradient(listOf(Color(0xBCFFFFFF), Color(0x3ED8EAE8),
+        Color(0x0BFFFFFF), Color(0x65B2C9C6), Color(0xA4FFFFFF)))
     val bevel = Brush.verticalGradient(0f to Color(0x29FFFFFF), .17f to Color(0x05FFFFFF),
-        .67f to Color.Transparent, .92f to Color(0x10051B34), 1f to Color(0x2587ABEF))
+        .67f to Color.Transparent, .92f to Color(0x10001F20), 1f to Color(0x25A3C6C1))
     val gloss = Brush.radialGradient(listOf(Color(0x35FFFFFF), Color.Transparent),
         Offset(size.width * .24f, -size.height * .15f), maxOf(1f, size.minDimension * .68f))
     val edge = 1.dp.toPx()
     val glint = Brush.horizontalGradient(0f to Color.Transparent, .1f to Color.Transparent,
-        .24f to Color(0xD4F5F8FF), .39f to Color.Transparent, .76f to Color.Transparent,
-        .91f to Color(0x66A2BFFF), 1f to Color.Transparent)
+        .24f to Color(0xD4F1FAF7), .39f to Color.Transparent, .76f to Color.Transparent,
+        .91f to Color(0x66B6DBD7), 1f to Color.Transparent)
     onDrawWithContent {
         drawContent()
         drawRoundRect(bevel, cornerRadius = r)
@@ -68,8 +68,8 @@ private fun DrawScope.contactLight(
         point.y.coerceIn(origin.y, origin.y + bounds.height))
     val radius = minOf(92.dp.toPx(), bounds.minDimension * 1.24f)
     val light = Brush.radialGradient(
-        0f to Color(0x6CFCFDFF), .19f to Color(0x48DFEBFF),
-        .48f to Color(0x20ABC9FF), .78f to Color(0x078DBAFF), 1f to Color(0x008DBAFF),
+        0f to Color(0x6CFAFFFC), .19f to Color(0x48E6F5F2),
+        .48f to Color(0x20ADCBC6), .78f to Color(0x07C1D7D5), 1f to Color(0x00C1D7D5),
         center = center, radius = radius)
     drawRoundRect(light, origin, bounds, corner, alpha = strength.coerceIn(0f, 1f))
 }
@@ -96,6 +96,7 @@ private fun Density.stretch(size: Size, p: Offset, depth: Float, limit: Float) =
 // A child action or a scroll takes priority over the surrounding card.
 fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: Int = 18, nativeDrag: Boolean = false, gap: Dp = 10.dp, rim: Boolean = false, trackCursor: Boolean = false): Modifier =
     if (!enabled) this else composed {
+        val reflection = if (LocalSmoke.current) .63f else 1f
         val depth = remember { Animatable(0f) }
         var displacement by remember { mutableStateOf(Offset.Zero) }
         var contact by remember { mutableStateOf(Offset(.5f, .5f)) }
@@ -173,12 +174,12 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
                 val y = (center.y + ((contact.y - .5f) * size.height - shift.y) / scale.y).coerceIn(0f, size.height)
                 val point = Offset(x, y)
                 val corner = CornerRadius(minOf(radius.dp.toPx(), size.minDimension * .5f))
-                contactLight(point, d * limit, Offset.Zero, size, corner)
+                contactLight(point, d * limit * reflection, Offset.Zero, size, corner)
                 if (rim) {
                     val reflected = Brush.radialGradient(
-                        listOf(Color(0xC8EDF4FF), Color(0x50ABC8FF), Color(0x00ABC8FF)),
+                        listOf(Color(0xC8E2EEEB), Color(0x50BFDCD7), Color(0x00BFDCD7)),
                         point, minOf(84.dp.toPx(), size.minDimension * 1.4f))
-                    innerRim(reflected, corner, 1.dp.toPx(), alpha = d * limit)
+                    innerRim(reflected, corner, 1.dp.toPx(), alpha = d * limit * reflection)
                 }
             }
         }
@@ -215,14 +216,14 @@ fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
     shape: Shape = corners, contentPadding: PaddingValues = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
     primary: Boolean = false, content: @Composable RowScope.() -> Unit) {
     val family = LocalTextStyle.current.fontFamily
-    val light = LocalPorcelain.current
-    val fill = if (light && primary && enabled) listOf(ink, Color(0xFF24507B))
-        else if (light) listOf(Color(0x18113765), Color(0x10113765))
-        else if (primary && enabled) listOf(Color(0xFFD6E9FF), Color(0xFFE3E9FF), Color(0xFFEADCF9))
-        else listOf(Color(0x2FD2E8FF), Color(0x21DAEAFF), Color(0x20AFCCF5))
-    Button(onClick, modifier.liquid(enabled, rim = true).clip(shape).background(Brush.linearGradient(fill)),
+    val light = LocalSmoke.current
+    val fill = if (light && primary && enabled) listOf(ink, Color(0xFF164B4A))
+        else if (light) listOf(Color(0x180A3737), Color(0x100A3737))
+        else if (primary && enabled) listOf(Color(0xFFB7D2CC), Color(0xFFA4C1BC), Color(0xFF93B0AD))
+        else listOf(Color(0x2FD9E6E2), Color(0x21C2D8D4), Color(0x20ACCEC8))
+    Button(onClick, modifier.liquid(enabled, radius = 20, rim = true).clip(shape).background(Brush.linearGradient(fill)),
         enabled, shape, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent,
-            contentColor = if (light && primary) Color.White else if (primary || light) ink else Color(0xFFE2EFFF), disabledContainerColor = Color.Transparent,
+            contentColor = if (light && primary) Color.White else if (primary || light) ink else Color(0xFFEFF7F4), disabledContainerColor = Color.Transparent,
             disabledContentColor = muted.copy(alpha = .6f)), contentPadding = contentPadding) {
             ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = family, letterSpacing = 0.sp)) {
                 content()
@@ -232,13 +233,13 @@ fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
 
 @Composable
 fun GlassIcon(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
-    val light = LocalPorcelain.current
+    val light = LocalSmoke.current
     // One circular drawing surface, including the press. No nested Material ripple.
     Box(Modifier.padding(end = 6.dp, top = 4.dp, bottom = 4.dp).size(48.dp)
         .liquid(enabled, radius = 24, gap = 5.dp)
         .drawWithCache {
-            val fill = Brush.linearGradient(if (light) listOf(Color(0x1A164578), Color(0x101C517F)) else listOf(Color(0x35FFFFFF), Color(0x245B92C5)))
-            val edge = Brush.linearGradient(listOf(Color(0x55FFFFFF), Color(0x18A4B9DA), Color(0x39DCECFD)))
+            val fill = Brush.linearGradient(if (light) listOf(Color(0x1A164A46), Color(0x10175351)) else listOf(Color(0x35FFFFFF), Color(0x247AA4A2)))
+            val edge = Brush.linearGradient(listOf(Color(0x55FFFFFF), Color(0x18B1C8C4), Color(0x39D7E8E4)))
             val stroke = Stroke(1.dp.toPx())
             onDrawBehind {
                 drawCircle(fill)
@@ -286,12 +287,12 @@ private fun GlassTrack(dock: Boolean, backdrop: GraphicsLayer?, modifier: Modifi
             }
         }
         val tint = when {
-            !dock -> Color(0x29102847)
-            backdrop != null -> Color(0x8C0A1D39)
-            else -> Color(0xC00A1D39)
+            !dock -> Color(0x29072526)
+            backdrop != null -> Color(0xD3032425)
+            else -> Color(0xF0042828)
         }
         Box(Modifier.matchParentSize().polished(64).background(tint)
-            .background(Brush.linearGradient(listOf(Color(0x23719AD1), Color(0x08152B49), Color(0x1A9EA7CD)))))
+            .background(Brush.linearGradient(listOf(Color(0x23416764), Color(0x08052722), Color(0x1AA5BBB8)))))
     }
 }
 
@@ -354,14 +355,14 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
                 val top = Offset(left, (size.height - height) / 2f + offset.value * 6.dp.toPx())
                 val bounds = Size(width, height)
                 val radius = CornerRadius(bounds.minDimension / 2f)
-                val base = if (dock) Color(0x4883A8E4) else Color(0x95345985)
-                drawRoundRect(Brush.linearGradient(listOf(Color(0x6391B5E8), base, Color(0x578295D4)),
+                val base = if (dock) Color(0xCFB6CECB) else Color(0xE0C2D5D1)
+                drawRoundRect(Brush.linearGradient(listOf(Color(0xDDDAE7E3), base, Color(0xC39BBAB6)),
                     top, top + Offset(width, height)), top, bounds, radius)
                 drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .23f + .16f * d),
-                    Color.Transparent, Color(0x309BB8FF)), top.y, top.y + height), top, bounds, radius)
+                    Color.Transparent, Color(0x30B4D8D4)), top.y, top.y + height), top, bounds, radius)
                 contactLight(finger, d, top, bounds, radius)
-                innerRim(Brush.linearGradient(listOf(Color(0xCEFFFFFF), Color(0x26B1C6EE),
-                    Color(0xAAF3F5FF)), top, top + Offset(width, height)), radius,
+                innerRim(Brush.linearGradient(listOf(Color(0xCEFFFFFF), Color(0x26C4DED9),
+                    Color(0xAAF1F8F5)), top, top + Offset(width, height)), radius,
                     (1f + .55f * d).dp.toPx(), top, bounds)
             }
             val preview = (destination + .5f).toInt().coerceIn(0, count - 1)

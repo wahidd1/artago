@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -23,11 +24,11 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
-val paper = Color(0xFF152F4C)
-val ink = Color(0xFF102844)
-private val iceBlue = Color(0xFFE1EDFF)
-private val salmon = Color(0xFFFFBFB6)
-private val mist = Color(0xFFB5CBE1)
+val paper = Color(0xFF203F40)
+val ink = Color(0xFF082829)
+private val pearl = Color(0xFFDFEFEB)
+private val salmon = Color(0xFFFFBDA6)
+private val mist = Color(0xFFC6D9D6)
 val primaryAccent @Composable get() = MaterialTheme.colorScheme.primary
 val coral @Composable get() = MaterialTheme.colorScheme.error
 val muted @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
@@ -35,20 +36,20 @@ val line @Composable get() = MaterialTheme.colorScheme.outlineVariant
 val tint @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 val foreground @Composable get() = MaterialTheme.colorScheme.onSurface
 val onAccent @Composable get() = MaterialTheme.colorScheme.onPrimary
-val LocalPorcelain = staticCompositionLocalOf { false }
+val LocalSmoke = staticCompositionLocalOf { false }
 private val lightPalette = lightColorScheme(
-    primary = Color(0xFF224B79), onPrimary = Color.White, error = Color(0xFFA63245),
-    surface = Color(0xFFEAF1FB), onSurface = ink, onSurfaceVariant = Color(0xFF455D77),
-    surfaceVariant = Color(0x100E3869), outlineVariant = Color(0x24103256),
-    outline = Color(0xFF607998), surfaceContainerHigh = Color(0xFFEAF1FB),
-    primaryContainer = Color(0xFFC8DDF7), onPrimaryContainer = ink,
-    secondaryContainer = Color(0xFFCADDF5), onSecondaryContainer = ink)
+    primary = Color(0xFF0B3838), onPrimary = Color.White, error = Color(0xFF6B2015),
+    surface = Color(0xFFAAC1BF), onSurface = ink, onSurfaceVariant = Color(0xFF253F40),
+    surfaceVariant = Color(0x10082D2F), outlineVariant = Color(0x24103B39),
+    outline = Color(0xFF477070), surfaceContainerHigh = Color(0xFFAAC1BF),
+    primaryContainer = Color(0xFFBDD3CF), onPrimaryContainer = ink,
+    secondaryContainer = Color(0xFF91AFAD), onSecondaryContainer = ink)
 
 @Composable
-fun Porcelain(content: @Composable () -> Unit) {
+fun Smoke(content: @Composable () -> Unit) {
     val style = LocalTextStyle.current
     MaterialTheme(colorScheme = lightPalette) {
-        CompositionLocalProvider(LocalPorcelain provides true, LocalContentColor provides ink,
+        CompositionLocalProvider(LocalSmoke provides true, LocalContentColor provides ink,
             LocalRippleConfiguration provides null, LocalTextStyle provides style, content = content)
     }
 }
@@ -56,8 +57,8 @@ fun Porcelain(content: @Composable () -> Unit) {
 @Composable
 fun Panel(modifier: Modifier = Modifier, padding: Dp = 16.dp, gap: Dp = 12.dp,
           content: @Composable ColumnScope.() -> Unit) {
-    Porcelain {
-        Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(porcelain)
+    Smoke {
+        Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(smoke)
             .padding(padding), verticalArrangement = Arrangement.spacedBy(gap), content = content)
     }
 }
@@ -66,7 +67,7 @@ fun Panel(modifier: Modifier = Modifier, padding: Dp = 16.dp, gap: Dp = 12.dp,
 fun ArtagoDialog(onDismissRequest: () -> Unit, title: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit, text: (@Composable () -> Unit)? = null,
     dismissButton: (@Composable () -> Unit)? = null) {
-    Porcelain {
+    Smoke {
         val family = LocalTextStyle.current.fontFamily
         AlertDialog(onDismissRequest = onDismissRequest, shape = RoundedCornerShape(26.dp),
             containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
@@ -78,23 +79,23 @@ fun ArtagoDialog(onDismissRequest: () -> Unit, title: @Composable () -> Unit,
     }
 }
 
-val corners = RoundedCornerShape(18.dp)
+val corners = RoundedCornerShape(20.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = iceBlue, onPrimary = ink, background = ink,
+    MaterialTheme(colorScheme = darkColorScheme(primary = pearl, onPrimary = ink, background = ink,
         onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = mist,
-        surfaceVariant = Color(0x1BD1E6FF), outlineVariant = Color(0x25D6E9FF),
-        surfaceContainer = paper, surfaceContainerHigh = Color(0xFF1E3D60),
-        primaryContainer = Color(0xFF31577A), outline = Color(0x6695AFD2), error = salmon)) {
+        surfaceVariant = Color(0x1BB9D6D1), outlineVariant = Color(0x25B7D2CC),
+        surfaceContainer = paper, surfaceContainerHigh = Color(0xFF365555),
+        primaryContainer = Color(0xFF446B69), outline = Color(0x66ABCECA), error = salmon)) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(
-            listOf(Color(0xFF091F3B), Color(0xFF173958), Color(0xFF102945))))) {
+            listOf(Color(0xFF3F5F60), Color(0xFF123B3C), Color(0xFF244344))))) {
             Canvas(Modifier.fillMaxSize()) {
-                drawRect(Brush.radialGradient(listOf(Color(0xAA41799F), Color.Transparent),
-                    Offset(size.width * 1.13f, size.height * .16f), size.width * 1.12f))
-                drawRect(Brush.radialGradient(listOf(Color(0x834879AA), Color.Transparent),
-                    Offset(size.width, size.height * 1.12f), size.width))
+                drawRect(Brush.radialGradient(listOf(Color(0x81758E8C), Color.Transparent),
+                    Offset(size.width * 1.12f, size.height * .02f), size.width * .87f))
+                drawRect(Brush.radialGradient(listOf(Color(0x9F849C99), Color.Transparent),
+                    Offset(0f, size.height * 1.08f), size.width * .94f))
             }
             CompositionLocalProvider(LocalContentColor provides Color.White, LocalRippleConfiguration provides null) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = font, fontSize = 16.sp,
@@ -107,9 +108,9 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
 @Composable
 fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
     val shape = RoundedCornerShape(radius.dp)
-    if (LocalPorcelain.current) return clip(shape).background(if (strong) Color(0xFFC4D9F3) else tint)
-    val colors = if (strong) listOf(Color(0x523977AE), Color(0x644978A3))
-        else listOf(Color(0x24BEDDFE), Color(0x16B2D4FF))
+    if (LocalSmoke.current) return clip(shape).background(if (strong) Color(0xFFC1D4D0) else tint)
+    val colors = if (strong) listOf(Color(0x544F7676), Color(0x595E8380))
+        else listOf(Color(0x39D4E5E1), Color(0x20B5D0CB))
     return clip(shape).background(Brush.linearGradient(colors))
 }
 
@@ -132,21 +133,59 @@ fun Money(label: String, max: Int, color: Color = foreground, modifier: Modifier
 }
 
 @Composable
-fun Brand() {
+fun Brand(today: java.time.LocalDate) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.artago_logo), null, Modifier.size(36.dp))
-        Text("Artago", Modifier.padding(start = 8.dp), fontSize = 23.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.Medium)
+        Column(Modifier.padding(start = 10.dp)) {
+            Text("Artago", fontSize = 21.sp, fontWeight = FontWeight.Medium)
+            Text(today.format(dateFmt), color = muted, fontSize = 13.sp)
+        }
     }
 }
 
 @Composable
 fun PageHeading(title: String) {
-    Text(title, Modifier.padding(bottom = 16.dp), fontSize = 30.sp, fontWeight = FontWeight.Medium)
+    Text(title, Modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 22.sp, fontWeight = FontWeight.Medium)
 }
 
 @Composable
 fun Section(title: String) {
     Text(title, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+}
+
+@Composable
+fun SearchTransactions(query: String, autofocus: Boolean, update: (String) -> Unit) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    Row(Modifier.fillMaxWidth().liquid(radius = 28, nativeDrag = true)
+        .background(smoke, CircleShape).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).background(ink, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Search, null, tint = pearl, modifier = Modifier.size(20.dp))
+        }
+        androidx.compose.foundation.text.BasicTextField(query, update, singleLine = true,
+            modifier = Modifier.weight(1f).focusRequester(focus).padding(horizontal = 12.dp).heightIn(min = 40.dp),
+            textStyle = LocalTextStyle.current.copy(color = ink, fontSize = 15.sp), cursorBrush = SolidColor(ink),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) Text("Cari transaksi", fontSize = 15.sp, color = secondaryInk)
+                    field()
+                }
+            })
+        if (query.isNotEmpty()) Icon(Icons.Outlined.Close, "Hapus pencarian", tint = ink,
+            modifier = Modifier.liquid().clickable { update("") }.padding(10.dp))
+    }
+    LaunchedEffect(autofocus) { if (autofocus) focus.requestFocus() }
+}
+
+@Composable
+fun OverviewHeader(book: Book, today: java.time.LocalDate, search: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Brand(today)
+        Spacer(Modifier.weight(1f))
+        GlassIcon(search) { Icon(Icons.Outlined.Search, "Cari transaksi") }
+        GlassButton({ book.toggleHidden() }) {
+            Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo", fontSize = 12.sp)
+        }
+    }
 }
 
 @Composable
@@ -184,17 +223,35 @@ fun RangeControl(mode: Int, period: Period, pick: () -> Unit) {
 
 @Composable
 fun CashFlow(entries: List<Entry>) {
+    val income = entries.sumOf { it.incoming }
+    val spending = entries.sumOf { it.outgoing }
+    val total = income + spending
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(true, false).forEach { incoming ->
-            val color = if (incoming) primaryAccent else Color(0xFFE6DCFF)
-            Column(Modifier.weight(1f).liquidFrost(passive = true).padding(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (incoming) "↙" else "↗", color = color, fontSize = 18.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (incoming) "Pemasukan" else "Pengeluaran", fontSize = 14.sp, color = muted)
+            val amount = if (incoming) income else spending
+            val share = if (total > 0) amount.toFloat() / total else 0f
+            val arc = animateFloatAsState(share, spring(.8f, 240f), label = "cash share")
+            Panel(Modifier.weight(1f).liquid(passive = true, radius = 24), padding = 15.dp, gap = 4.dp) {
+                Text(if (incoming) "Pemasukan" else "Pengeluaran", fontSize = 15.sp)
+                Money(rupiah(amount), 23, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val shareLabel = if (LocalConceal.current) "••" else
+                        kotlin.math.round(share * 100).toInt().toString() + "%"
+                    Text(shareLabel, Modifier.background(ink, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp),
+                        color = pearl, fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f))
+                    val concealed = LocalConceal.current
+                    val accent = if (incoming) Color(0xFF175755) else Color(0xFFAB561D)
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.fillMaxSize().padding(2.dp)) {
+                            val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
+                            drawCircle(ink.copy(alpha = .14f), style = stroke)
+                            if (!concealed) drawArc(accent, -90f, arc.value * 360, false, style = stroke)
+                        }
+                        Text(if (incoming) "↙" else "↗", Modifier.background(accent, CircleShape)
+                            .padding(horizontal = 7.dp, vertical = 3.dp), color = Color.White, fontSize = 18.sp)
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
-                Money(rupiah(entries.sumOf { if (incoming) it.incoming else it.outgoing }), 22, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -225,27 +282,26 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
     }
 }
 
-private val sheetInk = Color(0xFF102842)
-private val secondaryInk = Color(0xFF50647B)
-val porcelain = Brush.horizontalGradient(listOf(Color(0xFFD6E5F7), Color(0xFFF0F4FB), Color(0xFFDDEAF9)))
+private val sheetInk = Color(0xFF0A2829)
+private val secondaryInk = Color(0xFF274344)
+internal val smoke = Brush.linearGradient(listOf(Color(0xE8BFD0CE), Color(0xEE98B2B0), Color(0xE1AAC2BF)))
 
 @Composable
 fun RecentPanel(entries: List<Entry>, names: Map<Long, String>, today: java.time.LocalDate,
                 all: () -> Unit, open: (Entry) -> Unit) {
-    Column(Modifier.fillMaxWidth().liquid(passive = true, radius = 29)
-        .clip(RoundedCornerShape(29.dp)).background(porcelain).padding(vertical = 8.dp)) {
-        Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Transaksi terbaru", Modifier.weight(1f), color = sheetInk, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Row(Modifier.padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Transaksi terbaru", Modifier.weight(1f), color = foreground, fontSize = 19.sp, fontWeight = FontWeight.Medium)
             Row(Modifier.liquid().clickable(interactionSource = null, indication = null, onClick = all)
                 .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Lihat semua", color = Color(0xFF294D78), fontSize = 14.sp)
-                Icon(Icons.Outlined.KeyboardArrowRight, null, tint = secondaryInk, modifier = Modifier.size(18.dp))
+                Text("Lihat semua", color = Color(0xFFC6DAD6), fontSize = 14.sp)
+                Icon(Icons.Outlined.KeyboardArrowRight, null, tint = muted, modifier = Modifier.size(18.dp))
             }
         }
         if (entries.isEmpty()) Text("Belum ada transaksi di periode ini.",
-            Modifier.padding(18.dp), color = secondaryInk)
+            Modifier.padding(vertical = 18.dp), color = muted)
         entries.forEachIndexed { index, e ->
-            Movement(e, names, e.local().toLocalDate() != today, divider = index > 0) { open(e) }
+            Movement(e, names, e.local().toLocalDate() != today, divider = index > 0, first = index == 0, last = index == entries.lastIndex) { open(e) }
         }
     }
 }
@@ -253,19 +309,18 @@ fun RecentPanel(entries: List<Entry>, names: Map<Long, String>, today: java.time
 @Composable
 fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Boolean,
              first: Boolean = false, last: Boolean = false, open: () -> Unit) {
-    val color = when(e.kind) { Kind.IN -> Color(0xFF224B79); Kind.OUT -> Color(0xFF514B78); Kind.MOVE -> Color(0xFF35578D) }
-    val top = if (first) 24.dp else 0.dp
-    val bottom = if (last) 24.dp else 0.dp
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(porcelain)) {
-        if (divider) HorizontalDivider(Modifier.padding(start = 70.dp, end = 18.dp), color = Color(0x180E3151))
+    val color = when(e.kind) { Kind.IN -> Color(0xFF0B3838); Kind.OUT -> Color(0xFF482D1D); Kind.MOVE -> Color(0xFF143D3B) }
+    val top = if (first) 24.dp else 12.dp
+    val bottom = if (last) 24.dp else 12.dp
+    Column(Modifier.fillMaxWidth().padding(top = if (divider) 4.dp else 0.dp).clip(RoundedCornerShape(top, top, bottom, bottom)).background(smoke)) {
         Row(Modifier.fillMaxWidth().liquid(radius = 18, gap = 5.dp)
             .clickable(interactionSource = null, indication = null, onClick = open)
             .padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             val title = e.note.ifBlank { e.category.ifBlank { e.kind.label } }
             Box(Modifier.size(42.dp).background(when (e.kind) {
-                Kind.IN -> Color(0xFFC8DDF7)
-                Kind.OUT -> Color(0xFFE3DDF7)
-                Kind.MOVE -> Color(0xFFC8D8F5)
+                Kind.IN -> Color(0xFFBDD3CF)
+                Kind.OUT -> Color(0xFFD6B89F)
+                Kind.MOVE -> Color(0xFFBDCECC)
             }, CircleShape), contentAlignment = Alignment.Center) {
                 when {
                     e.kind == Kind.MOVE -> Text("⇄", color = color, fontSize = 22.sp)
@@ -304,7 +359,7 @@ fun Dock(tab: Int, backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?, 
         LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true, backdrop = backdrop) { preview, held ->
             order.forEach { i ->
                 val title = labels[i]
-                val color by animateColorAsState(if (order[preview] == i) Color.White else Color(0xFFC5D6EC), tween(90), label = "tab")
+                val color by animateColorAsState(if (order[preview] == i) ink else Color(0xFFC6DAD6), tween(90), label = "tab")
                 val zoom = animateFloatAsState(if (held && order[preview] == i) 1.13f else 1f,
                     spring(.57f, 620f), label = "tab lift")
                 Column(Modifier.weight(1f).graphicsLayer {

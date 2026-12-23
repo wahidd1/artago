@@ -101,7 +101,7 @@ fun AccessPanel(accounts: List<Account>) {
             Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.graphicsLayer { rotationZ = rotation.value }, tint = muted)
         }) { expanded = !expanded }
     AnimatedVisibility(expanded) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        Column(Modifier.fillMaxWidth().background(smoke, corners).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (last > 0) {
                 val d = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault())

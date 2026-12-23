@@ -35,10 +35,10 @@ fun InboxStack(items: List<Suggestion>, names: Map<Long,String>, open: () -> Uni
         for (layer in depth downTo 1) {
             Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = (layer * 13).dp,
                 vertical = ((depth - layer) * 7).dp).fillMaxWidth().height(44.dp)
-                .frost(20).background(Color(0xFF345679)))
+                .frost(20).background(Color(0xFF50706D)))
         }
         Row(Modifier.padding(bottom = (depth * 7).dp).fillMaxWidth().frost(22, true)
-            .background(Color(0xFF244B72).copy(alpha = .87f)).padding(16.dp),
+            .background(Color(0xFF204B4A).copy(alpha = .87f)).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).background(primaryAccent, CircleShape), contentAlignment = Alignment.Center) {
                 Text(items.size.toString(), color = ink, fontWeight = FontWeight.Medium)
@@ -104,8 +104,8 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                     val opened = expanded == s.token
                     val checked = s.token in chosen
                     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
-                    Panel(Modifier.bounceOnChange(checked).animateContentSize(), padding = 0.dp, gap = 0.dp) {
-                        val color = when (s.kind) { Kind.IN -> primaryAccent; Kind.MOVE -> Color(0xFF35578D); Kind.OUT -> coral }
+                    Panel(Modifier.bounceOnChange(checked).animateContentSize(), padding = 3.dp, gap = 2.dp) {
+                        val color = when (s.kind) { Kind.IN -> primaryAccent; Kind.MOVE -> Color(0xFF143D3B); Kind.OUT -> coral }
                         Row(Modifier.fillMaxWidth().background(if (checked || opened) tint else Color.Transparent).liquid().clickable(interactionSource = null, indication = null) {
                             if (selecting) {
                                 chosen = if (checked) chosen - s.token else chosen + s.token
@@ -114,9 +114,9 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                         }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (selecting) Checkbox(checked, null, Modifier.bounceOnChange(checked).frost(12),
                                 colors = CheckboxDefaults.colors(checkedColor = primaryAccent, uncheckedColor = muted, checkmarkColor = onAccent))
-                            else Box(Modifier.size(36.dp).background(color.copy(alpha = .15f), CircleShape),
+                            else Box(Modifier.size(38.dp).background(color, CircleShape),
                                 contentAlignment = Alignment.Center) {
-                                Text(when(s.kind) { Kind.IN -> "↙"; Kind.MOVE -> "⇄"; Kind.OUT -> "↗" }, color = color)
+                                Text(when(s.kind) { Kind.IN -> "↙"; Kind.MOVE -> "⇄"; Kind.OUT -> "↗" }, color = onAccent)
                             }
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1.35f)) {

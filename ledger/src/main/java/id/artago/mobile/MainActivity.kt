@@ -165,9 +165,17 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     val names = accounts.associate { it.id to it.name }
     val active = accounts.filter { it.active }
     val balances = remember(accounts, rows, today, zone) { balancesOf(accounts, rows.filter { it.local(zone).toLocalDate() <= today }) }
-    val filtered = period.select(rows).filter {
-        tab == 0 || ((source == null || it.source == source?.id || it.target == source?.id) &&
-            (category.isEmpty() || it.category == category))
+    var query by remember(tab) { mutableStateOf("") }
+    var focusSearch by remember { mutableStateOf(false) }
+    LaunchedEffect(tab, book.edit) { if (tab != 1 || book.edit != null) focusSearch = false }
+    val filtered = remember(rows, period, tab, source, category, query, names) {
+        val term = query.trim()
+        period.select(rows).filter { e ->
+            tab == 0 || ((source == null || e.source == source?.id || e.target == source?.id) &&
+                (category.isEmpty() || e.category == category) &&
+                (term.isEmpty() || listOfNotNull(e.note, e.category, e.kind.label, names[e.source],
+                    e.target?.let(names::get)).any { it.contains(term, ignoreCase = true) }))
+        }
     }
     val editing = book.edit
     val pending by book.pending.collectAsState(emptyList())
@@ -208,8 +216,9 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         if (tab == 2) {
                             item {
                                 PageHeading("Pengaturan")
+                                AccountOverview(accounts)
                                 Preferences(book, accounts)
-                                Text("Sumber dana", Modifier.padding(start = 6.dp), fontSize = 14.sp, color = muted, fontWeight = FontWeight.Medium)
+                                Section("Sumber dana")
                             }
                             items(accounts, key = { it.id }) { a ->
                                 WalletRow(a, balances[a.id]) { book.open(a) }
@@ -223,17 +232,15 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         } else {
                             item {
                                 if (tab == 0) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Brand()
-                                        Spacer(Modifier.weight(1f))
-                                        GlassButton({
-                                            book.toggleHidden()
-                                        }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
-                                    }
-                                    Spacer(Modifier.height(16.dp))
+                                    OverviewHeader(book, today) { focusSearch = true; tab = 1 }
+                                    Spacer(Modifier.height(8.dp))
                                     BalanceCard(summary) { if (active.isEmpty()) tab = 2 else monthDetails = true }
                                     Spacer(Modifier.height(12.dp))
-                                } else PageHeading("Transaksi")
+                                } else {
+                                    PageHeading("Transaksi")
+                                    SearchTransactions(query, focusSearch) { query = it }
+                                    Spacer(Modifier.height(12.dp))
+                                }
                                 Action(if (active.isEmpty()) "+  Tambah sumber dana" else "+  Tambah transaksi") {
                                     val account = preferred(active, rows)
                                     if (account == null) book.open(Account(name = "", type = "Bank", opening = null))
@@ -267,8 +274,8 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             }
                             if (tab == 1 && filtered.isEmpty()) item {
                                 Glass {
-                                    Text(if (active.isEmpty()) "Tambahkan sumber dana pertama" else "Belum ada transaksi di periode ini.")
-                                    Text(if (active.isEmpty()) "Mulai dari rekening, dompet digital, atau tunai." else "Ketuk Tambah untuk mencatat transaksi.", color = muted, fontSize = 14.sp)
+                                    Text(if (query.isNotBlank()) "Transaksi tidak ditemukan" else if (active.isEmpty()) "Tambahkan sumber dana pertama" else "Belum ada transaksi di periode ini.")
+                                    Text(if (query.isNotBlank()) "Coba kata lain atau ubah periode dan filter." else if (active.isEmpty()) "Mulai dari rekening, dompet digital, atau tunai." else "Ketuk Tambah untuk mencatat transaksi.", color = muted, fontSize = 14.sp)
                                 }
                             }
                             if (tab == 1) filtered.groupBy { it.local().toLocalDate() }.forEach { (day, group) ->

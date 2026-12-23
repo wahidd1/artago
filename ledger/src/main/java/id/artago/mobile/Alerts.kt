@@ -101,7 +101,7 @@ class SpendingAlerts(private val app: Artago) {
             val note = Notification.Builder(app, channel)
                 .setSmallIcon(R.drawable.ic_artago)
                 .setLargeIcon(android.graphics.drawable.Icon.createWithResource(app, R.drawable.artago_logo))
-                .setColor(app.getColor(R.color.artago_blue))
+                .setColor(app.getColor(R.color.artago_sage))
                 .setContentTitle(plan.alertTitle(used, hidden))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE))

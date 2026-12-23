@@ -18,34 +18,58 @@ val LocalConceal = compositionLocalOf { false }
 @Composable fun visibleAmount(value: String) = if (LocalConceal.current) "••••••" else value
 
 @Composable
+fun AccountOverview(accounts: List<Account>) {
+    val active = accounts.filter { it.active }
+    Panel(Modifier.liquid(passive = true, radius = 24), padding = 12.dp, gap = 10.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).background(ink, androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center) {
+                Image(androidx.compose.ui.res.painterResource(R.drawable.artago_logo), null, Modifier.size(26.dp))
+            }
+            Text("Rekening saya", Modifier.padding(start = 10.dp), fontWeight = FontWeight.Medium, fontSize = 18.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Aktif" to active.size, "Terhubung" to active.count { it.appId != null },
+                "Manual" to active.count { it.appId == null }).forEach { (label, count) ->
+                Column(Modifier.weight(1f).liquid(passive = true, radius = 16).frost(16, true)
+                    .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(label, color = muted, fontSize = 12.sp)
+                    Text(count.toString(), fontWeight = FontWeight.Medium, fontSize = 19.sp)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+}
+
+@Composable
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Text(title, Modifier.padding(start = 6.dp, bottom = 8.dp), color = muted, fontWeight = FontWeight.Medium,
-        fontSize = 14.sp, letterSpacing = .4.sp)
-    Panel(padding = 0.dp, gap = 0.dp, content = content)
-    Spacer(Modifier.height(20.dp))
+    Section(title)
+    Spacer(Modifier.height(9.dp))
+    Column(Modifier.fillMaxWidth().frost(26).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Smoke { content() }
+    }
+    Spacer(Modifier.height(18.dp))
 }
 
 @Composable
 fun SettingRow(icon: ImageVector, title: String, accent: Color, detail: String = "",
                end: @Composable () -> Unit = { Icon(Icons.Outlined.KeyboardArrowRight, null, tint = muted) },
                click: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = click)
-        .liquid(passive = true)
-        .heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+    Row(Modifier.fillMaxWidth().liquid(radius = 24).background(smoke, androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).clickable(interactionSource = null, indication = null, onClick = click)
+        .heightIn(min = 56.dp).padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).frost(14).background(accent.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(38.dp).background(accent, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color(0xFFD9EBE6), modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(title, fontWeight = FontWeight.Medium)
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             if (detail.isNotBlank()) Text(detail, color = muted, fontSize = 13.sp)
         }
         end()
     }
 }
 
-@Composable
-fun SettingDivider() = HorizontalDivider(Modifier.padding(start = 64.dp, end = 16.dp), color = line)
 
 @Composable
 fun Preferences(book: Book, accounts: List<Account>) {
@@ -62,12 +86,9 @@ fun Preferences(book: Book, accounts: List<Account>) {
     SettingsGroup("Keuangan & data") {
         SettingRow(Icons.Outlined.DateRange, "Target pengeluaran", primaryAccent) { book.planning.value = true }
         if (accounts.any { it.active }) {
-            SettingDivider()
-            SettingRow(Icons.Outlined.CheckCircle, "Cocokkan saldo", Color(0xFF315980)) { book.open(Reconcile) }
+            SettingRow(Icons.Outlined.CheckCircle, "Cocokkan saldo", Color(0xFF153F3C)) { book.open(Reconcile) }
         }
-        SettingDivider()
-        SettingRow(Icons.Outlined.Lock, "Cadangan & pemulihan", Color(0xFF574887)) { book.open(BackupPage) }
-        SettingDivider()
+        SettingRow(Icons.Outlined.Lock, "Cadangan & pemulihan", Color(0xFF173B39)) { book.open(BackupPage) }
         SettingRow(Icons.Outlined.Home, "Tambah widget", primaryAccent, "Arus kas di layar utama") {
             val manager = android.appwidget.AppWidgetManager.getInstance(context)
             showGuide = !runCatching {
@@ -76,15 +97,13 @@ fun Preferences(book: Book, accounts: List<Account>) {
             }.getOrDefault(false)
         }
         if (showGuide) Text("Tekan lama area kosong di layar utama, pilih Widget, lalu cari Artago.",
-            Modifier.padding(16.dp), color = muted, fontSize = 14.sp)
+            Modifier.background(smoke, corners).padding(16.dp), color = muted, fontSize = 14.sp)
     }
     SettingsGroup("Pencatatan pintar") {
         SettingRow(Icons.Outlined.Refresh, "Pencatatan otomatis", primaryAccent,
             if (auto) "Simpan pembayaran dan transfer yang cocok" else "Tinjau dulu setiap transaksi", end = { GlassSwitch(auto, ::change) }) { change(!auto) }
-        SettingDivider()
-        SettingRow(Icons.Outlined.Person, "Pemilik rekening", Color(0xFF315980),
+        SettingRow(Icons.Outlined.Person, "Pemilik rekening", Color(0xFF153F3C),
             if (stored) "Nama tersimpan" else "Atur nama untuk transfer sendiri") { identity = true }
-        SettingDivider()
         AccessPanel(accounts)
     }
     if (identity) ArtagoDialog(onDismissRequest = { identity = false }, title = { Text("Nama pemilik rekening") },

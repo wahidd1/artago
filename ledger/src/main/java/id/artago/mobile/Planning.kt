@@ -73,7 +73,12 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
 fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
     val focus = plans.filter { it.used(data) >= it.amount }.maxByOrNull { it.used(data) - it.amount }
         ?: plans.find { it.name == ALL } ?: plans.firstOrNull()
-    Row(Modifier.fillMaxWidth().liquidFrost().clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().liquidFrost(26).clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).background(ink, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.DateRange, null, tint = primaryAccent, modifier = Modifier.size(21.dp))
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Target pengeluaran", fontWeight = FontWeight.Medium)
             if (focus != null) {
@@ -116,8 +121,14 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
                 Money(p.status(used), 22, color, Modifier.fillMaxWidth())
                 LinearProgressIndicator(progress = { progress.value.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = color, trackColor = line)
-                BalanceLine("Terpakai", used)
-                BalanceLine("Target", p.amount)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Terpakai" to used, "Target" to p.amount).forEach { (label, value) ->
+                        Column(Modifier.weight(1f).frost(16, true).padding(12.dp)) {
+                            Text(label, color = muted, fontSize = 13.sp)
+                            Money(rupiah(value), 18, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
             }
         }
         if (plans.size < scopes.size) item {
