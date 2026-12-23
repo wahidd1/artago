@@ -35,13 +35,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
     LazyColumn(modifier.fillMaxWidth().testTag("report-list"), state = list, contentPadding = listPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Laporan", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Medium)
-                GlassButton({
-                    book.toggleHidden()
-                }) { Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo") }
-            }
-            Spacer(Modifier.height(12.dp))
+            PageHeading("Laporan")
             val choose: (Int) -> Unit = { if (it == 3) picker = true else change(it, custom) }
             LensRow(mode, 4, choose) { preview, _ ->
                 listOf("Hari ini", "Minggu", "Bulan", "Custom").forEachIndexed { i, label ->
@@ -129,7 +123,6 @@ private fun SpendChart(data: ReportData) {
     val growth = remember(data) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(growth) { growth.animateTo(1f, androidx.compose.animation.core.spring(.82f, 230f)) }
     val top = bars[peak].amount.coerceAtLeast(1)
-    val hidden = LocalConceal.current
     Panel(padding = 14.dp, gap = 6.dp) {
         Section("Tren pengeluaran")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -151,11 +144,11 @@ private fun SpendChart(data: ReportData) {
                         if (highlight) ink else Color(0xFFCFDEDA), label = "selected bar")
                     Column(Modifier.width(width).liquid(radius = 12).clip(RoundedCornerShape(12.dp))
                         .clickable(interactionSource = null, indication = null) { selected = index }
-                        .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }
+                        .semantics { contentDescription = bar.range + " " + rupiah(bar.amount) }
                         .padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.height(120.dp).fillMaxWidth().padding(horizontal = 4.dp),
                             contentAlignment = Alignment.BottomCenter) {
-                            val ratio = if (hidden) .35f else bar.amount.toFloat() / top
+                            val ratio = bar.amount.toFloat() / top
                             val height = 12.dp + 104.dp * ratio * growth.value.coerceIn(0f, 1f)
                             Box(Modifier.widthIn(max = 46.dp).fillMaxWidth().height(height)
                                 .bounceOnChange(highlight).background(Brush.verticalGradient(listOf(fill,

@@ -21,6 +21,18 @@ class MonthTest {
         assertEquals(1000L, result.spending)
         assertEquals(0L, result.externalMoves)
     }
+    @Test fun lifetimeBalanceIncludesOlderYearsAndOnlyKnownActiveAccounts() {
+        val all = accounts + Account(3, "Arsip", "Bank", 800000, active = false) +
+            Account(4, "Baru", "Bank", null)
+        val history = listOf(sale.copy(time = stamp(today.minusYears(2))), move.copy(amount = 98500, fee = 500),
+            correction(1, -10000).copy(time = stamp(today)), sale.copy(time = stamp(today.plusDays(1))))
+        val balances = balancesThrough(all, history, today, zone)
+        assertEquals(588500L, totalBalance(all, balances))
+        assertEquals(monthly(all, history, today, zone = zone).total, totalBalance(all, balances))
+        assertNull(totalBalance(all.drop(2), balances))
+        assertEquals(0L, totalBalance(listOf(accounts[1]), balances))
+    }
+
     @Test fun carryForwardAndExcludeFuture() {
         val first = today.withDayOfMonth(1)
         val rows = listOf(sale.copy(time = stamp(first) - 1), sale.copy(time = stamp(first)),

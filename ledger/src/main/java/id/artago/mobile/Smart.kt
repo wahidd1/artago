@@ -21,7 +21,7 @@ class LocalOptions(context: Context) {
     var listeningSince: Long
         get() = prefs.getLong("listeningSince", 0L)
         set(value) { prefs.edit().putLong("listeningSince", value).apply() }
-    var hidden: Boolean
+    var totalHidden: Boolean
         get() = prefs.getBoolean("hidden", false)
         set(value) { prefs.edit().putBoolean("hidden", value).apply() }
     var last: Long

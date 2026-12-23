@@ -20,8 +20,7 @@ private const val OLD_CHANNEL = "spending_limits"
 private const val POPUP_CHANNEL = "spending_limit_popups"
 
 
-internal fun Plan.alertTitle(used: Long, hidden: Boolean): String {
-    if (hidden) return "Target terlampaui"
+internal fun Plan.alertTitle(used: Long): String {
     val prefix = if (name == ALL) "" else "$name · "
     return prefix + "Lewat batas " + rupiah(used - amount)
 }
@@ -88,8 +87,8 @@ class SpendingAlerts(private val app: Artago) {
         for ((tag, plan) in over) {
             val used = plan.used(data)
             val period = data.period.from.toString() + "|" + plan.name + "|"
-            val hidden = app.options.hidden
-            val signature = period + plan.amount + "|" + used + "|" + hidden + "|compact"
+            // Keep the previous visible-alert signature so upgrading does not repeat a popup.
+            val signature = period + plan.amount + "|" + used + "|false|compact"
             val previous = sent.getString(tag, null)
             if (previous == signature) continue
             // A new limit is a new alert even if the previous limit was already exceeded.
@@ -102,7 +101,7 @@ class SpendingAlerts(private val app: Artago) {
                 .setSmallIcon(R.drawable.ic_artago)
                 .setLargeIcon(android.graphics.drawable.Icon.createWithResource(app, R.drawable.artago_logo))
                 .setColor(app.getColor(R.color.artago_sage))
-                .setContentTitle(plan.alertTitle(used, hidden))
+                .setContentTitle(plan.alertTitle(used))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE))
                 .setOnlyAlertOnce(update).build()

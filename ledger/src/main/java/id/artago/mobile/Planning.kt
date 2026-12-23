@@ -84,7 +84,7 @@ fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
             if (focus != null) {
                 val used = focus.used(data)
                 val prefix = if (focus.name == ALL) "" else focus.name + " · "
-                Text(prefix + visibleAmount(focus.status(used)), color = if (used >= focus.amount) coral else primaryAccent,
+                Text(prefix + focus.status(used), color = if (used >= focus.amount) coral else primaryAccent,
                     fontSize = 14.sp)
             }
         }

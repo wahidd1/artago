@@ -167,7 +167,7 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                         batch.items.forEach { s ->
                             val e = requireNotNull(batch.entry(s))
                             Text(e.kind.label + " · " + names[e.source] + (e.target?.let { " → " + names[it] } ?: "") +
-                                " · " + visibleAmount(rupiah(e.amount)), Modifier.padding(top = 8.dp))
+                                " · " + rupiah(e.amount), Modifier.padding(top = 8.dp))
                         }
                     }
                 }
@@ -227,7 +227,7 @@ private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, a
     }
     if (warn && action != null && similar != null) {
         ArtagoDialog(onDismissRequest = { warn = false }, title = { Text("Transaksi berbeda?") },
-            text = { Text("Ada catatan " + visibleAmount(rupiah(similar.amount)) + " pada " +
+            text = { Text("Ada catatan " + rupiah(similar.amount) + " pada " +
                 similar.local().format(dateFmt) + " pukul " + similar.local().format(clockFmt) +
                 ". Simpan hanya jika ini transfer lain.") },
             confirmButton = { GlassButton({ warn = false; book.commit(action) }) { Text("Simpan transfer baru") } },

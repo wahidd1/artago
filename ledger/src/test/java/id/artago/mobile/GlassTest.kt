@@ -103,9 +103,9 @@ class GlassTest {
             canvas.drawBitmap(bitmap, 0f, 48f, null)
             File("build/previews/glass-widget-$mode.png").outputStream().use { sample.compress(Bitmap.CompressFormat.PNG, 100, it) }
             File("build/previews/widget-$mode.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            CashWidget.render(app, 42, mode, period, null).reapply(app, view)
-            assertEquals("••••••", amount(R.id.cash_in))
-            assertEquals("••••••", amount(R.id.cash_out))
+            CashWidget.render(app, 42, mode, period, 0L to 18000L).reapply(app, view)
+            assertEquals("Rp0", amount(R.id.cash_in))
+            assertEquals("Rp18.000", amount(R.id.cash_out))
         }
     }
 
@@ -146,11 +146,11 @@ class GlassTest {
             store.save(Entry(2, 1, null, Kind.OUT, 18000, 0, "Makan", "Kopi susu", now))
         }
         awaitText("Rp3.662.000")
-        ui.onNodeWithText("Total saldo bulan ini").assertExists()
+        ui.onNodeWithText("Total saldo").assertExists()
         val add = ui.onNodeWithText("+  Tambah transaksi")
         fun top(label: String) = ui.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.top
         val addTop = add.fetchSemanticsNode().boundsInRoot.top
-        assertTrue(top("Total saldo bulan ini") < addTop && addTop < top("Arus kas"))
+        assertTrue(top("Total saldo") < addTop && addTop < top("Arus kas"))
         val icon = requireNotNull(ui.activity.getDrawable(R.mipmap.ic_launcher))
         val preview = Bitmap.createBitmap(384, 384, Bitmap.Config.ARGB_8888)
         icon.setBounds(0, 0, 384, 384)
@@ -187,27 +187,37 @@ class GlassTest {
             }
         }
         assertTrue(changed > 0)
-        ui.onNodeWithText("Total saldo bulan ini").assertExists()
+        ui.onNodeWithText("Total saldo").assertExists()
         val dock = ui.onNodeWithTag("dock")
         dock.performTouchInput { down(Offset(width * .12f, height * .5f)) }
         screenshot("dock-pressed")
         dock.performTouchInput { moveTo(Offset(width * .62f, height * .5f), 140) }
         screenshot("dock-drag")
         dock.performTouchInput { cancel() }
-        ui.onNodeWithText("Total saldo bulan ini").assertExists()
+        ui.onNodeWithText("Total saldo").assertExists()
         dock.performTouchInput { swipeRight() }
         awaitText("Keuangan & data")
         ui.onNodeWithTag("dock").performTouchInput { swipeLeft() }
-        awaitText("Total saldo bulan ini")
-        ui.onNodeWithText("Total saldo bulan ini").performClick()
+        awaitText("Total saldo")
+        ui.onNodeWithText("Total saldo").performClick()
         ui.onNodeWithText("Saldo awal bulan").assertExists()
         ui.onNodeWithContentDescription("Bulan sebelumnya").performClick()
         ui.onNodeWithText("Saldo akhir bulan").assertExists()
         ui.onNodeWithText("Lihat sumber dana").performClick()
         ui.onNodeWithText("Beranda").performClick()
-        ui.onNodeWithText("Sembunyikan saldo").performClick()
+        ui.onNodeWithContentDescription("Sembunyikan saldo").performClick()
         ui.onNodeWithText("Rp3.662.000").assertDoesNotExist()
-        ui.onNodeWithText("Tampilkan saldo").performClick()
+        ui.onNodeWithText("••••••").assertExists()
+        ui.onNodeWithText("Rp250.000").assertExists()
+        ui.onNodeWithText("Rp18.000").assertExists()
+        ui.onNodeWithText(signed(-18000L)).assertExists()
+        screenshot("total-hidden")
+        ui.onNodeWithText("Laporan").performClick()
+        awaitText("Total pengeluaran")
+        ui.onNodeWithText("Rp250.000").assertExists()
+        ui.onNodeWithText("••••••").assertDoesNotExist()
+        ui.onNodeWithText("Beranda").performClick()
+        ui.onNodeWithContentDescription("Tampilkan saldo").performClick()
         awaitText("Rp3.662.000")
         ui.onNodeWithText("+  Tambah transaksi").performClick()
         val digit = ui.onNodeWithText("2")
@@ -273,6 +283,7 @@ class GlassTest {
         screenshot("filter", sheet = true)
         ui.onNodeWithContentDescription("Tutup pilihan").performClick()
         ui.onNodeWithText("Pengaturan").performClick()
+        ui.onNodeWithText("Rekening saya").assertDoesNotExist()
         screenshot("pengaturan")
         ui.onNodeWithText("Akses notifikasi").performClick()
         awaitText("Aktifkan akses Artago")
@@ -438,7 +449,7 @@ class GlassTest {
         assertNull(notification()!!.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT))
         assertEquals(android.app.NotificationManager.IMPORTANCE_HIGH,
             manager.getNotificationChannel(notification()!!.channelId).importance)
-        assertEquals("Makan · Lewat batas Rp500", target.copy(name = "Makan").alertTitle(60500, false))
+        assertEquals("Makan · Lewat batas Rp500", target.copy(name = "Makan").alertTitle(60500))
         runBlocking { store.save(target.copy(amount = data.expense)) }
         awaitText("Batas tercapai")
         ui.waitUntil(5000) { notification() == null }
@@ -457,12 +468,13 @@ class GlassTest {
         }
         ui.waitUntil(5000) { title() == "Lewat batas Rp1.002" }
         assertTrue(notification()!!.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
-        app.options.hidden = true
+        app.options.totalHidden = true
         app.alerts.refresh()
-        ui.waitUntil(5000) {
-            title() == "Target terlampaui"
+        runBlocking {
+            store.save(target.copy(amount = data.expense - 3))
         }
-        app.options.hidden = false
+        ui.waitUntil(5000) { title() == "Lewat batas Rp1.003" }
+        app.options.totalHidden = false
         runBlocking { store.delete(target) }
         ui.waitUntil(5000) { notification() == null }
         ui.onNodeWithText("Tambah target").performClick()

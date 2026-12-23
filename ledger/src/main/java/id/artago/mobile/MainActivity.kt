@@ -40,12 +40,11 @@ class Book(app: Application) : AndroidViewModel(app) {
     val options = (app as Artago).options
     val alerts = (app as Artago).alerts
     val planning = mutableStateOf(false)
-    var hidden by mutableStateOf(options.hidden)
+    var totalHidden by mutableStateOf(options.totalHidden)
         private set
-    fun toggleHidden() {
-        hidden = !hidden
-        options.hidden = hidden
-        CashWidget.refresh(getApplication())
+    fun toggleTotal() {
+        totalHidden = !totalHidden
+        options.totalHidden = totalHidden
     }
     var partner: Suggestion? = null
     private val db = (app as Artago).database
@@ -125,9 +124,7 @@ class MainActivity : ComponentActivity() {
             val font = FontFamily(Font(R.font.plex_regular), Font(R.font.plex_medium, FontWeight.Medium))
             GlassTheme(font) {
                 val data by book.data.collectAsState(null)
-                CompositionLocalProvider(LocalConceal provides (book.hidden && book.edit == null)) {
-                    data?.let { Dashboard(book, it.first, it.second) }
-                }
+                data?.let { Dashboard(book, it.first, it.second) }
             }
         }
     }
@@ -157,14 +154,13 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     var category by remember { mutableStateOf("") }
     var today by remember { mutableStateOf(LocalDate.now()) }
     LaunchedEffect(Unit) { while (true) { today = LocalDate.now(); delay(15000) } }
-    LaunchedEffect(today, book.hidden) { book.alerts.refresh() }
+    LaunchedEffect(today) { book.alerts.refresh() }
     val zone = ZoneId.systemDefault()
-    val summary = remember(accounts, rows, today, zone) { monthly(accounts, rows, today, zone = zone) }
-    val spending = remember(rows, today, zone) { report(rows, 2, today, summary.dates, zone) }
+    val spending = remember(rows, today, zone) { report(rows, 2, today, preset(2, today), zone) }
     val period = if (mode == 3) custom else if (mode == 2) spending.period else preset(mode, today)
     val names = accounts.associate { it.id to it.name }
     val active = accounts.filter { it.active }
-    val balances = remember(accounts, rows, today, zone) { balancesOf(accounts, rows.filter { it.local(zone).toLocalDate() <= today }) }
+    val balances = remember(accounts, rows, today, zone) { balancesThrough(accounts, rows, today, zone) }
     var query by remember(tab) { mutableStateOf("") }
     var focusSearch by remember { mutableStateOf(false) }
     LaunchedEffect(tab, book.edit) { if (tab != 1 || book.edit != null) focusSearch = false }
@@ -216,7 +212,6 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         if (tab == 2) {
                             item {
                                 PageHeading("Pengaturan")
-                                AccountOverview(accounts)
                                 Preferences(book, accounts)
                                 Section("Sumber dana")
                             }
@@ -232,9 +227,10 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                         } else {
                             item {
                                 if (tab == 0) {
-                                    OverviewHeader(book, today) { focusSearch = true; tab = 1 }
+                                    OverviewHeader(today) { focusSearch = true; tab = 1 }
                                     Spacer(Modifier.height(8.dp))
-                                    BalanceCard(summary) { if (active.isEmpty()) tab = 2 else monthDetails = true }
+                                    BalanceCard(totalBalance(accounts, balances), active.any { it.opening == null },
+                                        book.totalHidden, book::toggleTotal) { if (active.isEmpty()) tab = 2 else monthDetails = true }
                                     Spacer(Modifier.height(12.dp))
                                 } else {
                                     PageHeading("Transaksi")
@@ -283,7 +279,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 9.dp)) {
                                         Text(day.format(dateFmt), Modifier.weight(1f), color = muted)
                                         val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
-                                        Text(visibleAmount(signed(net)), color = if (net < 0) coral else primaryAccent)
+                                        Text(signed(net), color = if (net < 0) coral else primaryAccent)
                                     }
                                 }
                                 itemsIndexed(group, key = { _, e -> e.id }) { index, e ->

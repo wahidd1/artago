@@ -1,4 +1,4 @@
-# Artago 1.0.1
+# Artago 1.0.2
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -6,7 +6,7 @@ Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjaua
 
 Di **Pengaturan → Tambah widget**, konfirmasi penempatan di layar utama. Jika launcher tidak mendukung pemasangan dari aplikasi, tekan lama area kosong di layar utama, buka **Widget**, lalu pilih **Artago · Arus kas**. Sisakan ruang 4 × 2.
 
-Ketuk **Hari ini**, **Minggu** (sejak Senin), atau **Bulan** (sejak tanggal 1). Setiap widget menyimpan pilihan sendiri. Ketuk area nominal untuk membuka Artago. Hanya transaksi tersimpan yang dihitung. **Sembunyikan saldo** ikut menutupi angka pada widget. Saat angka ditampilkan, orang yang melihat layar utama dapat membacanya. Android mengatur jadwal penyegaran berkala. Ketuk periode untuk menyegarkan langsung.
+Ketuk **Hari ini**, **Minggu** (sejak Senin), atau **Bulan** (sejak tanggal 1). Setiap widget menyimpan pilihan sendiri. Ketuk area nominal untuk membuka Artago. Hanya transaksi tersimpan yang dihitung. Angka arus kas di widget tetap terlihat saat total saldo di Beranda disembunyikan. Android mengatur jadwal penyegaran berkala. Ketuk periode untuk menyegarkan langsung.
 
 ## Navigasi dan pengaturan
 
@@ -25,9 +25,9 @@ Di **Pengaturan**, bagian **Keuangan & data** berisi target, pencocokan saldo da
 
 File .artago versi 1 memakai AES-128-GCM dengan kunci acak dan nonce 12 byte. Batas ukuran 16 MiB dan 100.000 transaksi. File memuat sumber dana termasuk saldo awal, transaksi berikut kategori, catatan, asal dan biaya, transfer, penyesuaian saldo serta target pengeluaran. Tautan aplikasi aktif, pengaturan, antrean tinjauan, riwayat pemrosesan notifikasi, dan rencana tabungan atau tagihan yang sudah diarsipkan tidak disalin. Enkripsi file ini berlaku khusus pada cadangan. Tidak ada sinkronisasi otomatis.
 
-## Saldo bulanan gabungan
+## Total saldo dan rincian bulanan
 
-**Total saldo bulan ini** memuat rekening pribadi, tunai, dompet digital, dan usaha yang aktif dengan saldo awal diketahui. Ikon informasi menandai rekening yang belum dihitung. Ketuk kartu untuk membandingkan saldo awal dengan saldo terkini atau melihat bulan sebelumnya. Periode kartu selalu satu bulan kalender. Saldo bulan berjalan mencakup transaksi sampai tanggal hari ini menurut zona waktu perangkat. Setelah pergantian bulan, saldo akhir menjadi saldo awal bulan berikutnya.
+**Total saldo** menjumlahkan saldo seluruh rekening aktif yang memiliki saldo awal, termasuk tunai, dompet digital dan usaha. Setiap saldo mencakup saldo awal serta seluruh transaksi dan penyesuaian sampai hari ini menurut zona waktu perangkat. Ikon informasi menandai rekening yang belum dihitung. Ketuk kartu untuk membandingkan saldo awal dan akhir per bulan.
 
 Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal, transaksi lama, atau status aktif rekening juga mengubah perhitungan bulan lalu. Rekening tanpa saldo awal ditandai dan dapat dilengkapi dari rincian kartu. Transfer antara rekening yang dihitung dan rekening di luar perhitungan muncul sebagai baris terpisah. Pemasukan dan pengeluaran pada rincian saldo hanya menggunakan rekening yang dihitung. Arus kas dan Laporan menggunakan semua rekening.
 
@@ -35,7 +35,7 @@ Saldo awal rekening diterapkan sebelum seluruh riwayatnya. Perubahan saldo awal,
 
 Di Beranda atau Pengaturan, buka **Target pengeluaran** dan ketuk **Tambah target**. Pilih semua pengeluaran atau satu kategori. Batas berlaku setiap bulan dan penggunaan dihitung ulang sejak tanggal 1. Ketuk kartu untuk mengubah atau menghapus target. Data tabungan dan tagihan versi lama tetap tersimpan dan tidak digunakan.
 
-Ketuk **Aktifkan notifikasi** lalu izinkan Artago mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Notifikasi satu baris menampilkan selisih, misalnya **Lewat batas Rp35.000**. Ketuk untuk melihat rinciannya. Android dapat menampilkan banner saat pengeluaran melewati batas atau saat kamu menyimpan batas baru di bawah pengeluaran bulan ini. Transaksi berikutnya hanya memperbarui nominal tanpa mengulang banner. Setelah disapu, peringatan untuk batas yang sama baru muncul saat pengeluaran kembali dalam batas lalu melampauinya lagi atau pada bulan baru. Tampilan banner mengikuti izin notifikasi mengambang dan mode Jangan Ganggu di HP. Mode sembunyikan saldo menyamarkan nominal.
+Ketuk **Aktifkan notifikasi** lalu izinkan Artago mengirim peringatan. Izin ini terpisah dari akses membaca notifikasi transaksi. Saat pengeluaran tercatat melampaui batas, Beranda, detail target, dan notifikasi menampilkan kelebihannya. Tepat di batas belum memicu notifikasi. Notifikasi satu baris menampilkan selisih, misalnya **Lewat batas Rp35.000**. Ketuk untuk melihat rinciannya. Android dapat menampilkan banner saat pengeluaran melewati batas atau saat kamu menyimpan batas baru di bawah pengeluaran bulan ini. Transaksi berikutnya hanya memperbarui nominal tanpa mengulang banner. Setelah disapu, peringatan untuk batas yang sama baru muncul saat pengeluaran kembali dalam batas lalu melampauinya lagi atau pada bulan baru. Tampilan banner mengikuti izin notifikasi mengambang dan mode Jangan Ganggu di HP.
 
 ## Panduan transaksi
 
@@ -79,11 +79,11 @@ Jika ada satu notifikasi transfer dan satu penerimaan bernominal sama pada dua r
 
 **Pencatatan otomatis** awalnya mati. Saat aktif, pembayaran sukses dengan satu nominal dan merchant yang dikenali dapat langsung dicatat. Aturan awal mencakup GoFood, GoRide, GoCar, Indomaret, Alfamart dan PLN. Kategori mengikuti catatan terkoreksi atau terkonfirmasi terbaru untuk merchant tersebut. Notifikasi berulang persis diabaikan. Nominal yang sama pada rekening sama atau pembaruan kunci notifikasi dalam satu jam dapat diarahkan ke antrean. Ini heuristik yang bisa melewatkan atau salah mengenali transaksi. Verifikasi berkala dengan riwayat resmi.
 
-**Sembunyikan saldo** menyamarkan nominal di layar ringkasan, riwayat dan daftar rekening. Formulir detail, edit dan pencocokan masih menampilkan nilai. **Cocokkan saldo** membuat penyesuaian yang mengubah saldo saja. Periksa dulu transaksi terlewat agar tidak mencatat selisih dua kali.
+Ketuk ikon mata di samping **Total saldo** untuk menyembunyikan atau menampilkan angka tersebut. Artago mengingat pilihan ini saat dibuka kembali. Nominal lain termasuk rincian bulanan, laporan, widget dan notifikasi tetap terlihat. **Cocokkan saldo** membuat penyesuaian yang mengubah saldo saja. Periksa dulu transaksi terlewat agar tidak mencatat selisih dua kali.
 
 ## Saldo dan arus kas
 
-Filter tanggal di Beranda mengubah arus kas dan riwayat tanpa mengubah kartu saldo bulanan.
+Filter tanggal di Beranda mengubah arus kas dan riwayat tanpa mengubah total saldo.
 
 Gunakan Transfer untuk perpindahan antarrekening sendiri. Isi nominal yang diterima rekening tujuan. Ketuk Biaya admin untuk memasukkan biaya lewat keypad. Hanya biaya yang masuk pengeluaran.
 

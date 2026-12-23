@@ -127,7 +127,7 @@ fun Glass(modifier: Modifier = Modifier.liquid(passive = true, radius = 22, rim 
 
 @Composable
 fun Money(label: String, max: Int, color: Color = foreground, modifier: Modifier = Modifier) {
-    BasicText(visibleAmount(label), modifier.bounceOnChange(visibleAmount(label)), maxLines = 1, style = LocalTextStyle.current.copy(
+    BasicText(label, modifier.bounceOnChange(label), maxLines = 1, style = LocalTextStyle.current.copy(
         color = color, fontWeight = FontWeight.Medium, lineHeight = TextUnit.Unspecified,
         letterSpacing = (-0.035).em), autoSize = TextAutoSize.StepBased(11.sp, max.sp, 1.sp))
 }
@@ -177,32 +177,56 @@ fun SearchTransactions(query: String, autofocus: Boolean, update: (String) -> Un
 }
 
 @Composable
-fun OverviewHeader(book: Book, today: java.time.LocalDate, search: () -> Unit) {
+fun OverviewHeader(today: java.time.LocalDate, search: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Brand(today)
         Spacer(Modifier.weight(1f))
         GlassIcon(search) { Icon(Icons.Outlined.Search, "Cari transaksi") }
-        GlassButton({ book.toggleHidden() }) {
-            Text(if (book.hidden) "Tampilkan saldo" else "Sembunyikan saldo", fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun BalanceVisibility(hidden: Boolean, toggle: () -> Unit) {
+    val description = if (hidden) "Tampilkan saldo" else "Sembunyikan saldo"
+    val color = primaryAccent
+    Box(Modifier.size(48.dp).liquid(radius = 24)
+        .clickable(interactionSource = null, indication = null,
+            role = androidx.compose.ui.semantics.Role.Button, onClick = toggle),
+        contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(23.dp), contentDescription = description) {
+            val w = size.width
+            val h = size.height
+            val stroke = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round)
+            val outline = Path().apply {
+                moveTo(.05f * w, center.y)
+                cubicTo(.27f * w, .1f * h, .73f * w, .1f * h, .95f * w, center.y)
+                cubicTo(.73f * w, .9f * h, .27f * w, .9f * h, .05f * w, center.y)
+                close()
+            }
+            drawPath(outline, color, style = stroke)
+            if (hidden) drawLine(color, Offset(.12f * w, .12f * h), Offset(.88f * w, .88f * h),
+                stroke.width, StrokeCap.Round)
+            else drawCircle(color, .13f * w, style = stroke)
         }
     }
 }
 
 @Composable
-fun BalanceCard(data: MonthBalance, details: () -> Unit) {
-    val total = data.total
-    Column(Modifier.fillMaxWidth().liquid(radius = 24)
+fun BalanceCard(total: Long?, missing: Boolean, hidden: Boolean, toggle: () -> Unit, details: () -> Unit) {
+    Column(Modifier.fillMaxWidth().liquid(radius = 24, passive = true)
         .clickable(interactionSource = null, indication = null, onClick = details)
-        .padding(horizontal = 4.dp, vertical = 12.dp)) {
+        .padding(horizontal = 4.dp).padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Total saldo bulan ini",
-                Modifier.weight(1f), color = muted, fontSize = 16.sp)
-            if (data.missing.isNotEmpty()) Icon(Icons.Outlined.Info, "Ada rekening belum dihitung",
+            Text("Total saldo", color = muted, fontSize = 16.sp)
+            BalanceVisibility(hidden, toggle)
+            Spacer(Modifier.weight(1f))
+            if (missing) Icon(Icons.Outlined.Info, "Ada rekening belum dihitung",
                 tint = Color(0xFFFFDEAA), modifier = Modifier.size(17.dp))
             Icon(Icons.Outlined.KeyboardArrowRight, "Rincian saldo")
         }
         Spacer(Modifier.height(3.dp))
         Money(when {
+            hidden -> "••••••"
             total == null -> "Rp—"
             total < 0 -> signed(total)
             else -> rupiah(total)
@@ -235,18 +259,16 @@ fun CashFlow(entries: List<Entry>) {
                 Text(if (incoming) "Pemasukan" else "Pengeluaran", fontSize = 15.sp)
                 Money(rupiah(amount), 23, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val shareLabel = if (LocalConceal.current) "••" else
-                        kotlin.math.round(share * 100).toInt().toString() + "%"
+                    val shareLabel = kotlin.math.round(share * 100).toInt().toString() + "%"
                     Text(shareLabel, Modifier.background(ink, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp),
                         color = pearl, fontSize = 12.sp)
                     Spacer(Modifier.weight(1f))
-                    val concealed = LocalConceal.current
                     val accent = if (incoming) Color(0xFF175755) else Color(0xFFAB561D)
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.fillMaxSize().padding(2.dp)) {
                             val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
                             drawCircle(ink.copy(alpha = .14f), style = stroke)
-                            if (!concealed) drawArc(accent, -90f, arc.value * 360, false, style = stroke)
+                            drawArc(accent, -90f, arc.value * 360, false, style = stroke)
                         }
                         Text(if (incoming) "↙" else "↗", Modifier.background(accent, CircleShape)
                             .padding(horizontal = 7.dp, vertical = 3.dp), color = Color.White, fontSize = 18.sp)

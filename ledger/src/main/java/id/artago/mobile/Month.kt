@@ -6,6 +6,15 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
+// Use the same lifetime ledger for the home total, account rows and reconciliation.
+fun balancesThrough(accounts: List<Account>, entries: List<Entry>, today: LocalDate, zone: ZoneId): Map<Long, Long?> {
+    val cutoff = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    return balancesOf(accounts, entries.filter { it.time < cutoff })
+}
+
+fun totalBalance(accounts: List<Account>, balances: Map<Long, Long?>): Long? =
+    accounts.filter { it.active }.mapNotNull { balances[it.id] }.reduceOrNull(Long::plus)
+
 data class MonthBalance(
     val month: YearMonth, val through: LocalDate, val missing: List<Account>,
     val opening: Long?, val income: Long, val spending: Long,

@@ -14,34 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.*
 
-val LocalConceal = compositionLocalOf { false }
-@Composable fun visibleAmount(value: String) = if (LocalConceal.current) "••••••" else value
-
-@Composable
-fun AccountOverview(accounts: List<Account>) {
-    val active = accounts.filter { it.active }
-    Panel(Modifier.liquid(passive = true, radius = 24), padding = 12.dp, gap = 10.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).background(ink, androidx.compose.foundation.shape.CircleShape),
-                contentAlignment = Alignment.Center) {
-                Image(androidx.compose.ui.res.painterResource(R.drawable.artago_logo), null, Modifier.size(26.dp))
-            }
-            Text("Rekening saya", Modifier.padding(start = 10.dp), fontWeight = FontWeight.Medium, fontSize = 18.sp)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Aktif" to active.size, "Terhubung" to active.count { it.appId != null },
-                "Manual" to active.count { it.appId == null }).forEach { (label, count) ->
-                Column(Modifier.weight(1f).liquid(passive = true, radius = 16).frost(16, true)
-                    .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(label, color = muted, fontSize = 12.sp)
-                    Text(count.toString(), fontWeight = FontWeight.Medium, fontSize = 19.sp)
-                }
-            }
-        }
-    }
-    Spacer(Modifier.height(18.dp))
-}
-
 @Composable
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Section(title)

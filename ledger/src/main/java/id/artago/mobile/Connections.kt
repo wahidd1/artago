@@ -147,7 +147,7 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
         }
         if (match != null) {
             Text("Cek transfer " + names[match.source] + " → " + names[match.target] + " · " +
-                visibleAmount(rupiah(match.amount)) + " · " + match.local().format(dateFmt) + " " + match.local().format(clockFmt),
+                rupiah(match.amount) + " · " + match.local().format(dateFmt) + " " + match.local().format(clockFmt),
                 color = MaterialTheme.colorScheme.error)
             Text("Jika itu transfer yang sama, buang saran ini agar tidak tercatat dua kali.")
         } else if (duplicate) Text("Ada catatan serupa. Buang saran jika sudah tercatat.", color = MaterialTheme.colorScheme.error)
@@ -182,7 +182,7 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
     }
     discard?.let { item ->
         ArtagoDialog(onDismissRequest = { discard = null },
-            title = { Text("Buang saran " + visibleAmount(rupiah(item.amount)) + "?") },
+            title = { Text("Buang saran " + rupiah(item.amount) + "?") },
             text = { Text("Catatan yang sudah disimpan tidak berubah.") },
             confirmButton = { GlassButton({ discard = null; book.commit(item) }) { Text("Buang") } },
             dismissButton = { GlassButton({ discard = null }) { Text("Batal") } })

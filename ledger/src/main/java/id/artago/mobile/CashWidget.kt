@@ -66,14 +66,13 @@ class CashWidget : AppWidgetProvider() {
                     for (id in widgets) {
                         val mode = prefs.getInt(id.toString(), 0).coerceIn(0, 2)
                         val period = Period(preset(mode, today).from, today)
-                        val amounts = if (app.options.hidden) null else totals.getOrPut(mode) {
+                        val amounts = totals.getOrPut(mode) {
                             val rows = app.database.store().widgetRows(
                                 period.from.atStartOfDay(zone).toInstant().toEpochMilli(),
                                 today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
                             rows.sumOf { it.incoming } to rows.sumOf { it.outgoing }
                         }
-                        manager.updateAppWidget(id, render(app, id, mode, period,
-                            if (app.options.hidden) null else amounts))
+                        manager.updateAppWidget(id, render(app, id, mode, period, amounts))
                     }
                 }
             } catch (e: CancellationException) {
@@ -84,10 +83,10 @@ class CashWidget : AppWidgetProvider() {
         }
 
         internal fun render(context: Context, id: Int, mode: Int, period: Period,
-                            amounts: Pair<Long, Long>?) = RemoteViews(context.packageName, R.layout.cash_widget).apply {
+                            amounts: Pair<Long, Long>) = RemoteViews(context.packageName, R.layout.cash_widget).apply {
             setTextViewText(R.id.cash_date, period.caption())
-            setTextViewText(R.id.cash_in, amounts?.first?.let(::rupiah) ?: "••••••")
-            setTextViewText(R.id.cash_out, amounts?.second?.let(::rupiah) ?: "••••••")
+            setTextViewText(R.id.cash_in, rupiah(amounts.first))
+            setTextViewText(R.id.cash_out, rupiah(amounts.second))
             val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             setOnClickPendingIntent(R.id.cash_open, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
             buttons.forEachIndexed { index, button ->
