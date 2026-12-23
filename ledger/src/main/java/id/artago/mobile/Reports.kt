@@ -11,6 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -138,22 +141,52 @@ private fun SpendChart(data: ReportData) {
             LaunchedEffect(data, width) {
                 scroll.scrollTo(with(density) { (width * peak - (maxWidth - width) / 2).roundToPx() }.coerceAtLeast(0))
             }
-            Row(Modifier.horizontalScroll(scroll)) {
+            Row(Modifier.horizontalScroll(scroll).drawBehind {
+                val step = size.width / bars.size
+                val base = 140.dp.toPx()
+                val amplitude = 108.dp.toPx() * growth.value.coerceIn(0f, 1f)
+                fun point(i: Int) = Offset(step * (i + .5f), base - amplitude * bars[i].amount / top)
+                val dots = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))
+                for (row in 0..3) {
+                    val y = base - row * 36.dp.toPx()
+                    drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dots)
+                }
+                val curve = Path().apply {
+                    moveTo(point(0).x, point(0).y)
+                    for (i in 1 until bars.size) {
+                        val a = point(i - 1)
+                        val b = point(i)
+                        val mid = (a.x + b.x) / 2f
+                        cubicTo(mid, a.y, mid, b.y, b.x, b.y)
+                    }
+                }
+                val area = Path().apply {
+                    addPath(curve)
+                    lineTo(point(bars.lastIndex).x, base)
+                    lineTo(point(0).x, base)
+                    close()
+                }
+                drawPath(area, Brush.verticalGradient(listOf(Color(0x409EF3EB), Color.Transparent), 0f, base))
+                drawPath(curve, Color(0xFFB9F2EC), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                val marker = point(selected)
+                drawLine(Color(0xA8D5ECFF), marker, Offset(marker.x, base), 1.dp.toPx(), pathEffect = dots)
+            }) {
                 bars.forEachIndexed { index, bar ->
                     val highlight = index == selected
-                    val height = if (bar.amount == 0L) 3.dp else maxOf(7.dp, 98.dp * (bar.amount.toFloat() / top))
                     Column(Modifier.width(width).liquid(radius = 12).clip(RoundedCornerShape(12.dp))
-                        .background(if (highlight) tint else Color.Transparent)
                         .clickable(interactionSource = null, indication = null) { selected = index }
                         .semantics { contentDescription = bar.range + if (hidden) "" else " " + rupiah(bar.amount) }
                         .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.height(100.dp), contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.width(18.dp).height(height).bounceOnChange(highlight).graphicsLayer {
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f)
-                                scaleY = growth.value
-                            }.background(Brush.verticalGradient(
-                                if (highlight) listOf(green, Color(0xFF28A8AF)) else listOf(Color(0xFF99B8EA), Color(0x664D72AD))
-                            ), RoundedCornerShape(7.dp)))
+                        Box(Modifier.height(140.dp)) {
+                            Box(Modifier.offset {
+                                IntOffset(0, (124.dp.toPx() - 108.dp.toPx() * growth.value.coerceIn(0f, 1f) *
+                                    bar.amount / top).roundToInt())
+                            }.size(16.dp).bounceOnChange(highlight)
+                                .background(if (highlight) Color(0x5085EBDD) else Color.Transparent, CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(if (highlight) 8.dp else 3.dp)
+                                    .background(if (highlight) Color.White else green, CircleShape))
+                            }
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(bar.label, color = if (highlight) green else muted, fontSize = 12.sp)

@@ -53,7 +53,7 @@ Ketuk **Laporan → Custom** untuk membuka kalender. Pilih tanggal awal lalu akh
 
 Tab **Laporan** menggunakan semua rekening dan membuka bulan berjalan hingga hari ini. Pemilihan periode di tab ini terpisah dari Beranda. Hari ini dibandingkan dengan kemarin. Minggu berjalan dihitung dari Senin sampai hari ini dan dibandingkan dengan hari yang sama minggu lalu. Bulan berjalan dibandingkan dengan tanggal setara bulan lalu, dibatasi hari terakhir bulan tersebut. Saat akhir bulan, kedua bulan dibandingkan penuh. Rentang khusus dibandingkan dengan rentang tepat sebelumnya yang sama panjang.
 
-Ketuk batang grafik untuk melihat nominal. Periode satu hari dibagi menjadi enam interval empat jam. Periode 2–31 hari ditampilkan per hari dan rentang yang lebih panjang dikelompokkan menjadi paling banyak 12 bagian. Hari tanpa transaksi termasuk dalam penyebut rata-rata. Data yang terlewat atau riwayat yang belum lengkap dapat memengaruhi hasil.
+Geser grafik garis untuk melihat tanggal lain. Ketuk titik atau label tanggal untuk melihat nominal. Periode satu hari dibagi menjadi enam interval empat jam. Periode 2–31 hari ditampilkan per hari dan rentang yang lebih panjang dikelompokkan menjadi paling banyak 12 bagian. Hari tanpa transaksi termasuk dalam penyebut rata-rata. Data yang terlewat atau riwayat yang belum lengkap dapat memengaruhi hasil.
 
 Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan QRIS, hanya biaya masuk grafik pengeluaran. Penjualan QRIS masuk ke pemasukan gabungan dan biaya layanan ke pengeluaran. Saran yang belum disimpan tidak masuk laporan.
 

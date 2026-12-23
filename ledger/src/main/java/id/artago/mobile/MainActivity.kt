@@ -204,7 +204,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     }
                 } else key(tab) {
                     LazyColumn(Modifier.fillMaxSize().arrive(tab, true), contentPadding = listPadding,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        verticalArrangement = Arrangement.spacedBy(if (tab == 1) 0.dp else 12.dp)) {
                         if (tab == 2) {
                             item {
                                 PageHeading("Pengaturan")
@@ -262,29 +262,25 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 if (pending.isNotEmpty()) item { InboxStack(pending, names) { queue = true } }
                                 item { PlanShortcut(plans, spending) { planning = true } }
                                 item {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Transaksi terbaru", Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 19.sp)
-                                        GlassButton({ tab = 1 }) { Text("Lihat semua") }
-                                    }
+                                    RecentPanel(filtered.take(5), names, today, { tab = 1 }) { book.open(it) }
                                 }
                             }
-                            if (filtered.isEmpty()) item {
+                            if (tab == 1 && filtered.isEmpty()) item {
                                 Glass {
                                     Text(if (active.isEmpty()) "Tambahkan sumber dana pertama" else "Belum ada transaksi di periode ini.")
                                     Text(if (active.isEmpty()) "Mulai dari rekening, dompet digital, atau tunai." else "Ketuk Tambah untuk mencatat transaksi.", color = muted, fontSize = 14.sp)
                                 }
                             }
-                            val visible = if (tab == 0) filtered.take(5) else filtered
-                            visible.groupBy { it.local().toLocalDate() }.forEach { (day, group) ->
-                                if (tab == 1) item {
-                                    Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            if (tab == 1) filtered.groupBy { it.local().toLocalDate() }.forEach { (day, group) ->
+                                item {
+                                    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 9.dp)) {
                                         Text(day.format(dateFmt), Modifier.weight(1f), color = muted)
                                         val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
                                         Text(visibleAmount(signed(net)), color = if (net < 0) coral else green)
                                     }
                                 }
-                                items(group, key = { it.id }) { e ->
-                                    Movement(e, names, day != today) { book.open(e) }
+                                itemsIndexed(group, key = { _, e -> e.id }) { index, e ->
+                                    Movement(e, names, false, index > 0, index == 0, index == group.lastIndex) { book.open(e) }
                                 }
                             }
                         }

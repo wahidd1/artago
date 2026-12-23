@@ -124,7 +124,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
         values.forEachIndexed { i, value ->
             val chosen = selected == i
             val fill by androidx.compose.animation.animateColorAsState(if (chosen) green else tint, label = "choice")
-            Box(Modifier.bounceOnChange(chosen).liquid(gap = 6.dp, rim = true).clip(corners).polished(18).background(fill)
+            Box(Modifier.bounceOnChange(chosen).liquid(gap = 6.dp, rim = true).clip(corners).background(fill)
                 .clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 42.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) ink else Color.White, fontSize = 15.sp)

@@ -214,11 +214,11 @@ fun Modifier.arrive(route: Any, horizontal: Boolean = false): Modifier {
 fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     shape: Shape = corners, contentPadding: PaddingValues = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
     primary: Boolean = false, content: @Composable RowScope.() -> Unit) {
-    val fill = if (primary && enabled) listOf(Color(0xF7BEFFF2), Color(0xD179F8D3), Color(0xD96BE0F1))
-        else listOf(Color(0x24DDFFFF), Color(0x0BE6FFFF), Color(0x182DC4CE))
-    Button(onClick, modifier.liquid(enabled, rim = true).clip(shape).polished(18).background(Brush.linearGradient(fill)),
+    val fill = if (primary && enabled) listOf(Color(0xFFD6E9FF), Color(0xFFE3E9FF), Color(0xFFEADCF9))
+        else listOf(Color(0x2FD2E8FF), Color(0x21DAEAFF), Color(0x20AFCCF5))
+    Button(onClick, modifier.liquid(enabled, rim = true).clip(shape).background(Brush.linearGradient(fill)),
         enabled, shape, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent,
-            contentColor = if (primary) ink else green, disabledContainerColor = Color.Transparent,
+            contentColor = if (primary) ink else Color(0xFFE2EFFF), disabledContainerColor = Color.Transparent,
             disabledContentColor = muted.copy(alpha = .6f)), contentPadding = contentPadding, content = content)
 }
 

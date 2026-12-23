@@ -22,12 +22,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
 val green = Color(0xFF85F5D5)
-val paper = Color(0xFF102B37)
-val ink = Color(0xFF08262F)
-val muted = Color(0xFFB7CEDA)
-val coral = Color(0xFFFFB5AA)
-val line = Color(0x35D6F9FF)
-val tint = Color(0x14DEFFFF)
+val paper = Color(0xFF152F4C)
+val ink = Color(0xFF102844)
+val muted = Color(0xFFB5CBE1)
+val coral = Color(0xFFFFBFB6)
+val line = Color(0x25D6E9FF)
+val tint = Color(0x1BD1E6FF)
 val corners = RoundedCornerShape(18.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,20 +35,15 @@ val corners = RoundedCornerShape(18.dp)
 fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = darkColorScheme(primary = green, onPrimary = ink, background = ink,
         onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = muted,
-        surfaceContainer = paper, surfaceContainerHigh = Color(0xF51B3947),
-        primaryContainer = Color(0xFF255A5E), outline = Color(0x667DB4C6), error = coral)) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF06131F))) {
+        surfaceContainer = paper, surfaceContainerHigh = Color(0xFF1E3D60),
+        primaryContainer = Color(0xFF31577A), outline = Color(0x667DB4C6), error = coral)) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+            listOf(Color(0xFF091F3B), Color(0xFF173958), Color(0xFF102945))))) {
             Canvas(Modifier.fillMaxSize()) {
-                fun glow(x: Float, y: Float, r: Float, c: Color) {
-                    val p = Offset(x * size.width, y * size.height)
-                    drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), p, r * size.width))
-                }
-                glow(.12f, .07f, .94f, Color(0xFF0B5059))
-                glow(1.08f, .28f, .91f, Color(0xE5314179))
-                glow(.91f, .19f, .36f, Color(0x882E8AC3))
-                glow(.06f, .42f, .32f, Color(0x6635ADA5))
-                glow(.86f, .72f, .5f, Color(0x78353380))
-                glow(-.06f, .87f, .75f, Color(0xDB135F65))
+                drawRect(Brush.radialGradient(listOf(Color(0xAA41799F), Color.Transparent),
+                    Offset(size.width * 1.13f, size.height * .16f), size.width * 1.12f))
+                drawRect(Brush.radialGradient(listOf(Color(0x834879AA), Color.Transparent),
+                    Offset(size.width, size.height * 1.12f), size.width))
             }
             CompositionLocalProvider(LocalContentColor provides Color.White, LocalRippleConfiguration provides null) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = font, fontSize = 16.sp,
@@ -60,9 +55,9 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
 
 fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
     val shape = RoundedCornerShape(radius.dp)
-    val colors = if (strong) listOf(Color(0x91358185), Color(0x4A36969D), Color(0x55254380))
-        else listOf(Color(0x2FF0FFFF), Color(0x0DCCEEFF), Color(0x17BBDEFF))
-    return clip(shape).polished(radius).background(Brush.linearGradient(colors))
+    val colors = if (strong) listOf(Color(0x523977AE), Color(0x644978A3))
+        else listOf(Color(0x24BEDDFE), Color(0x16B2D4FF))
+    return clip(shape).background(Brush.linearGradient(colors))
 }
 
 // Keep the press overlay, clip, and fixed rim on the same radius.
@@ -103,45 +98,29 @@ fun Section(title: String) {
 @Composable
 fun BalanceCard(data: MonthBalance, details: () -> Unit) {
     val total = data.total
-    Box(Modifier.fillMaxWidth().liquidFrost(26, strong = true).clickable(interactionSource = null, indication = null, onClick = details)) {
-        Canvas(Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            drawRect(Brush.radialGradient(listOf(Color(0x763CF9DA), Color.Transparent),
-                Offset(w * .94f, h * .98f), w * .46f))
-            repeat(34) { i ->
-                val k = i / 33f
-                val wave = Path().apply {
-                    moveTo(w * .2f, h * 1.2f)
-                    cubicTo(w * (.76f - k * .25f), h * (.68f + k * .33f),
-                        w * (.86f + k * .2f), h * (1.3f - k), w * 1.07f, h * (.12f + k * .57f))
-                }
-                drawPath(wave, Color(0xFFAAFFF1).copy(alpha = .06f + k * k * .19f), style = Stroke(.7.dp.toPx()))
-            }
+    Column(Modifier.fillMaxWidth().liquid(radius = 24)
+        .clickable(interactionSource = null, indication = null, onClick = details)
+        .padding(horizontal = 4.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Total saldo bulan ini",
+                Modifier.weight(1f), color = muted, fontSize = 16.sp)
+            if (data.missing.isNotEmpty()) Icon(Icons.Outlined.Info, "Ada rekening belum dihitung",
+                tint = Color(0xFFFFDEAA), modifier = Modifier.size(17.dp))
+            Icon(Icons.Outlined.KeyboardArrowRight, "Rincian saldo")
         }
-        Column(Modifier.padding(horizontal = 19.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Total saldo bulan ini",
-                    Modifier.weight(1f), fontSize = 16.sp)
-                if (data.missing.isNotEmpty()) Icon(Icons.Outlined.Info, "Ada rekening belum dihitung",
-                    tint = Color(0xFFFFDEAA), modifier = Modifier.size(17.dp))
-                Icon(Icons.Outlined.KeyboardArrowRight, "Rincian saldo")
-            }
-            Spacer(Modifier.height(3.dp))
-            Money(when {
-                total == null -> "Rp—"
-                total < 0 -> signed(total)
-                else -> rupiah(total)
-            }, 39, modifier = Modifier.fillMaxWidth())
-
-        }
+        Spacer(Modifier.height(3.dp))
+        Money(when {
+            total == null -> "Rp—"
+            total < 0 -> signed(total)
+            else -> rupiah(total)
+        }, 44, modifier = Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 fun RangeControl(mode: Int, period: Period, pick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (mode == 3) "Periode" else "Arus kas", Modifier.weight(1f), fontWeight = FontWeight.Medium)
+        Text(if (mode == 3) "Periode" else "Arus kas", Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Medium)
         GlassButton(pick) {
             Text(if (mode == 3) period.from.format(dateFmt) + " – " + period.to.format(dateFmt) else periods[mode])
             Icon(Icons.Outlined.ArrowDropDown, null)
@@ -155,7 +134,11 @@ fun CashFlow(entries: List<Entry>) {
         listOf(true, false).forEach { incoming ->
             val color = if (incoming) green else coral
             Column(Modifier.weight(1f).liquidFrost(passive = true).padding(14.dp)) {
-                Text(if (incoming) "↙  Pemasukan" else "↗  Pengeluaran", fontSize = 14.sp, color = color)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (incoming) "↙" else "↗", color = color, fontSize = 18.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (incoming) "Pemasukan" else "Pengeluaran", fontSize = 14.sp, color = muted)
+                }
                 Spacer(Modifier.height(6.dp))
                 Money(rupiah(entries.sumOf { if (incoming) it.incoming else it.outgoing }), 22, modifier = Modifier.fillMaxWidth())
             }
@@ -186,30 +169,72 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
     }
 }
 
+private val sheetInk = Color(0xFF102842)
+private val secondaryInk = Color(0xFF50647B)
+private val porcelain = Brush.horizontalGradient(listOf(Color(0xFFD6E5F7), Color(0xFFF0F4FB), Color(0xFFDDEAF9)))
+
 @Composable
-fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, open: () -> Unit) {
-    val color = when(e.kind) { Kind.IN -> green; Kind.OUT -> coral; Kind.MOVE -> Color(0xFFB7C7FF) }
-    Row(Modifier.fillMaxWidth().liquidFrost(20).clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).background(color.copy(alpha = .13f), CircleShape), contentAlignment = Alignment.Center) {
-            Text(when(e.kind) { Kind.IN -> "↙"; Kind.OUT -> "↗"; Kind.MOVE -> "⇄" }, color = color, fontSize = 21.sp)
+fun RecentPanel(entries: List<Entry>, names: Map<Long, String>, today: java.time.LocalDate,
+                all: () -> Unit, open: (Entry) -> Unit) {
+    Column(Modifier.fillMaxWidth().liquid(passive = true, radius = 29)
+        .clip(RoundedCornerShape(29.dp)).background(porcelain).padding(vertical = 8.dp)) {
+        Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Transaksi terbaru", Modifier.weight(1f), color = sheetInk, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+            Row(Modifier.liquid().clickable(interactionSource = null, indication = null, onClick = all)
+                .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Lihat semua", color = Color(0xFF294D78), fontSize = 14.sp)
+                Icon(Icons.Outlined.KeyboardArrowRight, null, tint = secondaryInk, modifier = Modifier.size(18.dp))
+            }
         }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1.1f)) {
-            Text(e.note.ifBlank { e.category.ifBlank { e.kind.label } }, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(names[e.source].orEmpty() + (e.target?.let { " → " + names[it] } ?: ""),
-                color = muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text((if (showDate) e.local().format(dateFmt) else e.local().format(clockFmt)) +
-                when { e.automatic == true -> " · Otomatis"; e.origin != null -> " · Notifikasi"; else -> " · Manual" }, color = muted, fontSize = 12.sp)
+        if (entries.isEmpty()) Text("Belum ada transaksi di periode ini.",
+            Modifier.padding(18.dp), color = secondaryInk)
+        entries.forEachIndexed { index, e ->
+            Movement(e, names, e.local().toLocalDate() != today, divider = index > 0) { open(e) }
         }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-            Money(when (e.kind) {
-                Kind.IN -> signed(e.amount)
-                Kind.OUT -> signed(-e.amount)
-                Kind.MOVE -> rupiah(e.amount)
-            }, 17, color)
-            if (e.fee > 0) Money("Biaya " + rupiah(e.fee), 13, muted)
+    }
+}
+
+@Composable
+fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Boolean,
+             first: Boolean = false, last: Boolean = false, open: () -> Unit) {
+    val color = when(e.kind) { Kind.IN -> Color(0xFF066652); Kind.OUT -> Color(0xFFA63245); Kind.MOVE -> Color(0xFF35578D) }
+    val top = if (first) 24.dp else 0.dp
+    val bottom = if (last) 24.dp else 0.dp
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(porcelain)) {
+        if (divider) HorizontalDivider(Modifier.padding(start = 70.dp, end = 18.dp), color = Color(0x180E3151))
+        Row(Modifier.fillMaxWidth().liquid(radius = 18, gap = 5.dp)
+            .clickable(interactionSource = null, indication = null, onClick = open)
+            .padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            val title = e.note.ifBlank { e.category.ifBlank { e.kind.label } }
+            Box(Modifier.size(42.dp).background(when (e.kind) {
+                Kind.IN -> Color(0xFFC0EADF)
+                Kind.OUT -> Color(0xFFFFD9D7)
+                Kind.MOVE -> Color(0xFFC8D8F5)
+            }, CircleShape), contentAlignment = Alignment.Center) {
+                when {
+                    e.kind == Kind.MOVE -> Text("⇄", color = color, fontSize = 22.sp)
+                    e.category == "Belanja" -> Icon(Icons.Outlined.ShoppingCart, null, tint = color, modifier = Modifier.size(20.dp))
+                    e.category == "Transportasi" -> Icon(Icons.Outlined.LocationOn, null, tint = color, modifier = Modifier.size(21.dp))
+                    else -> Text(title.substring(0, title.offsetByCodePoints(0, 1)).uppercase(indonesia), color = color, fontWeight = FontWeight.Medium, fontSize = 19.sp)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1.25f)) {
+                Text(title, color = sheetInk, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(names[e.source].orEmpty() + (e.target?.let { " → " + names[it] } ?: ""),
+                    color = secondaryInk, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Money(when (e.kind) {
+                    Kind.IN -> signed(e.amount)
+                    Kind.OUT -> signed(-e.amount)
+                    Kind.MOVE -> rupiah(e.amount)
+                }, 17, color)
+                Text((if (showDate) e.local().format(dateFmt) else e.local().format(clockFmt)) +
+                    when { e.automatic == true -> " · Otomatis"; e.origin != null -> " · Notifikasi"; else -> " · Manual" },
+                    color = secondaryInk, fontSize = 12.sp)
+                if (e.fee > 0) Money("Biaya " + rupiah(e.fee), 13, secondaryInk)
+            }
         }
     }
 }
