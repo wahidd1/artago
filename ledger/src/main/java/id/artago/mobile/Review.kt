@@ -116,7 +116,7 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                                 colors = CheckboxDefaults.colors(checkedColor = primaryAccent, uncheckedColor = muted, checkmarkColor = onAccent))
                             else Box(Modifier.size(38.dp).background(color, CircleShape),
                                 contentAlignment = Alignment.Center) {
-                                Text(when(s.kind) { Kind.IN -> "↙"; Kind.MOVE -> "⇄"; Kind.OUT -> "↗" }, color = onAccent)
+                                FinanceIcon(movementIcon(s.kind), onAccent)
                             }
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1.35f)) {

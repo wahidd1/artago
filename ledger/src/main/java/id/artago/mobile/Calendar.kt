@@ -28,11 +28,17 @@ private val calendarMonth = DateTimeFormatter.ofPattern("MMMM yyyy", indonesia)
 @Composable
 internal fun PanelSheet(close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Smoke {
-        ModalBottomSheet(onDismissRequest = close, containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = ink, tonalElevation = 0.dp,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            dragHandle = { Box(Modifier.padding(vertical = 12.dp).size(42.dp, 4.dp)
-                .background(muted.copy(alpha = .4f), CircleShape)) }, content = body)
+        val shell = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+        ModalBottomSheet(onDismissRequest = close, containerColor = Color.Transparent, shape = shell,
+            contentColor = ink, tonalElevation = 0.dp, scrimColor = Color(0x74021B1C),
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), dragHandle = null) {
+            OverlayBlur()
+            Column(Modifier.fillMaxWidth().overlayGlass(shell)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp)
+                    .size(42.dp, 4.dp).background(muted.copy(alpha = .46f), CircleShape))
+                body()
+            }
+        }
     }
 }
 
@@ -89,7 +95,7 @@ fun CustomDates(range: Period, close: () -> Unit, apply: (Period) -> Unit) {
             listOf(false, true).forEach { last ->
                 val day = if (last) dates.to else dates.from
                 val active = last == end
-                Column(Modifier.weight(1f).bounceOnChange(active).liquidFrost(18, active)
+                Column(Modifier.weight(1f).liquidFrost(18, active)
                     .clickable(interactionSource = null, indication = null) {
                         end = last
                         month = YearMonth.from(day)

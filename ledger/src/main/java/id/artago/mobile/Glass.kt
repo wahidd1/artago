@@ -63,6 +63,39 @@ fun Panel(modifier: Modifier = Modifier, padding: Dp = 16.dp, gap: Dp = 12.dp,
     }
 }
 
+// Keep the sheet legible even when the device disables cross-window blur.
+internal fun Modifier.overlayGlass(shape: Shape): Modifier = clip(shape)
+    .background(Brush.linearGradient(listOf(Color(0xD6C2D5D1), Color(0xD799B5B3), Color(0xE2ABC5C0))))
+    .border(1.dp, Brush.linearGradient(listOf(Color(0xAAEFFAF8), Color(0x22FFFFFF),
+        Color(0x68C6E4DF))), shape)
+
+// Blur Artago's own layer. Some launchers disable WindowManager cross-window blur
+// even when the device supports hardware RenderEffects. Count nested sheets.
+private val LocalOverlayCount = staticCompositionLocalOf<MutableIntState?> { null }
+
+@Composable
+private fun Backdrop(content: @Composable () -> Unit) {
+    val overlays = remember { mutableIntStateOf(0) }
+    val radius = animateFloatAsState(
+        if (overlays.intValue > 0 && android.os.Build.VERSION.SDK_INT >= 31) 10f else 0f,
+        tween(180), label = "sheet backdrop")
+    CompositionLocalProvider(LocalOverlayCount provides overlays) {
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val pixels = radius.value.dp.toPx()
+            renderEffect = if (pixels >= 1f) BlurEffect(pixels, pixels, TileMode.Clamp) else null
+        }) { content() }
+    }
+}
+
+@Composable
+internal fun OverlayBlur() {
+    val count = LocalOverlayCount.current ?: return
+    DisposableEffect(count) {
+        count.intValue++
+        onDispose { count.intValue-- }
+    }
+}
+
 @Composable
 fun ArtagoDialog(onDismissRequest: () -> Unit, title: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit, text: (@Composable () -> Unit)? = null,
@@ -70,8 +103,9 @@ fun ArtagoDialog(onDismissRequest: () -> Unit, title: @Composable () -> Unit,
     Smoke {
         val family = LocalTextStyle.current.fontFamily
         AlertDialog(onDismissRequest = onDismissRequest, shape = RoundedCornerShape(26.dp),
-            containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
-            title = { ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = family,
+            modifier = Modifier.overlayGlass(RoundedCornerShape(26.dp)),
+            containerColor = Color.Transparent, tonalElevation = 0.dp,
+            title = { OverlayBlur(); ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = family,
                 fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium), title) },
             text = text?.let { body -> { ProvideTextStyle(LocalTextStyle.current.copy(
                 fontFamily = family, fontSize = 15.sp, lineHeight = 21.sp), body) } },
@@ -84,7 +118,22 @@ val corners = RoundedCornerShape(20.dp)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = pearl, onPrimary = ink, background = ink,
+    val base = Typography()
+    val types = remember(font) {
+        base.copy(
+            bodySmall = base.bodySmall.copy(fontFamily = font),
+            bodyMedium = base.bodyMedium.copy(fontFamily = font),
+            bodyLarge = base.bodyLarge.copy(fontFamily = font),
+            labelSmall = base.labelSmall.copy(fontFamily = font),
+            labelMedium = base.labelMedium.copy(fontFamily = font),
+            labelLarge = base.labelLarge.copy(fontFamily = font),
+            titleSmall = base.titleSmall.copy(fontFamily = font),
+            titleMedium = base.titleMedium.copy(fontFamily = font),
+            titleLarge = base.titleLarge.copy(fontFamily = font),
+            headlineSmall = base.headlineSmall.copy(fontFamily = font)
+        )
+    }
+    MaterialTheme(typography = types, colorScheme = darkColorScheme(primary = pearl, onPrimary = ink, background = ink,
         onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = mist,
         surfaceVariant = Color(0x1BB9D6D1), outlineVariant = Color(0x25B7D2CC),
         surfaceContainer = paper, surfaceContainerHigh = Color(0xFF365555),
@@ -99,7 +148,7 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
             }
             CompositionLocalProvider(LocalContentColor provides Color.White, LocalRippleConfiguration provides null) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = font, fontSize = 16.sp,
-                    lineHeight = TextUnit.Unspecified, fontFeatureSettings = "tnum"), content)
+                    lineHeight = TextUnit.Unspecified, fontFeatureSettings = "tnum")) { Backdrop(content) }
             }
         }
     }
@@ -270,8 +319,8 @@ fun CashFlow(entries: List<Entry>) {
                             drawCircle(ink.copy(alpha = .14f), style = stroke)
                             drawArc(accent, -90f, arc.value * 360, false, style = stroke)
                         }
-                        Text(if (incoming) "↙" else "↗", Modifier.background(accent, CircleShape)
-                            .padding(horizontal = 7.dp, vertical = 3.dp), color = Color.White, fontSize = 18.sp)
+                        FinanceIcon(movementIcon(if (incoming) Kind.IN else Kind.OUT), Color.White,
+                            Modifier.size(32.dp).background(accent, CircleShape).padding(7.dp))
                     }
                 }
             }
@@ -285,7 +334,7 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = edit).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).frost(14, true), contentAlignment = Alignment.Center) {
-            Text(account.name.take(1).uppercase(), color = primaryAccent, fontWeight = FontWeight.Medium)
+            FinanceIcon(sourceIcon(account.type), primaryAccent)
         }
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(account.name, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
@@ -344,12 +393,7 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Bool
                 Kind.OUT -> Color(0xFFD6B89F)
                 Kind.MOVE -> Color(0xFFBDCECC)
             }, CircleShape), contentAlignment = Alignment.Center) {
-                when {
-                    e.kind == Kind.MOVE -> Text("⇄", color = color, fontSize = 22.sp)
-                    e.category == "Belanja" -> Icon(Icons.Outlined.ShoppingCart, null, tint = color, modifier = Modifier.size(20.dp))
-                    e.category == "Transportasi" -> Icon(Icons.Outlined.LocationOn, null, tint = color, modifier = Modifier.size(21.dp))
-                    else -> Text(title.substring(0, title.offsetByCodePoints(0, 1)).uppercase(indonesia), color = color, fontWeight = FontWeight.Medium, fontSize = 19.sp)
-                }
+                FinanceIcon(movementIcon(e.kind, e.category, e.adjustment == true), color)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1.25f)) {

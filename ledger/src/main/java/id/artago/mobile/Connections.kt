@@ -25,14 +25,28 @@ import java.time.*
 fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
-    Column {
-        Text("Aplikasi sumber", fontWeight = FontWeight.Medium)
-        Text(id ?: "Manual · belum terhubung", color = muted)
-        Row {
-            GlassButton({ choosing = true }, shape = corners) { Text("Pilih aplikasi") }
-            if (id != null) GlassButton({ select(null) }) { Text("Lepaskan") }
+    var picked by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val installedLabel by produceState<String?>(null, id) {
+        value = null
+        if (id != null) value = withContext(Dispatchers.IO) {
+            runCatching {
+                val pm = ctx.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(id, 0)).toString()
+            }.getOrNull()
         }
-        Text("Simpan, lalu aktifkan akses notifikasi Artago di Pengaturan.", fontSize = 13.sp, color = muted)
+    }
+    val label = picked?.takeIf { it.second == id }?.first ?: installedLabel
+    Row(Modifier.fillMaxWidth().liquidFrost(20).clickable(interactionSource = null, indication = null) {
+        choosing = true
+    }.heightIn(min = 68.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        FinanceIcon(R.drawable.artago_phone)
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(if (id == null) "Pilih aplikasi" else label ?: id, fontWeight = FontWeight.Medium)
+            Text(if (id == null) "Opsional · input manual" else "Sumber notifikasi", color = muted, fontSize = 13.sp)
+        }
+        if (id != null) Text("Ganti", fontSize = 14.sp, color = primaryAccent)
+        Icon(Icons.Outlined.KeyboardArrowRight, null)
     }
     if (!choosing) return
     var query by remember { mutableStateOf("") }
@@ -45,29 +59,44 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
                 .distinctBy { it.second }.sortedBy { it.first.lowercase() }
         }
     }
-    ArtagoDialog(onDismissRequest = { choosing = false }, title = { Text("Pilih aplikasi sumber") },
-        confirmButton = { GlassButton({ choosing = false }) { Text("Batal") } },
-        text = {
-            Column {
-                Text("Pilih aplikasi keuangan resmi. Satu aplikasi dihubungkan ke satu rekening.", fontSize = 13.sp)
-                OutlinedTextField(query, { query = it }, Modifier.liquid(nativeDrag = true), shape = corners, colors = glassFields(), label = { Text("Cari nama atau paket") }, singleLine = true)
-                val matches = apps.orEmpty().filter { it.first.contains(query,true) || it.second.contains(query,true) }
-                if (matches.isEmpty()) Text(if (apps == null) "Memuat…" else "Aplikasi tidak ditemukan.")
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(matches) { (label, pkg) ->
-                        Column(Modifier.fillMaxWidth().liquid(pkg !in taken).clickable(interactionSource = null, indication = null, enabled = pkg !in taken) {
+    PanelSheet({ choosing = false }) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Pilih aplikasi sumber", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                GlassIcon({ choosing = false }) { Icon(Icons.Outlined.Close, "Tutup daftar aplikasi") }
+            }
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().liquid(nativeDrag = true),
+                shape = corners, colors = glassFields(), label = { Text("Cari nama atau paket") }, singleLine = true)
+            if (id != null) GlassButton({
+                picked = null
+                select(null)
+                choosing = false
+            }, Modifier.fillMaxWidth()) { Text("Lepaskan aplikasi · pakai input manual") }
+            val matches = apps.orEmpty().filter { it.first.contains(query,true) || it.second.contains(query,true) }
+            if (matches.isEmpty()) Text(if (apps == null) "Memuat…" else "Aplikasi tidak ditemukan.")
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                items(matches, key = { it.second }) { (label, pkg) ->
+                    val linked = pkg == id
+                    val allowed = pkg !in taken
+                    Row(Modifier.fillMaxWidth().liquidFrost(18, strong = linked, enabled = allowed)
+                        .clickable(interactionSource = null, indication = null, enabled = allowed) {
+                            picked = label to pkg
                             select(pkg)
                             choosing = false
-                        }.padding(vertical = 12.dp)) {
-                            Text(label, color = if (pkg in taken) muted else primaryAccent, fontWeight = FontWeight.Medium)
-                            Text(pkg, fontSize = 12.sp)
-                            if (pkg in taken) Text("Sudah terhubung ke rekening lain", fontSize = 12.sp)
+                        }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(label, color = if (allowed) foreground else muted, fontWeight = FontWeight.Medium)
+                            Text(pkg, fontSize = 12.sp, color = muted)
+                            if (!allowed) Text("Sudah terhubung ke rekening lain", fontSize = 12.sp)
                         }
-                        HorizontalDivider(color = line)
+                        if (linked) Icon(Icons.Outlined.Check, "Terpilih")
                     }
                 }
             }
-        })
+        }
+    }
 }
 
 @Composable
@@ -100,7 +129,11 @@ fun AccessPanel(accounts: List<Account>) {
                 androidx.compose.animation.core.spring(.55f, 450f), label = "details")
             Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.graphicsLayer { rotationZ = rotation.value }, tint = muted)
         }) { expanded = !expanded }
-    AnimatedVisibility(expanded) {
+    AnimatedVisibility(expanded,
+        enter = expandVertically(expandFrom = Alignment.Top,
+            animationSpec = androidx.compose.animation.core.spring(.88f, 430f)) + fadeIn(),
+        exit = shrinkVertically(shrinkTowards = Alignment.Top,
+            animationSpec = androidx.compose.animation.core.spring(.94f, 520f)) + fadeOut()) {
         Column(Modifier.fillMaxWidth().background(smoke, corners).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (last > 0) {

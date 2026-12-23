@@ -8,8 +8,8 @@ android {
         applicationId 'id.artago.mobile'
         minSdk 29
         targetSdk 36
-        versionCode 25
-        versionName '1.0.2'
+        versionCode 26
+        versionName '1.0.3'
     }
     // Personal in-place update only. Standard release stays unsigned for distribution signing.
     if (providers.gradleProperty('artagoPersonal').orNull == 'true') {

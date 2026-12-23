@@ -97,20 +97,32 @@ fun AccountForm(book: Book, a: Account, accounts: List<Account>) {
     var appId by remember { mutableStateOf(a.appId) }
     val types = listOf("Bank", "Dompet digital", MERCHANT, "Tunai")
     val duplicate = accounts.any { it.id != a.id && it.name.equals(name.trim(), true) }
-    Form(book, if (a.id == 0L) "Tambah sumber dana" else "Ubah sumber dana") {
-        Field("Nama rekening atau dompet", name) { name = it.take(40) }
-        if (duplicate) Text("Nama sudah digunakan.", color = MaterialTheme.colorScheme.error)
-        Choice("Jenis", type, types) { type = types[it] }
-        if (type == MERCHANT) Text("Catat penjualan di sini. Saat dana cair ke rekening sendiri, pilih Transfer.", color = muted)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlassIcon({ book.open(null) }, enabled = !book.busy) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
+            Text(if (a.id == 0L) "Tambah sumber dana" else "Ubah sumber dana",
+                Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            FinanceIcon(sourceIcon(type), modifier = Modifier.size(28.dp))
+        }
+        Panel {
+            Field("Nama rekening atau dompet", name) { name = it.take(40) }
+            if (duplicate) Text("Nama sudah digunakan.", color = coral)
+            Choice("Jenis", type, types) { type = types[it] }
+            if (type == MERCHANT) Text("Gunakan Transfer saat mencairkan dana ke rekening sendiri.", color = muted, fontSize = 13.sp)
+            Field("Saldo awal (Rp, opsional)", opening, true) { opening = it }
+            Text("Saldo sebelum transaksi pertama. Kosongkan jika belum tahu.", color = muted, fontSize = 13.sp)
+        }
         if (type != "Tunai") {
+            Section("Aplikasi sumber")
             LinkPicker(appId, accounts.filter { it.id != a.id }.mapNotNull { it.appId }) { appId = it }
         }
-        Field("Saldo awal (Rp, opsional)", opening, true) { opening = it }
-        Text("Gunakan saldo sebelum transaksi pertama yang dicatat. Kosongkan jika belum tahu.", color = muted)
-        if (a.id != 0L) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Aktif", Modifier.weight(1f))
-            GlassSwitch(active, { active = it })
+        if (a.id != 0L) Row(Modifier.fillMaxWidth().frost(20).padding(horizontal = 14.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("Rekening aktif", Modifier.weight(1f))
+            GlassSwitch(active) { active = it }
         }
+        if (book.error.isNotBlank()) Text(book.error, color = coral)
         Action("Simpan", name.isNotBlank() && !duplicate && !book.busy) {
             book.commit(a.copy(name = name.trim(), type = type, opening = opening.toLongOrNull(),
                 active = active, appId = if (type == "Tunai") null else appId))
@@ -125,7 +137,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
         values.forEachIndexed { i, value ->
             val chosen = selected == i
             val fill by androidx.compose.animation.animateColorAsState(if (chosen) primaryAccent else tint, label = "choice")
-            Box(Modifier.bounceOnChange(chosen).liquid(gap = 6.dp, rim = true).clip(corners).background(fill)
+            Box(Modifier.liquid(gap = 6.dp, radius = 20, rim = true).clip(corners).background(fill)
                 .clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 42.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) onAccent else foreground, fontSize = 15.sp)
@@ -144,7 +156,8 @@ fun Pad(keyHeight: Dp, press: (String) -> Unit) {
                         .semantics { if (k == "hapus") contentDescription = "Hapus digit" }
                         .combinedClickable(interactionSource = null, indication = null, onClick = { press(k) },
                             onLongClick = if (k == "hapus") ({ press("reset") }) else ({ })), contentAlignment = Alignment.Center) {
-                        Text(if (k == "hapus") "⌫" else k, color = ink, fontSize = if (k == "000") 20.sp else 25.sp)
+                        if (k == "hapus") FinanceIcon(R.drawable.artago_backspace, ink)
+                        else Text(k, color = ink, fontSize = if (k == "000") 20.sp else 25.sp)
                     }
                 }
             }

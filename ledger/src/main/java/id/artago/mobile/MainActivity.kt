@@ -121,7 +121,8 @@ class MainActivity : ComponentActivity() {
         if (state == null && intent.action == OPEN_LIMITS) book.planning.value = true
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            val font = FontFamily(Font(R.font.plex_regular), Font(R.font.plex_medium, FontWeight.Medium))
+            val font = FontFamily(Font(R.font.jakarta_regular), Font(R.font.jakarta_medium, FontWeight.Medium),
+                Font(R.font.jakarta_bold, FontWeight.Bold))
             GlassTheme(font) {
                 val data by book.data.collectAsState(null)
                 data?.let { Dashboard(book, it.first, it.second) }
@@ -143,7 +144,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
     var reportMode by remember { mutableIntStateOf(2) }
     var reportCustom by remember { mutableStateOf(preset(0, LocalDate.now())) }
     var planning by book.planning
-    var monthDetails by remember { mutableStateOf(false) }
+    var balanceDetails by remember { mutableStateOf(false) }
     val plans by book.plans.collectAsState(emptyList())
     var queue by remember { mutableStateOf(false) }
     val queueState = rememberLazyListState()
@@ -230,7 +231,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                     OverviewHeader(today) { focusSearch = true; tab = 1 }
                                     Spacer(Modifier.height(8.dp))
                                     BalanceCard(totalBalance(accounts, balances), active.any { it.opening == null },
-                                        book.totalHidden, book::toggleTotal) { if (active.isEmpty()) tab = 2 else monthDetails = true }
+                                        book.totalHidden, book::toggleTotal) { if (active.isEmpty()) tab = 2 else balanceDetails = true }
                                     Spacer(Modifier.height(12.dp))
                                 } else {
                                     PageHeading("Transaksi")
@@ -297,8 +298,8 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
             }
         }
     }
-    if (monthDetails) MonthlySheet(accounts, rows, today, { monthDetails = false }) { account ->
-        monthDetails = false
+    if (balanceDetails) BalanceSheet(accounts, balances, rows, today, { balanceDetails = false }) { account ->
+        balanceDetails = false
         if (account != null) book.open(account) else tab = 2
     }
     if (picking) PeriodPicker(mode, period, { picking = false }) { m, range ->

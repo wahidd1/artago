@@ -87,9 +87,9 @@ private fun Density.shift(size: Size, p: Offset, scale: Offset, limit: Float, ga
 
 private fun Density.stretch(size: Size, p: Offset, depth: Float, limit: Float) = Offset(
     1f + minOf(.065f, 13.dp.toPx() / size.width.coerceAtLeast(1f)) * limit *
-        (-.8f * depth + 1.52f * abs(p.x).coerceAtMost(1f) - .28f * abs(p.y)),
+        (-.38f * depth.coerceAtLeast(0f) + 1.52f * abs(p.x).coerceAtMost(1f) - .28f * abs(p.y)),
     1f + minOf(.085f, 10.dp.toPx() / size.height.coerceAtLeast(1f)) * limit *
-        (-.78f * depth + 1.52f * abs(p.y).coerceAtMost(1f) - .27f * abs(p.x))
+        (-.36f * depth.coerceAtLeast(0f) + 1.52f * abs(p.y).coerceAtMost(1f) - .27f * abs(p.x))
 )
 
 // Measure the gesture outside the transformed layer so the hit area stays fixed.
@@ -100,7 +100,7 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
         val depth = remember { Animatable(0f) }
         var displacement by remember { mutableStateOf(Offset.Zero) }
         var contact by remember { mutableStateOf(Offset(.5f, .5f)) }
-        val pull = animateOffsetAsState(displacement, spring(.53f, 1350f), label = "pull")
+        val pull = animateOffsetAsState(displacement, spring(.63f, 1120f), label = "pull")
         pointerInput(passive, nativeDrag, trackCursor) {
             coroutineScope {
                 var animation: Job? = null
@@ -113,7 +113,7 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
                     animation?.cancel()
                     animation = launch {
                         depth.snapTo(maxOf(depth.value, .32f))
-                        depth.animateTo(1f, spring(.55f, 930f))
+                        depth.animateTo(1f, spring(.68f, 840f))
                     }
                     var scrolling = false
                     var pulling = false
@@ -145,7 +145,7 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
                             else {
                                 // Give even a quick tap a visible rebound without delaying the action.
                                 if (depth.value < .6f) depth.snapTo(.6f)
-                                depth.animateTo(0f, spring(.43f, 455f))
+                                depth.animateTo(0f, spring(.41f, 420f))
                             }
                         }
                     }
@@ -221,7 +221,7 @@ fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
         else if (light) listOf(Color(0x180A3737), Color(0x100A3737))
         else if (primary && enabled) listOf(Color(0xFFB7D2CC), Color(0xFFA4C1BC), Color(0xFF93B0AD))
         else listOf(Color(0x2FD9E6E2), Color(0x21C2D8D4), Color(0x20ACCEC8))
-    Button(onClick, modifier.liquid(enabled, radius = 20, rim = true).clip(shape).background(Brush.linearGradient(fill)),
+    Button(onClick, modifier.heightIn(min = 48.dp).liquid(enabled, radius = 20, rim = true).clip(shape).background(Brush.linearGradient(fill)),
         enabled, shape, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent,
             contentColor = if (light && primary) Color.White else if (primary || light) ink else Color(0xFFEFF7F4), disabledContainerColor = Color.Transparent,
             disabledContentColor = muted.copy(alpha = .6f)), contentPadding = contentPadding) {
@@ -254,7 +254,8 @@ fun GlassIcon(onClick: () -> Unit, enabled: Boolean = true, content: @Composable
 
 @Composable
 fun GlassSwitch(checked: Boolean, change: (Boolean) -> Unit) {
-    Switch(checked, change, Modifier.liquid(radius = 24, nativeDrag = true).bounceOnChange(checked), colors = SwitchDefaults.colors(
+    Switch(checked, change, Modifier.liquid(radius = 24, nativeDrag = true),
+        thumbContent = { Spacer(Modifier.size(16.dp)) }, colors = SwitchDefaults.colors(
         checkedTrackColor = primaryAccent.copy(alpha = .32f), checkedThumbColor = primaryAccent,
         checkedBorderColor = primaryAccent.copy(alpha = .7f), uncheckedTrackColor = tint,
         uncheckedThumbColor = muted, uncheckedBorderColor = line))

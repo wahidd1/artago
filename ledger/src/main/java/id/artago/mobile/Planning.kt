@@ -29,44 +29,83 @@ private fun BalanceLine(title: String, amount: Long?, sign: Boolean = false) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, dismiss: () -> Unit,
-                 open: (Account?) -> Unit) {
+fun BalanceSheet(accounts: List<Account>, balances: Map<Long, Long?>, rows: List<Entry>,
+                 today: LocalDate, dismiss: () -> Unit, open: (Account?) -> Unit) {
+    var history by remember { mutableStateOf(false) }
+    val active = accounts.filter { it.active }
+    GlassSheet(dismiss) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (history) "Riwayat bulanan" else "Saldo seluruh waktu",
+                Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            GlassIcon(dismiss) { Icon(Icons.Outlined.Close, "Tutup rincian saldo") }
+        }
+        if (history) {
+            MonthlyDetails(accounts, rows, today)
+            GlassButton({ history = false }, Modifier.fillMaxWidth()) { Text("Kembali ke seluruh waktu") }
+        } else {
+            Glass {
+                Text("Semua transaksi sampai " + today.format(dateFmt), color = muted, fontSize = 13.sp)
+                val total = totalBalance(active, balances)
+                Money(when {
+                    total == null -> "Rp—"
+                    total < 0 -> signed(total)
+                    else -> rupiah(total)
+                }, 34, modifier = Modifier.fillMaxWidth())
+            }
+            active.forEach { account ->
+                val amount = balances[account.id]
+                Row(Modifier.fillMaxWidth().liquidFrost(18)
+                    .clickable(interactionSource = null, indication = null) { open(account) }
+                    .padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FinanceIcon(sourceIcon(account.type))
+                    Text(account.name, Modifier.weight(1f).padding(horizontal = 10.dp))
+                    if (amount == null) Text("Isi saldo awal", fontSize = 13.sp)
+                    else Money(if (amount < 0) signed(amount) else rupiah(amount), 16,
+                        modifier = Modifier.widthIn(max = 154.dp))
+                    Icon(Icons.Outlined.KeyboardArrowRight, null)
+                }
+            }
+            if (active.any { balances[it.id] == null })
+                Text("Rekening tanpa saldo awal belum dihitung.", color = muted, fontSize = 13.sp)
+            GlassButton({ history = true }, Modifier.fillMaxWidth()) {
+                FinanceIcon(R.drawable.artago_calendar)
+                Spacer(Modifier.width(8.dp))
+                Text("Lihat riwayat bulanan")
+            }
+        }
+        Action("Lihat sumber dana") { open(null) }
+    }
+}
+
+@Composable
+private fun MonthlyDetails(accounts: List<Account>, rows: List<Entry>, today: LocalDate) {
     val current = YearMonth.from(today)
     var chosen by remember(current) { mutableStateOf(current) }
     val data = remember(accounts, rows, today, chosen) { monthly(accounts, rows, today, chosen) }
-    GlassSheet(dismiss) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                GlassIcon({ chosen = chosen.minusMonths(1) }) {
-                    Icon(Icons.Outlined.KeyboardArrowLeft, "Bulan sebelumnya")
-                }
-                Section(chosen.format(monthFmt))
-                GlassIcon({ chosen = chosen.plusMonths(1) }, enabled = chosen < current) {
-                    Icon(Icons.Outlined.KeyboardArrowRight, "Bulan berikutnya")
-                }
-            }
-            Glass {
-                Text(Period(data.dates.from, data.through).caption(), color = muted)
-                BalanceLine("Saldo awal bulan", data.opening)
-                BalanceLine("Pemasukan", data.income, true)
-                BalanceLine("Pengeluaran", -data.spending, true)
-                if (data.corrections != 0L) BalanceLine("Penyesuaian", data.corrections, true)
-                if (data.externalMoves != 0L) BalanceLine("Transfer lintas rekening yang dihitung", data.externalMoves, true)
-                HorizontalDivider(color = line)
-                BalanceLine(if (chosen == current) "Saldo terkini" else "Saldo akhir bulan", data.total)
-            }
-            Text("Hanya rekening aktif dengan saldo awal yang diketahui. Transfer antar rekening ini hanya mengurangi saldo sebesar biaya admin.", color = muted, fontSize = 14.sp)
-            if (data.missing.isNotEmpty()) {
-                Section("Belum dihitung")
-                data.missing.forEach { account ->
-                    GlassButton({ open(account) }, shape = corners) { Text("Isi saldo awal · " + account.name) }
-                }
-            }
-            if (chosen != current) GlassButton({ chosen = current }) { Text("Kembali ke bulan ini") }
-            Action("Lihat sumber dana") { open(null) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        GlassIcon({ chosen = chosen.minusMonths(1) }) {
+            Icon(Icons.Outlined.KeyboardArrowLeft, "Bulan sebelumnya")
+        }
+        Section(chosen.format(monthFmt))
+        GlassIcon({ chosen = chosen.plusMonths(1) }, enabled = chosen < current) {
+            Icon(Icons.Outlined.KeyboardArrowRight, "Bulan berikutnya")
+        }
     }
+    Glass {
+        Text(Period(data.dates.from, data.through).caption(), color = muted)
+        BalanceLine("Saldo awal bulan", data.opening)
+        BalanceLine("Pemasukan", data.income, true)
+        BalanceLine("Pengeluaran", -data.spending, true)
+        if (data.corrections != 0L) BalanceLine("Penyesuaian", data.corrections, true)
+        if (data.externalMoves != 0L) BalanceLine("Transfer lintas rekening yang dihitung", data.externalMoves, true)
+        HorizontalDivider(color = line)
+        BalanceLine(if (chosen == current) "Saldo terkini" else "Saldo akhir bulan", data.total)
+    }
+    Text("Hanya rekening aktif dengan saldo awal yang diketahui. Transfer antar rekening ini hanya mengurangi saldo sebesar biaya admin.", color = muted, fontSize = 14.sp)
+    if (chosen != current) GlassButton({ chosen = current }) { Text("Kembali ke bulan ini") }
+
 }
 
 @Composable
@@ -76,7 +115,7 @@ fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
     Row(Modifier.fillMaxWidth().liquidFrost(26).clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).background(ink, androidx.compose.foundation.shape.CircleShape),
             contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.DateRange, null, tint = primaryAccent, modifier = Modifier.size(21.dp))
+            FinanceIcon(R.drawable.artago_calendar, primaryAccent)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
