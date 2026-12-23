@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package id.artago.mobile
 
 import androidx.compose.foundation.*
@@ -21,22 +23,71 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
-val green = Color(0xFF85F5D5)
 val paper = Color(0xFF152F4C)
 val ink = Color(0xFF102844)
-val muted = Color(0xFFB5CBE1)
-val coral = Color(0xFFFFBFB6)
-val line = Color(0x25D6E9FF)
-val tint = Color(0x1BD1E6FF)
+private val mint = Color(0xFF85F5D5)
+private val salmon = Color(0xFFFFBFB6)
+private val mist = Color(0xFFB5CBE1)
+val green @Composable get() = MaterialTheme.colorScheme.primary
+val coral @Composable get() = MaterialTheme.colorScheme.error
+val muted @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+val line @Composable get() = MaterialTheme.colorScheme.outlineVariant
+val tint @Composable get() = MaterialTheme.colorScheme.surfaceVariant
+val foreground @Composable get() = MaterialTheme.colorScheme.onSurface
+val onAccent @Composable get() = MaterialTheme.colorScheme.onPrimary
+val LocalPorcelain = staticCompositionLocalOf { false }
+private val lightPalette = lightColorScheme(
+    primary = Color(0xFF066652), onPrimary = Color.White, error = Color(0xFFA63245),
+    surface = Color(0xFFEAF1FB), onSurface = ink, onSurfaceVariant = Color(0xFF455D77),
+    surfaceVariant = Color(0x100E3869), outlineVariant = Color(0x24103256),
+    outline = Color(0xFF607998), surfaceContainerHigh = Color(0xFFEAF1FB),
+    primaryContainer = Color(0xFFC0EADF), onPrimaryContainer = ink,
+    secondaryContainer = Color(0xFFCADDF5), onSecondaryContainer = ink)
+
+@Composable
+fun Porcelain(content: @Composable () -> Unit) {
+    val style = LocalTextStyle.current
+    MaterialTheme(colorScheme = lightPalette) {
+        CompositionLocalProvider(LocalPorcelain provides true, LocalContentColor provides ink,
+            LocalRippleConfiguration provides null, LocalTextStyle provides style, content = content)
+    }
+}
+
+@Composable
+fun Panel(modifier: Modifier = Modifier, padding: Dp = 16.dp, gap: Dp = 12.dp,
+          content: @Composable ColumnScope.() -> Unit) {
+    Porcelain {
+        Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(porcelain)
+            .padding(padding), verticalArrangement = Arrangement.spacedBy(gap), content = content)
+    }
+}
+
+@Composable
+fun ArtagoDialog(onDismissRequest: () -> Unit, title: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit, text: (@Composable () -> Unit)? = null,
+    dismissButton: (@Composable () -> Unit)? = null) {
+    Porcelain {
+        val family = LocalTextStyle.current.fontFamily
+        AlertDialog(onDismissRequest = onDismissRequest, shape = RoundedCornerShape(26.dp),
+            containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
+            title = { ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = family,
+                fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium), title) },
+            text = text?.let { body -> { ProvideTextStyle(LocalTextStyle.current.copy(
+                fontFamily = family, fontSize = 15.sp, lineHeight = 21.sp), body) } },
+            confirmButton = confirmButton, dismissButton = dismissButton)
+    }
+}
+
 val corners = RoundedCornerShape(18.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = green, onPrimary = ink, background = ink,
-        onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = muted,
+    MaterialTheme(colorScheme = darkColorScheme(primary = mint, onPrimary = ink, background = ink,
+        onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = mist,
+        surfaceVariant = Color(0x1BD1E6FF), outlineVariant = Color(0x25D6E9FF),
         surfaceContainer = paper, surfaceContainerHigh = Color(0xFF1E3D60),
-        primaryContainer = Color(0xFF31577A), outline = Color(0x667DB4C6), error = coral)) {
+        primaryContainer = Color(0xFF31577A), outline = Color(0x667DB4C6), error = salmon)) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(
             listOf(Color(0xFF091F3B), Color(0xFF173958), Color(0xFF102945))))) {
             Canvas(Modifier.fillMaxSize()) {
@@ -53,14 +104,17 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
     }
 }
 
+@Composable
 fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
     val shape = RoundedCornerShape(radius.dp)
+    if (LocalPorcelain.current) return clip(shape).background(if (strong) Color(0xFFC6E7E5) else tint)
     val colors = if (strong) listOf(Color(0x523977AE), Color(0x644978A3))
         else listOf(Color(0x24BEDDFE), Color(0x16B2D4FF))
     return clip(shape).background(Brush.linearGradient(colors))
 }
 
 // Keep the press overlay, clip, and fixed rim on the same radius.
+@Composable
 fun Modifier.liquidFrost(radius: Int = 22, strong: Boolean = false, passive: Boolean = false,
     enabled: Boolean = true, gap: Dp = 10.dp): Modifier =
     liquid(enabled, passive, radius, gap = gap, rim = true).frost(radius, strong)
@@ -71,7 +125,7 @@ fun Glass(modifier: Modifier = Modifier.liquid(passive = true, radius = 22, rim 
 }
 
 @Composable
-fun Money(label: String, max: Int, color: Color = Color.White, modifier: Modifier = Modifier) {
+fun Money(label: String, max: Int, color: Color = foreground, modifier: Modifier = Modifier) {
     BasicText(visibleAmount(label), modifier.bounceOnChange(visibleAmount(label)), maxLines = 1, style = LocalTextStyle.current.copy(
         color = color, fontWeight = FontWeight.Medium, lineHeight = TextUnit.Unspecified,
         letterSpacing = (-0.035).em), autoSize = TextAutoSize.StepBased(11.sp, max.sp, 1.sp))
@@ -148,7 +202,8 @@ fun CashFlow(entries: List<Entry>) {
 
 @Composable
 fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
-    Row(Modifier.fillMaxWidth().liquidFrost(20).clickable(interactionSource = null, indication = null, onClick = edit).padding(14.dp),
+    Panel(Modifier.liquid(radius = 24), padding = 0.dp) {
+    Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = edit).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).frost(14, true), contentAlignment = Alignment.Center) {
             Text(account.name.take(1).uppercase(), color = green, fontWeight = FontWeight.Medium)
@@ -167,11 +222,12 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
         }
         Icon(Icons.Outlined.KeyboardArrowRight, "Ubah sumber dana", tint = muted)
     }
+    }
 }
 
 private val sheetInk = Color(0xFF102842)
 private val secondaryInk = Color(0xFF50647B)
-private val porcelain = Brush.horizontalGradient(listOf(Color(0xFFD6E5F7), Color(0xFFF0F4FB), Color(0xFFDDEAF9)))
+val porcelain = Brush.horizontalGradient(listOf(Color(0xFFD6E5F7), Color(0xFFF0F4FB), Color(0xFFDDEAF9)))
 
 @Composable
 fun RecentPanel(entries: List<Entry>, names: Map<Long, String>, today: java.time.LocalDate,

@@ -26,10 +26,19 @@ private val calendarMonth = DateTimeFormatter.ofPattern("MMMM yyyy", indonesia)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+internal fun PanelSheet(close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
+    Porcelain {
+        ModalBottomSheet(onDismissRequest = close, containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = ink, tonalElevation = 0.dp,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            dragHandle = { Box(Modifier.padding(vertical = 12.dp).size(42.dp, 4.dp)
+                .background(muted.copy(alpha = .4f), CircleShape)) }, content = body)
+    }
+}
+
+@Composable
 internal fun GlassSheet(close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = close, containerColor = paper.copy(alpha = .97f),
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        dragHandle = { Box(Modifier.padding(vertical = 12.dp).size(42.dp, 4.dp).background(line, CircleShape)) }) {
+    PanelSheet(close) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
@@ -155,12 +164,12 @@ private fun MonthGrid(month: YearMonth, range: Period, move: (YearMonth) -> Unit
                                             end = if (day == range.to) 18.dp else 0.dp)
                                         .height(34.dp).background(green.copy(alpha = .13f)))
                                     val style = when {
-                                        edge -> Modifier.clip(CircleShape).polished(22).background(green)
+                                        edge -> Modifier.clip(CircleShape).background(green)
                                         day == today -> Modifier.border(1.dp, green, CircleShape)
                                         else -> Modifier
                                     }
                                     Box(Modifier.size(37.dp).bounceOnChange(edge).then(style), contentAlignment = Alignment.Center) {
-                                        Text(number.toString(), color = if (edge) ink else Color.White,
+                                        Text(number.toString(), color = if (edge) onAccent else foreground,
                                             fontSize = 15.sp, fontWeight = if (edge) FontWeight.Medium else FontWeight.Normal)
                                     }
                                 }

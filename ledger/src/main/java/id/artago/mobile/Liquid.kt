@@ -214,22 +214,31 @@ fun Modifier.arrive(route: Any, horizontal: Boolean = false): Modifier {
 fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     shape: Shape = corners, contentPadding: PaddingValues = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
     primary: Boolean = false, content: @Composable RowScope.() -> Unit) {
-    val fill = if (primary && enabled) listOf(Color(0xFFD6E9FF), Color(0xFFE3E9FF), Color(0xFFEADCF9))
+    val family = LocalTextStyle.current.fontFamily
+    val light = LocalPorcelain.current
+    val fill = if (light && primary && enabled) listOf(ink, Color(0xFF24507B))
+        else if (light) listOf(Color(0x18113765), Color(0x10113765))
+        else if (primary && enabled) listOf(Color(0xFFD6E9FF), Color(0xFFE3E9FF), Color(0xFFEADCF9))
         else listOf(Color(0x2FD2E8FF), Color(0x21DAEAFF), Color(0x20AFCCF5))
     Button(onClick, modifier.liquid(enabled, rim = true).clip(shape).background(Brush.linearGradient(fill)),
         enabled, shape, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent,
-            contentColor = if (primary) ink else Color(0xFFE2EFFF), disabledContainerColor = Color.Transparent,
-            disabledContentColor = muted.copy(alpha = .6f)), contentPadding = contentPadding, content = content)
+            contentColor = if (light && primary) Color.White else if (primary || light) ink else Color(0xFFE2EFFF), disabledContainerColor = Color.Transparent,
+            disabledContentColor = muted.copy(alpha = .6f)), contentPadding = contentPadding) {
+            ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = family, letterSpacing = 0.sp)) {
+                content()
+            }
+        }
 }
 
 @Composable
 fun GlassIcon(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
+    val light = LocalPorcelain.current
     // One circular drawing surface, including the press. No nested Material ripple.
     Box(Modifier.padding(end = 6.dp, top = 4.dp, bottom = 4.dp).size(48.dp)
         .liquid(enabled, radius = 24, gap = 5.dp)
         .drawWithCache {
-            val fill = Brush.linearGradient(listOf(Color(0x4DFFFFFF), Color(0x1458C3CC), Color(0x245B92C5)))
-            val edge = Brush.linearGradient(listOf(Color(0xBFFFFFFF), Color(0x3074DAD9), Color(0x91DCFDFD)))
+            val fill = Brush.linearGradient(if (light) listOf(Color(0x1A164578), Color(0x101C517F)) else listOf(Color(0x35FFFFFF), Color(0x245B92C5)))
+            val edge = Brush.linearGradient(listOf(Color(0x55FFFFFF), Color(0x18A4B9DA), Color(0x39DCECFD)))
             val stroke = Stroke(1.dp.toPx())
             onDrawBehind {
                 drawCircle(fill)
@@ -238,7 +247,7 @@ fun GlassIcon(onClick: () -> Unit, enabled: Boolean = true, content: @Composable
         }.clickable(interactionSource = null, indication = null, enabled = enabled,
             role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center) {
-        CompositionLocalProvider(LocalContentColor provides if (enabled) Color.White else muted) { content() }
+        CompositionLocalProvider(LocalContentColor provides if (enabled) foreground else muted) { content() }
     }
 }
 

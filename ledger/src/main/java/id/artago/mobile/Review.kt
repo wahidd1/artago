@@ -35,10 +35,10 @@ fun InboxStack(items: List<Suggestion>, names: Map<Long,String>, open: () -> Uni
         for (layer in depth downTo 1) {
             Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = (layer * 13).dp,
                 vertical = ((depth - layer) * 7).dp).fillMaxWidth().height(44.dp)
-                .frost(20).background(Color(0xFF203C53)))
+                .frost(20).background(Color(0xFF345679)))
         }
         Row(Modifier.padding(bottom = (depth * 7).dp).fillMaxWidth().frost(22, true)
-            .background(Color(0xFF174753).copy(alpha = .87f)).padding(16.dp),
+            .background(Color(0xFF244B72).copy(alpha = .87f)).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).background(green, CircleShape), contentAlignment = Alignment.Center) {
                 Text(items.size.toString(), color = ink, fontWeight = FontWeight.Medium)
@@ -104,16 +104,16 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                     val opened = expanded == s.token
                     val checked = s.token in chosen
                     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
-                    val color = when (s.kind) { Kind.IN -> green; Kind.MOVE -> Color(0xFFB7C7FF); Kind.OUT -> coral }
-                    Column(Modifier.fillMaxWidth().bounceOnChange(checked).frost(22, checked || opened).animateContentSize()) {
-                        Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) {
+                    Panel(Modifier.bounceOnChange(checked).animateContentSize(), padding = 0.dp, gap = 0.dp) {
+                        val color = when (s.kind) { Kind.IN -> green; Kind.MOVE -> Color(0xFF35578D); Kind.OUT -> coral }
+                        Row(Modifier.fillMaxWidth().background(if (checked || opened) tint else Color.Transparent).liquid().clickable(interactionSource = null, indication = null) {
                             if (selecting) {
                                 chosen = if (checked) chosen - s.token else chosen + s.token
                                 target = null
                             } else expanded = if (opened) null else s.token
                         }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (selecting) Checkbox(checked, null, Modifier.bounceOnChange(checked).frost(12),
-                                colors = CheckboxDefaults.colors(checkedColor = green, uncheckedColor = muted, checkmarkColor = ink))
+                                colors = CheckboxDefaults.colors(checkedColor = green, uncheckedColor = muted, checkmarkColor = onAccent))
                             else Box(Modifier.size(36.dp).background(color.copy(alpha = .15f), CircleShape),
                                 contentAlignment = Alignment.Center) {
                                 Text(when(s.kind) { Kind.IN -> "↙"; Kind.MOVE -> "⇄"; Kind.OUT -> "↗" }, color = color)
@@ -158,7 +158,7 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
     }
     confirm?.let { batch ->
         val verb = if (batch.discard) "Buang" else "Simpan"
-        AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = null }, title = { Text("$verb ${batch.items.size} saran?") },
+        ArtagoDialog(onDismissRequest = { confirm = null }, title = { Text("$verb ${batch.items.size} saran?") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (batch.discard) Text("Catatan yang sudah disimpan tidak berubah. Saran yang dibuang tidak dapat dipulihkan.")
@@ -226,7 +226,7 @@ private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, a
         if (book.error.isNotBlank()) Text(book.error, color = coral)
     }
     if (warn && action != null && similar != null) {
-        AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { warn = false }, title = { Text("Transaksi berbeda?") },
+        ArtagoDialog(onDismissRequest = { warn = false }, title = { Text("Transaksi berbeda?") },
             text = { Text("Ada catatan " + visibleAmount(rupiah(similar.amount)) + " pada " +
                 similar.local().format(dateFmt) + " pukul " + similar.local().format(clockFmt) +
                 ". Simpan hanya jika ini transfer lain.") },

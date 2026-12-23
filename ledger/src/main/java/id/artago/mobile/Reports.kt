@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.*
 import java.time.LocalDate
 import java.time.ZoneId
 
-private val swatches = listOf(green, Color(0xFFA9B5FF), coral, Color(0xFFFFD38B),
+private val swatches = listOf(Color(0xFF85F5D5), Color(0xFFA9B5FF), Color(0xFFFFBFB6), Color(0xFFFFD38B),
     Color(0xFF7FD4FF), Color(0xFFE9ACFA), Color(0xFF9CE7AB), Color(0xFFFF93C3))
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,7 +81,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
     }
     if (picker) CustomDates(data.period, { picker = false }) { p -> picker = false; change(3, p) }
     detail?.let { group ->
-        ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = paper.copy(alpha = .95f)) {
+        PanelSheet({ detail = null }) {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Section(group.title)
                 Text(data.period.caption(), color = muted)
@@ -126,6 +126,7 @@ private fun SpendChart(data: ReportData) {
     val growth = remember(data) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(growth) { growth.animateTo(1f, androidx.compose.animation.core.spring(.82f, 230f)) }
     val top = bars[peak].amount.coerceAtLeast(1)
+    val gridLine = line
     val hidden = LocalConceal.current
     Glass {
         Section("Tren pengeluaran")
@@ -149,7 +150,7 @@ private fun SpendChart(data: ReportData) {
                 val dots = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))
                 for (row in 0..3) {
                     val y = base - row * 36.dp.toPx()
-                    drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dots)
+                    drawLine(gridLine, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), pathEffect = dots)
                 }
                 val curve = Path().apply {
                     moveTo(point(0).x, point(0).y)

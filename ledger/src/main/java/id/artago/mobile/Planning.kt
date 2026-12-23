@@ -36,10 +36,7 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
     val current = YearMonth.from(today)
     var chosen by remember(current) { mutableStateOf(current) }
     val data = remember(accounts, rows, today, chosen) { monthly(accounts, rows, today, chosen) }
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = paper.copy(alpha = .95f),
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    GlassSheet(dismiss) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 GlassIcon({ chosen = chosen.minusMonths(1) }) {
@@ -69,7 +66,6 @@ fun MonthlySheet(accounts: List<Account>, rows: List<Entry>, today: LocalDate, d
             }
             if (chosen != current) GlassButton({ chosen = current }) { Text("Kembali ke bulan ini") }
             Action("Lihat sumber dana") { open(null) }
-        }
     }
 }
 
@@ -108,11 +104,11 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
         }
         items(plans.sortedByDescending { it.used(data) - it.amount }, key = { it.id }) { p ->
             val used = p.used(data)
-            val color = if (used >= p.amount) coral else green
             val progress = androidx.compose.animation.core.animateFloatAsState(
                 (used.toFloat() / p.amount).coerceIn(0f, 1f),
                 androidx.compose.animation.core.spring(.76f, 420f), label = "target")
-            Glass(Modifier.liquid(radius = 22, rim = true).clickable(interactionSource = null, indication = null) { book.open(p) }) {
+            Panel(Modifier.liquid(radius = 24).clickable(interactionSource = null, indication = null) { book.open(p) }, gap = 5.dp) {
+                val color = if (used >= p.amount) coral else green
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))
@@ -149,7 +145,7 @@ fun PlanForm(book: Book, plan: Plan, plans: List<Plan>) {
         }
         if (plan.id != 0L) GlassButton({ confirm = true }) { Text("Hapus target", color = coral) }
     }
-    if (confirm) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = false }, title = { Text("Hapus target ini?") },
+    if (confirm) ArtagoDialog(onDismissRequest = { confirm = false }, title = { Text("Hapus target ini?") },
         text = { Text("Transaksi yang sudah dicatat tetap tersimpan.") },
         confirmButton = { GlassButton({ book.commit(plan, true) }) { Text("Hapus") } },
         dismissButton = { GlassButton({ confirm = false }) { Text("Batal") } })

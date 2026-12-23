@@ -43,7 +43,8 @@ data class AmountEdit(val digits: String = "", val cursor: Int = digits.length, 
 
 @Composable
 fun AmountInput(edit: AmountEdit, max: Int, modifier: Modifier = Modifier, active: Boolean = true,
-    color: Color = Color.White, empty: String = "Rp0", change: (AmountEdit) -> Unit) {
+    color: Color = foreground, empty: String = "Rp0", change: (AmountEdit) -> Unit) {
+    val caret = green
     val text = edit.digits.toLongOrNull()?.let(::rupiah) ?: empty
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val update by rememberUpdatedState(change)
@@ -87,9 +88,9 @@ fun AmountInput(edit: AmountEdit, max: Int, modifier: Modifier = Modifier, activ
             val x = line.getCursorRect(offset).left
             if (edit.replace) {
                 val start = line.getCursorRect(2).left
-                drawRect(green.copy(alpha = .22f), Offset(start, 0f), Size(x - start, size.height))
+                drawRect(caret.copy(alpha = .22f), Offset(start, 0f), Size(x - start, size.height))
             }
-            drawLine(green, Offset(x, size.height * .1f), Offset(x, size.height * .9f), 2.dp.toPx())
+            drawLine(caret, Offset(x, size.height * .1f), Offset(x, size.height * .9f), 2.dp.toPx())
         }, maxLines = 1, onTextLayout = { layout = it },
         style = LocalTextStyle.current.copy(color = color, fontWeight = FontWeight.Medium,
             lineHeight = TextUnit.Unspecified, letterSpacing = (-.035).em),

@@ -45,7 +45,7 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
                 .distinctBy { it.second }.sortedBy { it.first.lowercase() }
         }
     }
-    AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { choosing = false }, title = { Text("Pilih aplikasi sumber") },
+    ArtagoDialog(onDismissRequest = { choosing = false }, title = { Text("Pilih aplikasi sumber") },
         confirmButton = { GlassButton({ choosing = false }) { Text("Batal") } },
         text = {
             Column {
@@ -181,7 +181,7 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
         if (book.error.isNotBlank()) Text(book.error)
     }
     discard?.let { item ->
-        AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { discard = null },
+        ArtagoDialog(onDismissRequest = { discard = null },
             title = { Text("Buang saran " + visibleAmount(rupiah(item.amount)) + "?") },
             text = { Text("Catatan yang sudah disimpan tidak berubah.") },
             confirmButton = { GlassButton({ discard = null; book.commit(item) }) { Text("Buang") } },

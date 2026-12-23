@@ -21,7 +21,7 @@ val LocalConceal = compositionLocalOf { false }
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Text(title, Modifier.padding(start = 6.dp, bottom = 8.dp), color = muted, fontWeight = FontWeight.Medium,
         fontSize = 14.sp, letterSpacing = .4.sp)
-    Column(Modifier.fillMaxWidth().frost(24), content = content)
+    Panel(padding = 0.dp, gap = 0.dp, content = content)
     Spacer(Modifier.height(20.dp))
 }
 
@@ -63,10 +63,10 @@ fun Preferences(book: Book, accounts: List<Account>) {
         SettingRow(Icons.Outlined.DateRange, "Target pengeluaran", green) { book.planning.value = true }
         if (accounts.any { it.active }) {
             SettingDivider()
-            SettingRow(Icons.Outlined.CheckCircle, "Cocokkan saldo", Color(0xFF93DFFF)) { book.open(Reconcile) }
+            SettingRow(Icons.Outlined.CheckCircle, "Cocokkan saldo", Color(0xFF315980)) { book.open(Reconcile) }
         }
         SettingDivider()
-        SettingRow(Icons.Outlined.Lock, "Cadangan & pemulihan", Color(0xFFD0BEFF)) { book.open(BackupPage) }
+        SettingRow(Icons.Outlined.Lock, "Cadangan & pemulihan", Color(0xFF574887)) { book.open(BackupPage) }
         SettingDivider()
         SettingRow(Icons.Outlined.Home, "Tambah widget", green, "Arus kas di layar utama") {
             val manager = android.appwidget.AppWidgetManager.getInstance(context)
@@ -82,14 +82,14 @@ fun Preferences(book: Book, accounts: List<Account>) {
         SettingRow(Icons.Outlined.Refresh, "Pencatatan otomatis", green,
             if (auto) "Simpan pembayaran dan transfer yang cocok" else "Tinjau dulu setiap transaksi", end = { GlassSwitch(auto, ::change) }) { change(!auto) }
         SettingDivider()
-        SettingRow(Icons.Outlined.Person, "Pemilik rekening", Color(0xFF93DFFF),
+        SettingRow(Icons.Outlined.Person, "Pemilik rekening", Color(0xFF315980),
             if (stored) "Nama tersimpan" else "Atur nama untuk transfer sendiri") { identity = true }
         SettingDivider()
         AccessPanel(accounts)
     }
-    if (identity) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { identity = false }, title = { Text("Nama pemilik rekening") },
+    if (identity) ArtagoDialog(onDismissRequest = { identity = false }, title = { Text("Nama pemilik rekening") },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Masukkan nama lengkap seperti di notifikasi. Pisahkan variasi dengan tanda titik koma. Data hanya di HP ini.")
                 OutlinedTextField(alias, { alias = it.take(240) }, Modifier.liquid(nativeDrag = true), shape = corners, colors = glassFields(), label = { Text("Nama dan variasi") })
                 Text("Nama dan tujuan harus cocok dengan satu rekening aktif agar transfer dicatat otomatis.", fontSize = 14.sp)
@@ -140,7 +140,7 @@ fun CorrectionDetails(book: Book, entry: Entry, name: String) {
         Text("Penyesuaian ini hanya memengaruhi saldo. Hapus untuk membatalkan perubahan.")
         var confirm by remember { mutableStateOf(false) }
         GlassButton({ confirm = true }) { Text("Hapus penyesuaian", color = coral) }
-        if (confirm) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = false },
+        if (confirm) ArtagoDialog(onDismissRequest = { confirm = false },
             title = { Text("Batalkan penyesuaian?") },
             confirmButton = { GlassButton({ book.commit(entry, true) }) { Text("Hapus") } },
             dismissButton = { GlassButton({ confirm = false }) { Text("Batal") } })

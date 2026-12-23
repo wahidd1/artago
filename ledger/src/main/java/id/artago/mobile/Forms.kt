@@ -5,7 +5,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import android.app.TimePickerDialog
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +34,7 @@ fun OptionSheet(title: String, options: List<String>, selected: Int, close: () -
                 .clickable(interactionSource = null, indication = null) { select(index) }
                 .heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(option, Modifier.weight(1f), color = if (active) green else Color.White)
+                Text(option, Modifier.weight(1f), color = if (active) green else foreground)
                 if (active) Icon(Icons.Outlined.Check, "Terpilih", tint = green)
             }
         }
@@ -63,7 +61,7 @@ fun Choice(label: String, value: String, options: List<String>, select: (Int) ->
 
 @Composable
 fun Form(book: Book, title: String, body: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp).frost(26).padding(16.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlassIcon({ book.open(null) }, enabled = !book.busy) {
@@ -71,8 +69,10 @@ fun Form(book: Book, title: String, body: @Composable ColumnScope.() -> Unit) {
             }
             Text(title, fontSize = 21.sp, fontWeight = FontWeight.Medium)
         }
-        body()
-        if (book.error.isNotBlank()) Text(book.error, color = MaterialTheme.colorScheme.error)
+        Panel(gap = 14.dp) {
+            body()
+            if (book.error.isNotBlank()) Text(book.error, color = coral)
+        }
     }
 }
 
@@ -127,7 +127,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
             Box(Modifier.bounceOnChange(chosen).liquid(gap = 6.dp, rim = true).clip(corners).background(fill)
                 .clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 42.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                Text(value, color = if (chosen) ink else Color.White, fontSize = 15.sp)
+                Text(value, color = if (chosen) onAccent else foreground, fontSize = 15.sp)
             }
         }
     }
@@ -154,7 +154,6 @@ fun Pad(keyHeight: Dp, press: (String) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
-    val context = LocalContext.current
     var kind by remember { mutableStateOf(e.kind) }
     var source by remember { mutableLongStateOf(e.source) }
     var target by remember { mutableStateOf(e.target) }
@@ -239,6 +238,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                         else "Saldo bertambah " + rupiah(draft.amount - draft.fee), color = muted, fontSize = 14.sp)
                 }
             }
+            Panel(padding = 12.dp, gap = 9.dp) {
             val chooseSource: (Int) -> Unit = {
                 source = sources[it].id
                 if (target == source) target = null
@@ -286,6 +286,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                     " · " + date.format(clockFmt), fontSize = 14.sp)
                 Icon(Icons.Outlined.KeyboardArrowRight, "Ubah detail")
             }
+            }
             Spacer(Modifier.height(1.dp))
             Pad(keyHeight, padClick)
         }
@@ -297,23 +298,27 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             else book.commit(draft)
         }
     }
-    if (details) ModalBottomSheet(onDismissRequest = { details = false }, containerColor = paper.copy(alpha = .97f),
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(18.dp).frost().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Section("Detail transaksi")
-            Field("Catatan", note) { note = it.take(160) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DateButton("", date.toLocalDate()) { date = date.with(it) }
-                GlassButton({
-                    TimePickerDialog(context, { _, h, m -> date = date.withHour(h).withMinute(m).withSecond(0).withNano(0) },
-                        date.hour, date.minute, true).show()
-                }, shape = corners) { Text(date.format(clockFmt)) }
-            }
-            Action("Selesai") { details = false }
+    if (details) GlassSheet({ details = false }) {
+        Section("Detail transaksi")
+        Field("Catatan", note) { note = it.take(160) }
+        var timeOpen by remember { mutableStateOf(false) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DateButton("", date.toLocalDate()) { date = date.with(it) }
+            GlassButton({ timeOpen = true }) { Text(date.format(clockFmt)) }
         }
+        if (timeOpen) {
+            val time = rememberTimePickerState(date.hour, date.minute, is24Hour = true)
+            ArtagoDialog(onDismissRequest = { timeOpen = false }, title = { Text("Waktu transaksi") },
+                text = { TimeInput(time) },
+                confirmButton = { GlassButton({
+                    date = date.withHour(time.hour).withMinute(time.minute).withSecond(0).withNano(0)
+                    timeOpen = false
+                }, primary = true) { Text("Terapkan") } },
+                dismissButton = { GlassButton({ timeOpen = false }) { Text("Batal") } })
+        }
+        Action("Selesai") { details = false }
     }
-    if (confirm) AlertDialog(modifier = Modifier.frost(28), containerColor = paper.copy(alpha = .94f), onDismissRequest = { confirm = false }, title = { Text("Hapus transaksi?") },
+    if (confirm) ArtagoDialog(onDismissRequest = { confirm = false }, title = { Text("Hapus transaksi?") },
         text = { Text("Saldo dan laporan akan dihitung kembali. Tindakan ini tidak bisa dibatalkan.") },
         confirmButton = { GlassButton({ confirm = false; book.commit(e, true) }) { Text("Hapus") } },
         dismissButton = { GlassButton({ confirm = false }) { Text("Batal") } })
