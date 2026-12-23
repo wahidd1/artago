@@ -61,8 +61,8 @@ fun Choice(label: String, value: String, options: List<String>, select: (Int) ->
 
 @Composable
 fun Form(book: Book, title: String, body: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlassIcon({ book.open(null) }, enabled = !book.busy) {
                 Icon(Icons.Outlined.ArrowBack, "Kembali")
@@ -97,8 +97,8 @@ fun AccountForm(book: Book, a: Account, accounts: List<Account>) {
     var appId by remember { mutableStateOf(a.appId) }
     val types = listOf("Bank", "Dompet digital", MERCHANT, "Tunai")
     val duplicate = accounts.any { it.id != a.id && it.name.equals(name.trim(), true) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlassIcon({ book.open(null) }, enabled = !book.busy) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
             Text(if (a.id == 0L) "Tambah sumber dana" else "Ubah sumber dana",
@@ -137,7 +137,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
         values.forEachIndexed { i, value ->
             val chosen = selected == i
             val fill by androidx.compose.animation.animateColorAsState(if (chosen) primaryAccent else tint, label = "choice")
-            Box(Modifier.liquid(gap = 6.dp, radius = 20, rim = true).clip(corners).background(fill)
+            Box(Modifier.liquid(gap = 6.dp, radius = 16, rim = true).clip(corners).background(fill)
                 .clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 42.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Text(value, color = if (chosen) onAccent else foreground, fontSize = 15.sp)
@@ -198,7 +198,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
     }
     val feeLabel = if (move) "Biaya admin" else "Biaya layanan"
     val title = if (book.reviewing != null) "Tinjau transaksi" else if (e.id == 0L) "Tambah transaksi" else "Ubah transaksi"
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GlassIcon({ book.open(null) }, enabled = !book.busy) { Icon(Icons.Outlined.Close, "Tutup") }
             Text(title, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 20.sp, fontWeight = FontWeight.Medium)
@@ -206,7 +206,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             if (e.id != 0L) GlassIcon({ confirm = true }) { Icon(Icons.Outlined.Delete, "Hapus transaksi", tint = coral) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val chooseKind: (Int) -> Unit = { position ->
                 val next = Kind.entries[position]
                 if (next != kind) {
@@ -252,7 +252,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                         else "Saldo bertambah " + rupiah(draft.amount - draft.fee), color = muted, fontSize = 14.sp)
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val chooseSource: (Int) -> Unit = {
                     source = sources[it].id
                     if (target == source) target = null

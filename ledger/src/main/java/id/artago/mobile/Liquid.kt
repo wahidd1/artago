@@ -87,9 +87,9 @@ private fun Density.shift(size: Size, p: Offset, scale: Offset, limit: Float, ga
 
 private fun Density.stretch(size: Size, p: Offset, depth: Float, limit: Float) = Offset(
     1f + minOf(.065f, 13.dp.toPx() / size.width.coerceAtLeast(1f)) * limit *
-        (-.38f * depth.coerceAtLeast(0f) + 1.52f * abs(p.x).coerceAtMost(1f) - .28f * abs(p.y)),
+        (-.51f * depth.coerceIn(-.28f, 1.1f) + 1.52f * abs(p.x).coerceAtMost(1f) - .28f * abs(p.y)),
     1f + minOf(.085f, 10.dp.toPx() / size.height.coerceAtLeast(1f)) * limit *
-        (-.36f * depth.coerceAtLeast(0f) + 1.52f * abs(p.y).coerceAtMost(1f) - .27f * abs(p.x))
+        (-.48f * depth.coerceIn(-.28f, 1.1f) + 1.52f * abs(p.y).coerceAtMost(1f) - .27f * abs(p.x))
 )
 
 // Measure the gesture outside the transformed layer so the hit area stays fixed.
@@ -100,7 +100,13 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
         val depth = remember { Animatable(0f) }
         var displacement by remember { mutableStateOf(Offset.Zero) }
         var contact by remember { mutableStateOf(Offset(.5f, .5f)) }
-        val pull = animateOffsetAsState(displacement, spring(.63f, 1120f), label = "pull")
+        // Track closely under the finger, then let the surface settle with one soft rebound.
+        val returning = displacement == Offset.Zero
+        val pull = animateOffsetAsState(displacement, when {
+            !returning -> spring(.82f, 1860f)
+            passive -> spring(.62f, 380f)
+            else -> spring(.48f, 560f)
+        }, label = "pull")
         pointerInput(passive, nativeDrag, trackCursor) {
             coroutineScope {
                 var animation: Job? = null
@@ -113,7 +119,7 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
                     animation?.cancel()
                     animation = launch {
                         depth.snapTo(maxOf(depth.value, .32f))
-                        depth.animateTo(1f, spring(.68f, 840f))
+                        depth.animateTo(1f, spring(.74f, if (passive) 610f else 1040f))
                     }
                     var scrolling = false
                     var pulling = false
@@ -145,7 +151,7 @@ fun Modifier.liquid(enabled: Boolean = true, passive: Boolean = false, radius: I
                             else {
                                 // Give even a quick tap a visible rebound without delaying the action.
                                 if (depth.value < .6f) depth.snapTo(.6f)
-                                depth.animateTo(0f, spring(.41f, 420f))
+                                depth.animateTo(0f, if (passive) spring(.56f, 350f) else spring(.42f, 535f))
                             }
                         }
                     }
@@ -213,7 +219,7 @@ fun Modifier.arrive(route: Any, horizontal: Boolean = false): Modifier {
 
 @Composable
 fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    shape: Shape = corners, contentPadding: PaddingValues = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
+    shape: Shape = corners, contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     primary: Boolean = false, content: @Composable RowScope.() -> Unit) {
     val family = LocalTextStyle.current.fontFamily
     val light = LocalSmoke.current
@@ -221,7 +227,7 @@ fun GlassButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
         else if (light) listOf(Color(0x180A3737), Color(0x100A3737))
         else if (primary && enabled) listOf(Color(0xFFB7D2CC), Color(0xFFA4C1BC), Color(0xFF93B0AD))
         else listOf(Color(0x2FD9E6E2), Color(0x21C2D8D4), Color(0x20ACCEC8))
-    Button(onClick, modifier.heightIn(min = 48.dp).liquid(enabled, radius = 20, rim = true).clip(shape).background(Brush.linearGradient(fill)),
+    Button(onClick, modifier.heightIn(min = 48.dp).liquid(enabled, radius = 16, rim = true).clip(shape).background(Brush.linearGradient(fill)),
         enabled, shape, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent,
             contentColor = if (light && primary) Color.White else if (primary || light) ink else Color(0xFFEFF7F4), disabledContainerColor = Color.Transparent,
             disabledContentColor = muted.copy(alpha = .6f)), contentPadding = contentPadding) {
@@ -266,13 +272,13 @@ fun glassFields() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = tint, focusedContainerColor = primaryAccent.copy(alpha = .09f),
     unfocusedBorderColor = line, focusedBorderColor = primaryAccent, cursorColor = primaryAccent)
 
-val dockInset = 14.dp
-val dockBottom = 10.dp
+val dockInset = 16.dp
+val dockBottom = 12.dp
 
 @Composable
 private fun GlassTrack(dock: Boolean, backdrop: GraphicsLayer?, modifier: Modifier) {
     val shape = RoundedCornerShape(50)
-    val blur = with(LocalDensity.current) { 7.dp.toPx() }
+    val blur = with(LocalDensity.current) { 10.dp.toPx() }
     val effect = remember(blur, backdrop) {
         if (backdrop != null) BlurEffect(blur, blur, TileMode.Clamp) else null
     }
@@ -289,8 +295,8 @@ private fun GlassTrack(dock: Boolean, backdrop: GraphicsLayer?, modifier: Modifi
         }
         val tint = when {
             !dock -> Color(0x29072526)
-            backdrop != null -> Color(0xD3032425)
-            else -> Color(0xF0042828)
+            backdrop != null -> Color(0xDF05292A)
+            else -> Color(0xFF082E2F)
         }
         Box(Modifier.matchParentSize().polished(64).background(tint)
             .background(Brush.linearGradient(listOf(Color(0x23416764), Color(0x08052722), Color(0x1AA5BBB8)))))
@@ -308,10 +314,10 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
     var vertical by remember { mutableFloatStateOf(0f) }
     val destination = drag ?: held?.toFloat() ?: index.toFloat()
     val touching = held != null || drag != null
-    val lift = animateFloatAsState(if (touching) 1f else 0f, spring(.49f, 710f), label = "lift")
-    val offset = animateFloatAsState(vertical, spring(.48f, 800f), label = "tilt")
-    val lead = animateFloatAsState(destination, spring(.72f, 850f), label = "lens")
-    val tail = animateFloatAsState(destination, spring(.78f, 350f), label = "edge")
+    val lift = animateFloatAsState(if (touching) 1f else 0f, spring(.56f, 670f), label = "lift")
+    val offset = animateFloatAsState(vertical, spring(.59f, 960f), label = "tilt")
+    val lead = animateFloatAsState(destination, spring(.68f, 1010f), label = "lens")
+    val tail = animateFloatAsState(destination, spring(.71f, 390f), label = "edge")
     val choose by rememberUpdatedState(select)
     Box(Modifier.fillMaxWidth()) {
         GlassTrack(dock, backdrop, Modifier.matchParentSize())
@@ -345,19 +351,20 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
             }) {
             Canvas(Modifier.matchParentSize()) {
                 val cell = size.width / count
-                val front = drag ?: lead.value.coerceIn(-.04f, count - .96f)
-                val stretch = abs(front - tail.value).coerceAtMost(.26f)
+                val front = lead.value.coerceIn(-.04f, count - .96f)
+                val trail = (front - tail.value).coerceIn(-.26f, .26f)
+                val stretch = abs(trail)
                 val d = lift.value
                 val width = cell * (1f + stretch + .12f * d)
                 val height = size.height + d * (if (dock) 20.dp else 13.dp).toPx()
                 val travel = 9.dp.toPx()
-                val left = ((front + .5f) * cell - width / 2f)
+                val left = ((front + .5f - trail * .32f) * cell - width / 2f)
                     .coerceIn(-travel, maxOf(-travel, size.width - width + travel))
                 val top = Offset(left, (size.height - height) / 2f + offset.value * 6.dp.toPx())
                 val bounds = Size(width, height)
                 val radius = CornerRadius(bounds.minDimension / 2f)
-                val base = if (dock) Color(0xCFB6CECB) else Color(0xE0C2D5D1)
-                drawRoundRect(Brush.linearGradient(listOf(Color(0xDDDAE7E3), base, Color(0xC39BBAB6)),
+                val base = if (dock) Color(0xE4CBDAD7) else Color(0xE0C2D5D1)
+                drawRoundRect(Brush.linearGradient(listOf(Color(0xDDDAE7E3), base, Color(0xDCACC3BF)),
                     top, top + Offset(width, height)), top, bounds, radius)
                 drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .23f + .16f * d),
                     Color.Transparent, Color(0x30B4D8D4)), top.y, top.y + height), top, bounds, radius)
@@ -366,7 +373,9 @@ fun LensRow(index: Int, count: Int, select: (Int) -> Unit, dock: Boolean = false
                     Color(0xAAF1F8F5)), top, top + Offset(width, height)), radius,
                     (1f + .55f * d).dp.toPx(), top, bounds)
             }
-            val preview = (destination + .5f).toInt().coerceIn(0, count - 1)
+            val preview by remember(lead, count) {
+                derivedStateOf { (lead.value + .5f).toInt().coerceIn(0, count - 1) }
+            }
             Row(Modifier.fillMaxWidth()) { content(preview, touching) }
         }
     }

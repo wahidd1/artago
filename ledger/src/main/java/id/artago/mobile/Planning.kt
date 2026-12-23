@@ -112,10 +112,10 @@ private fun MonthlyDetails(accounts: List<Account>, rows: List<Entry>, today: Lo
 fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
     val focus = plans.filter { it.used(data) >= it.amount }.maxByOrNull { it.used(data) - it.amount }
         ?: plans.find { it.name == ALL } ?: plans.firstOrNull()
-    Row(Modifier.fillMaxWidth().liquidFrost(26).clickable(interactionSource = null, indication = null, onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).background(ink, androidx.compose.foundation.shape.CircleShape),
+    Row(Modifier.fillMaxWidth().liquidFrost(20).clickable(interactionSource = null, indication = null, onClick = open).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).background(ink.copy(alpha = .48f), androidx.compose.foundation.shape.CircleShape),
             contentAlignment = Alignment.Center) {
-            FinanceIcon(R.drawable.artago_calendar, primaryAccent)
+            FinanceIcon(R.drawable.artago_calendar, primaryAccent, Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -125,6 +125,16 @@ fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
                 val prefix = if (focus.name == ALL) "" else focus.name + " · "
                 Text(prefix + focus.status(used), color = if (used >= focus.amount) coral else primaryAccent,
                     fontSize = 14.sp)
+                val fraction = androidx.compose.animation.core.animateFloatAsState(
+                    (used.toFloat() / focus.amount).coerceIn(0f, 1f), label = "limit used")
+                val color = if (used >= focus.amount) coral else primaryAccent
+                Spacer(Modifier.height(8.dp))
+                Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                    val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                    drawRoundRect(color.copy(alpha = .2f), cornerRadius = radius)
+                    drawRoundRect(color, size = size.copy(width = size.width * fraction.value.coerceIn(0f, 1f)),
+                        cornerRadius = radius)
+                }
             }
         }
         Icon(Icons.Outlined.KeyboardArrowRight, "Buka target", tint = primaryAccent)

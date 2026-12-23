@@ -12,16 +12,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import java.time.LocalDate
 import java.time.ZoneId
-
-private val swatches = listOf(Color(0xFFDFEFEB), Color(0xFFEDA971), Color(0xFFFFBDA6), Color(0xFFD7CB92),
-    Color(0xFF81B5AE), Color(0xFFD9BEC0), Color(0xFF7DA1A0), Color(0xFFE4C8B1))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,7 +35,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
     var detail by remember(data) { mutableStateOf<SpendGroup?>(null) }
     val list = rememberLazyListState()
     LazyColumn(modifier.fillMaxWidth().testTag("report-list"), state = list, contentPadding = listPadding,
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             PageHeading("Laporan")
             val choose: (Int) -> Unit = { if (it == 3) picker = true else change(it, custom) }
@@ -48,20 +50,17 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().frost(28).padding(9.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Total pengeluaran", color = primaryAccent, fontSize = 14.sp)
-                        Money(rupiah(data.expense), 34, modifier = Modifier.fillMaxWidth())
-                    }
-                    Text(data.period.caption(), Modifier.widthIn(max = 128.dp), color = primaryAccent, fontSize = 13.sp)
+            Panel(padding = 16.dp, gap = 8.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Total pengeluaran", Modifier.weight(1f), fontSize = 14.sp, color = muted)
+                    Text(data.period.caption(), Modifier.widthIn(max = 164.dp), color = muted, fontSize = 12.sp)
                 }
+                Money(rupiah(data.expense), 36, modifier = Modifier.fillMaxWidth())
                 if (data.expense > 0L) SpendChart(data)
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Summary(Modifier.weight(1f), "Pemasukan", rupiah(data.income), ink)
                 Summary(Modifier.weight(1f), "Arus kas bersih", signed(data.net),
                     if (data.net < 0) Color(0xFF642C17) else ink)
@@ -101,7 +100,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
 
 @Composable
 private fun Summary(modifier: Modifier, title: String, value: String, color: Color) {
-    Panel(modifier.liquid(passive = true, radius = 24), padding = 15.dp, gap = 5.dp) {
+    Panel(modifier.liquid(passive = true, radius = 24), padding = 16.dp, gap = 4.dp) {
         Text(title, fontSize = 14.sp, color = muted)
         Money(value, 20, color, Modifier.fillMaxWidth())
     }
@@ -123,41 +122,58 @@ private fun SpendChart(data: ReportData) {
     val growth = remember(data) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(growth) { growth.animateTo(1f, androidx.compose.animation.core.spring(.82f, 230f)) }
     val top = bars[peak].amount.coerceAtLeast(1)
-    Panel(padding = 14.dp, gap = 6.dp) {
-        Section("Tren pengeluaran")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalDivider(color = line)
+        Text("Tren pengeluaran", fontWeight = FontWeight.Medium, fontSize = 16.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(bars[selected].range, Modifier.weight(1f), color = muted, fontSize = 14.sp)
             Money(rupiah(bars[selected].amount), 18, primaryAccent, Modifier.widthIn(max = 160.dp))
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val minWidth = if (bars.any { it.label.length > 3 }) 64.dp else 40.dp
-            val width = maxOf(minWidth, maxWidth / bars.size)
+            val minWidth = if (bars.any { it.label.length > 3 }) 68.dp else 44.dp
+            val visible = (maxWidth / minWidth).toInt().coerceIn(1, minOf(7, bars.size))
+            val width = maxWidth / visible
             val scroll = rememberScrollState()
             val density = androidx.compose.ui.platform.LocalDensity.current
-            LaunchedEffect(data, width) {
-                scroll.scrollTo(with(density) { (width * peak - (maxWidth - width) / 2).roundToPx() }.coerceAtLeast(0))
+            LaunchedEffect(data, width, visible, density) {
+                // Align to a whole column even when the peak is near the end.
+                val first = (peak - visible / 2).coerceIn(0, bars.size - visible)
+                scroll.scrollTo(first * with(density) { width.roundToPx() })
             }
             Row(Modifier.horizontalScroll(scroll)) {
                 bars.forEachIndexed { index, bar ->
                     val highlight = index == selected
-                    val fill by androidx.compose.animation.animateColorAsState(
-                        if (highlight) ink else Color(0xFFCFDEDA), label = "selected bar")
+                    val selection = androidx.compose.animation.core.animateFloatAsState(
+                        if (highlight) 1f else 0f, androidx.compose.animation.core.spring(.78f, 520f),
+                        label = "selected bar")
                     Column(Modifier.width(width).liquid(radius = 12).clip(RoundedCornerShape(12.dp))
                         .clickable(interactionSource = null, indication = null) { selected = index }
                         .semantics { contentDescription = bar.range + " " + rupiah(bar.amount) }
                         .padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.height(120.dp).fillMaxWidth().padding(horizontal = 4.dp),
-                            contentAlignment = Alignment.BottomCenter) {
+                        // Animate the paint only. The touch columns never change size.
+                        Canvas(Modifier.height(136.dp).fillMaxWidth().padding(horizontal = 4.dp)) {
+                            repeat(4) { tick ->
+                                val y = size.height * (1f - tick / 3f)
+                                drawLine(ink.copy(alpha = .09f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                            }
                             val ratio = bar.amount.toFloat() / top
-                            val height = 12.dp + 104.dp * ratio * growth.value.coerceIn(0f, 1f)
-                            Box(Modifier.widthIn(max = 46.dp).fillMaxWidth().height(height)
-                                .bounceOnChange(highlight).background(Brush.verticalGradient(listOf(fill,
-                                    if (highlight) Color(0xFF174948) else Color(0xFFADBFBC))), RoundedCornerShape(10.dp))
-                                .border(1.dp, ink.copy(alpha = .22f), RoundedCornerShape(10.dp)))
+                            val h = (size.height * ratio * growth.value.coerceIn(0f, 1f)).coerceAtLeast(2.dp.toPx())
+                            val w = minOf(size.width, 40.dp.toPx())
+                            val pos = Offset((size.width - w) * .5f, size.height - h)
+                            val radius = CornerRadius(minOf(h / 2f, w * .28f))
+                            val factor = selection.value.coerceIn(0f, 1f)
+                            val fill = Brush.horizontalGradient(listOf(
+                                lerp(Color(0xFF91A9A7), Color(0xFF133F40), factor),
+                                lerp(Color(0xFFC8D6D3), Color(0xFF104444), factor),
+                                lerp(Color(0xFFDFE7E4), Color(0xFF0D3D3D), factor),
+                                lerp(Color(0xFFB3C5C2), Color(0xFF0A3031), factor)),
+                                pos.x, pos.x + w)
+                            drawRoundRect(fill, pos, Size(w, h), radius)
+                            drawRoundRect(ink.copy(alpha = .18f), pos, Size(w, h), radius, style = Stroke(1.dp.toPx()))
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         Text(bar.label, color = if (highlight) ink else muted, fontSize = 12.sp,
-                            fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal)
+                            fontWeight = if (highlight) FontWeight.Medium else FontWeight.Normal)
                     }
                 }
             }
@@ -169,40 +185,30 @@ private fun SpendChart(data: ReportData) {
 
 @Composable
 private fun Distribution(data: ReportData, select: (SpendGroup) -> Unit) {
-    val first = data.groups.first()
-    Glass {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section("Kategori pengeluaran")
-        Row(Modifier.liquid().clickable(interactionSource = null, indication = null) { select(first) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(104.dp).bounceOnChange(data.period), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(88.dp)) {
-                    var start = -90f
-                    data.groups.forEachIndexed { index, group ->
-                        val angle = group.amount.toFloat() / data.expense * 360f
-                        drawArc(swatches[index % swatches.size], start,
-                            if (data.groups.size == 1) 360f else angle - minOf(2f, angle * .1f),
-                            useCenter = false, style = Stroke(13.dp.toPx()))
-                        start += angle
+        Glass {
+            data.groups.forEachIndexed { index, group ->
+                val fraction = group.amount.toFloat() / data.expense
+                val share = String.format(indonesia, "%.0f%%", fraction * 100)
+                Row(Modifier.fillMaxWidth().liquid(radius = 16)
+                    .clickable(interactionSource = null, indication = null) { select(group) }
+                    .heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FinanceIcon(movementIcon(Kind.OUT, group.title), primaryAccent, Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(group.title, Modifier.weight(1f), fontSize = 15.sp)
+                            Text(share, Modifier.padding(horizontal = 8.dp), color = muted, fontSize = 12.sp)
+                            Money(rupiah(group.amount), 16, modifier = Modifier.widthIn(max = 120.dp))
+                        }
+                        Box(Modifier.fillMaxWidth().height(4.dp).background(line, CircleShape)) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f))
+                                .background(if (index == 0) Color(0xFFF0B284) else muted, CircleShape))
+                        }
                     }
+                    Icon(Icons.Outlined.KeyboardArrowRight, null, Modifier.padding(start = 8.dp).size(20.dp), tint = muted)
                 }
-                Text(String.format(indonesia, "%.0f%%", first.amount * 100.0 / data.expense),
-                    fontWeight = FontWeight.Medium, fontSize = 19.sp)
-            }
-            Spacer(Modifier.width(18.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Porsi terbesar", color = muted, fontSize = 13.sp)
-                Text(first.title, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                Money(rupiah(first.amount), 20, primaryAccent)
-            }
-        }
-        data.groups.forEachIndexed { index, group ->
-            HorizontalDivider(color = line)
-            Row(Modifier.fillMaxWidth().liquid().clickable(interactionSource = null, indication = null) { select(group) }.heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(swatches[index % swatches.size], CircleShape))
-                Spacer(Modifier.width(10.dp))
-                Text(group.title, Modifier.weight(1f), fontSize = 15.sp)
-                Money(rupiah(group.amount), 16, modifier = Modifier.widthIn(max = 150.dp))
-                Text("  ›", color = muted, fontSize = 20.sp)
             }
         }
     }

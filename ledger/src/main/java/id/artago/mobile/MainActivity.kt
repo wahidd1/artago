@@ -18,7 +18,10 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -194,13 +197,22 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
             val hardware = LocalView.current.isHardwareAccelerated && android.os.Build.VERSION.SDK_INT >= 31
             val density = LocalDensity.current
             var dockHeight by remember { mutableStateOf(88.dp) }
-            val listPadding = PaddingValues(18.dp, 18.dp, 18.dp, dockHeight + 12.dp)
+            val listPadding = PaddingValues(20.dp, 16.dp, 20.dp, dockHeight + 16.dp)
             // Record the list once. The floating dock reuses just the portion below it.
-            Box(Modifier.fillMaxSize().drawWithContent {
-                if (hardware && drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
-                    layer.record { this@drawWithContent.drawContent() }
-                    drawLayer(layer)
-                } else drawContent()
+            Box(Modifier.fillMaxSize().drawWithCache {
+                // Blend the list into the bottom of the backdrop. Keep the original
+                // pixels in the dock's blur source without allocating a second layer.
+                val start = (size.height - dockHeight.toPx() - 4.dp.toPx()).coerceAtLeast(0f)
+                val fade = Brush.verticalGradient(
+                    0f to Color.Transparent, .32f to Color(0xFF425F5E), 1f to Color(0xFF889C99),
+                    startY = start, endY = size.height)
+                onDrawWithContent {
+                    if (hardware && drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+                        layer.record { this@onDrawWithContent.drawContent() }
+                        drawLayer(layer)
+                    } else drawContent()
+                    drawRect(fade, Offset(0f, start), Size(size.width, size.height - start))
+                }
             }) {
                 if (tab == 3) {
                     Reports(Modifier.fillMaxSize().arrive(tab, true), book, rows, names, today, reportMode, reportCustom, listPadding) { m, p ->
@@ -209,7 +221,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                     }
                 } else key(tab) {
                     LazyColumn(Modifier.fillMaxSize().arrive(tab, true), contentPadding = listPadding,
-                        verticalArrangement = Arrangement.spacedBy(if (tab == 1) 0.dp else 12.dp)) {
+                        verticalArrangement = Arrangement.spacedBy(when (tab) { 1 -> 0.dp; 2 -> 8.dp; else -> 12.dp })) {
                         if (tab == 2) {
                             item {
                                 PageHeading("Pengaturan")
@@ -220,10 +232,10 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 WalletRow(a, balances[a.id]) { book.open(a) }
                             }
                             item {
-                                Action("+  Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
+                                AddAction("Tambah sumber dana") { book.open(Account(name = "", type = "Bank", opening = null)) }
                                 Spacer(Modifier.height(16.dp))
-                                Text("Artago ${BuildConfig.VERSION_NAME}   ·   Data lokal", color = muted)
-                                Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 13.sp)
+                                Text("Artago ${BuildConfig.VERSION_NAME}   ·   Data lokal", color = muted, fontSize = 14.sp)
+                                Text("Menghapus aplikasi juga menghapus semua catatan.", color = muted, fontSize = 12.sp)
                             }
                         } else {
                             item {
@@ -232,13 +244,13 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                     Spacer(Modifier.height(8.dp))
                                     BalanceCard(totalBalance(accounts, balances), active.any { it.opening == null },
                                         book.totalHidden, book::toggleTotal) { if (active.isEmpty()) tab = 2 else balanceDetails = true }
-                                    Spacer(Modifier.height(12.dp))
+                                    Spacer(Modifier.height(8.dp))
                                 } else {
                                     PageHeading("Transaksi")
                                     SearchTransactions(query, focusSearch) { query = it }
                                     Spacer(Modifier.height(12.dp))
                                 }
-                                Action(if (active.isEmpty()) "+  Tambah sumber dana" else "+  Tambah transaksi") {
+                                AddAction(if (active.isEmpty()) "Tambah sumber dana" else "Tambah transaksi") {
                                     val account = preferred(active, rows)
                                     if (account == null) book.open(Account(name = "", type = "Bank", opening = null))
                                     else book.open(Entry(source = account.id, target = null, kind = Kind.OUT, amount = 0,
@@ -277,7 +289,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                             }
                             if (tab == 1) filtered.groupBy { it.local().toLocalDate() }.forEach { (day, group) ->
                                 item {
-                                    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 9.dp)) {
+                                    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp)) {
                                         Text(day.format(dateFmt), Modifier.weight(1f), color = muted)
                                         val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
                                         Text(signed(net), color = if (net < 0) coral else primaryAccent)

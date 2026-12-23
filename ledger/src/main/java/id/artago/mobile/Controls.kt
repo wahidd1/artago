@@ -17,26 +17,26 @@ import androidx.compose.ui.unit.*
 @Composable
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Section(title)
-    Spacer(Modifier.height(9.dp))
-    Column(Modifier.fillMaxWidth().frost(26).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Spacer(Modifier.height(8.dp))
+    Column(Modifier.fillMaxWidth().frost(28).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Smoke { content() }
     }
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(12.dp))
 }
 
 @Composable
 fun SettingRow(icon: ImageVector, title: String, accent: Color, detail: String = "",
                end: @Composable () -> Unit = { Icon(Icons.Outlined.KeyboardArrowRight, null, tint = muted) },
                click: () -> Unit) {
-    Row(Modifier.fillMaxWidth().liquid(radius = 24).background(smoke, androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).clickable(interactionSource = null, indication = null, onClick = click)
-        .heightIn(min = 56.dp).padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+    Row(Modifier.fillMaxWidth().liquid(radius = 20).matteGlass(20).clickable(interactionSource = null, indication = null, onClick = click)
+        .heightIn(min = 56.dp).padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).background(accent, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color(0xFFD9EBE6), modifier = Modifier.size(20.dp))
+        Box(Modifier.size(40.dp).background(accent.copy(alpha = .12f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            if (detail.isNotBlank()) Text(detail, color = muted, fontSize = 13.sp)
+            if (detail.isNotBlank()) Text(detail, color = muted, fontSize = 12.sp)
         }
         end()
     }

@@ -1,4 +1,4 @@
-# Artago 1.0.3
+# Artago 1.0.4
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
@@ -55,7 +55,7 @@ Tab **Laporan** menggunakan semua rekening dan membuka bulan berjalan hingga har
 
 Geser grafik batang untuk melihat tanggal lain. Ketuk batang atau label tanggal untuk melihat nominal. Periode satu hari dibagi menjadi enam interval empat jam. Periode 2–31 hari ditampilkan per hari dan rentang yang lebih panjang dikelompokkan menjadi paling banyak 12 bagian. Hari tanpa transaksi termasuk dalam penyebut rata-rata. Data yang terlewat atau riwayat yang belum lengkap dapat memengaruhi hasil.
 
-Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan QRIS, hanya biaya masuk grafik pengeluaran. Penjualan QRIS masuk ke pemasukan gabungan dan biaya layanan ke pengeluaran. Saran yang belum disimpan tidak masuk laporan.
+Kategori diurutkan dari pengeluaran terbesar dengan persentase dari total periode. Ketuk kategori untuk melihat transaksi penyusunnya. Untuk transfer dan penjualan QRIS, hanya biaya masuk grafik pengeluaran. Penjualan QRIS masuk ke pemasukan gabungan dan biaya layanan ke pengeluaran. Saran yang belum disimpan tidak masuk laporan.
 
 ## Pencatatan pintar
 

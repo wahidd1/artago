@@ -116,8 +116,8 @@ class GlassTest {
             labels.forEachIndexed { i, label -> store.save(Account(i + 3L, label, "Bank", 10000L)) }
         }
         ui.onNodeWithContentDescription("Kembali").performClick()
-        awaitText("+  Tambah transaksi")
-        ui.onNodeWithText("+  Tambah transaksi").performClick()
+        awaitText("Tambah transaksi")
+        ui.onNodeWithText("Tambah transaksi").performClick()
         awaitText("QRIS")
         ui.onNodeWithText("QRIS").assertIsDisplayed()
         screenshot("seven")
@@ -147,7 +147,7 @@ class GlassTest {
         }
         awaitText("Rp3.662.000")
         ui.onNodeWithText("Total saldo").assertExists()
-        val add = ui.onNodeWithText("+  Tambah transaksi")
+        val add = ui.onNodeWithText("Tambah transaksi")
         fun top(label: String) = ui.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.top
         val addTop = add.fetchSemanticsNode().boundsInRoot.top
         assertTrue(top("Total saldo") < addTop && addTop < top("Arus kas"))
@@ -233,7 +233,7 @@ class GlassTest {
         ui.onNodeWithText("Beranda").performClick()
         ui.onNodeWithContentDescription("Tampilkan saldo").performClick()
         awaitText("Rp3.662.000")
-        ui.onNodeWithText("+  Tambah transaksi").performClick()
+        ui.onNodeWithText("Tambah transaksi").performClick()
         val digit = ui.onNodeWithText("2")
         digit.performTouchInput { down(center) }
         ui.mainClock.advanceTimeBy(700)
@@ -266,7 +266,7 @@ class GlassTest {
         ui.onNodeWithText("Rp25.000").assertExists()
         ui.onNodeWithText("Simpan").performClick()
         awaitText("Rp3.637.000")
-        ui.onNodeWithText("+  Tambah transaksi").performClick()
+        ui.onNodeWithText("Tambah transaksi").performClick()
         ui.onNodeWithTag("segments").performTouchInput { swipeRight() }
         awaitText("Biaya admin")
         ui.onNodeWithText("Keluar").performClick()
