@@ -59,7 +59,7 @@ fun LinkPicker(id: String?, taken: List<String>, select: (String?) -> Unit) {
                             select(pkg)
                             choosing = false
                         }.padding(vertical = 12.dp)) {
-                            Text(label, color = if (pkg in taken) muted else green, fontWeight = FontWeight.Medium)
+                            Text(label, color = if (pkg in taken) muted else primaryAccent, fontWeight = FontWeight.Medium)
                             Text(pkg, fontSize = 12.sp)
                             if (pkg in taken) Text("Sudah terhubung ke rekening lain", fontSize = 12.sp)
                         }
@@ -94,7 +94,7 @@ fun AccessPanel(accounts: List<Account>) {
         !connected -> "Layanan belum terhubung"
         else -> "Terhubung · $count aplikasi aktif"
     }
-    SettingRow(Icons.Outlined.Notifications, "Akses notifikasi", if (granted && connected && !failed) green else coral,
+    SettingRow(Icons.Outlined.Notifications, "Akses notifikasi", if (granted && connected && !failed) primaryAccent else coral,
         status, end = {
             val rotation = androidx.compose.animation.core.animateFloatAsState(if (expanded) 180f else 0f,
                 androidx.compose.animation.core.spring(.55f, 450f), label = "details")
@@ -135,7 +135,7 @@ fun ReviewActions(book: Book, s: Suggestion, pending: List<Suggestion>, names: M
         (it.source == s.account || it.target == s.account) }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(s.appId + " · " + time.format(dateFmt) + " " + time.format(clockFmt), fontSize = 13.sp)
-        s.reason?.let { Text(it, color = if (s.own == true) green else muted) }
+        s.reason?.let { Text(it, color = if (s.own == true) primaryAccent else muted) }
         s.merchantKey?.let { Text(it + " · " + s.category.orEmpty()) }
         if (paired != null && match == null) {
             val sent = if (s.kind == Kind.MOVE) s else paired

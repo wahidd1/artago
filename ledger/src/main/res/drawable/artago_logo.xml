@@ -3,8 +3,8 @@
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:pathData="M54,22 L90,85" android:strokeColor="@color/artago_blue"
         android:strokeWidth="23" android:strokeLineCap="round"/>
-    <path android:pathData="M18,85 L54,22" android:strokeColor="@color/artago_mint"
+    <path android:pathData="M18,85 L54,22" android:strokeColor="@color/artago_ice"
         android:strokeWidth="23" android:strokeLineCap="round"/>
     <path android:pathData="M43,85 A11,11 0,1 1,65 85 A11,11 0,1 1,43 85 Z"
-        android:fillColor="@color/artago_mint"/>
+        android:fillColor="@color/artago_ice"/>
 </vector>

@@ -44,7 +44,7 @@ data class AmountEdit(val digits: String = "", val cursor: Int = digits.length, 
 @Composable
 fun AmountInput(edit: AmountEdit, max: Int, modifier: Modifier = Modifier, active: Boolean = true,
     color: Color = foreground, empty: String = "Rp0", change: (AmountEdit) -> Unit) {
-    val caret = green
+    val caret = primaryAccent
     val text = edit.digits.toLongOrNull()?.let(::rupiah) ?: empty
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val update by rememberUpdatedState(change)

@@ -34,8 +34,8 @@ fun OptionSheet(title: String, options: List<String>, selected: Int, close: () -
                 .clickable(interactionSource = null, indication = null) { select(index) }
                 .heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(option, Modifier.weight(1f), color = if (active) green else foreground)
-                if (active) Icon(Icons.Outlined.Check, "Terpilih", tint = green)
+                Text(option, Modifier.weight(1f), color = if (active) primaryAccent else foreground)
+                if (active) Icon(Icons.Outlined.Check, "Terpilih", tint = primaryAccent)
             }
         }
     }
@@ -123,7 +123,7 @@ private fun Options(values: List<String>, selected: Int, change: (Int) -> Unit) 
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEachIndexed { i, value ->
             val chosen = selected == i
-            val fill by androidx.compose.animation.animateColorAsState(if (chosen) green else tint, label = "choice")
+            val fill by androidx.compose.animation.animateColorAsState(if (chosen) primaryAccent else tint, label = "choice")
             Box(Modifier.bounceOnChange(chosen).liquid(gap = 6.dp, rim = true).clip(corners).background(fill)
                 .clickable(interactionSource = null, indication = null) { change(i) }
                 .heightIn(min = 42.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
@@ -202,13 +202,13 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                 Kind.entries.forEach { item ->
                     Box(Modifier.weight(1f).clip(corners).clickable(interactionSource = null, indication = null) { chooseKind(item.ordinal) }
                         .heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
-                        Text(item.label, color = if (item.ordinal == preview) green else Color.White, fontWeight = FontWeight.Medium)
+                        Text(item.label, color = if (item.ordinal == preview) primaryAccent else Color.White, fontWeight = FontWeight.Medium)
                     }
                 }
             }
-            if (book.partner != null) Text("Dua notifikasi akan disimpan sebagai satu transfer.", color = green)
+            if (book.partner != null) Text("Dua notifikasi akan disimpan sebagai satu transfer.", color = primaryAccent)
             if (e.merchantKey != null && kind == Kind.OUT) Text("Pilihan kategori dipakai lagi untuk " + e.merchantKey + ".", color = muted, fontSize = 13.sp)
-            e.origin?.let { Text("Notifikasi · $it", color = green, fontSize = 13.sp) }
+            e.origin?.let { Text("Notifikasi · $it", color = primaryAccent, fontSize = 13.sp) }
             Column(Modifier.fillMaxWidth().liquidFrost(24, strong = true, passive = true)
                 .padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -218,10 +218,10 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                         else -> "Nominal"
                     }, Modifier.weight(1f).liquid().clickable(interactionSource = null, indication = null) {
                         typingFee = false; main = main.at(main.cursor)
-                    }, color = if (typingFee) muted else green, fontSize = 14.sp)
+                    }, color = if (typingFee) muted else primaryAccent, fontSize = 14.sp)
                     Text("Reset", Modifier.liquid(amount.isNotEmpty()).clickable(interactionSource = null, indication = null, enabled = amount.isNotEmpty()) {
                         main = AmountEdit(); typingFee = false
-                    }.padding(6.dp), fontSize = 14.sp, color = if (amount.isNotEmpty()) green else muted)
+                    }.padding(6.dp), fontSize = 14.sp, color = if (amount.isNotEmpty()) primaryAccent else muted)
                 }
                 AmountInput(main, 42, Modifier.fillMaxWidth(), active = !typingFee) { main = it; typingFee = false }
                 if (hasFee) {
@@ -229,9 +229,9 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(feeLabel, Modifier.weight(1f).liquid().clickable(interactionSource = null, indication = null) {
                             typingFee = true; cost = cost.at(cost.cursor)
-                        }.padding(vertical = 10.dp), color = if (typingFee) green else Color.White)
+                        }.padding(vertical = 10.dp), color = if (typingFee) primaryAccent else Color.White)
                         AmountInput(cost, 19, Modifier.widthIn(max = 160.dp), active = typingFee,
-                            color = if (typingFee) green else Color.White) { cost = it; typingFee = true }
+                            color = if (typingFee) primaryAccent else Color.White) { cost = it; typingFee = true }
                     }
                     if (sale && draft.fee > 0 && draft.fee >= draft.amount) Text("Biaya harus lebih kecil dari penjualan.", color = coral)
                     else Text(if (move) "Saldo asal berkurang " + rupiah(draft.amount + draft.fee)
@@ -281,7 +281,7 @@ fun EntryForm(book: Book, e: Entry, accounts: List<Account>) {
             }
             Row(Modifier.fillMaxWidth().liquidFrost(16).clickable(interactionSource = null, indication = null) { details = true }.padding(horizontal = 12.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(note.ifBlank { "+ Catatan" }, Modifier.weight(1f), color = green, maxLines = 1)
+                Text(note.ifBlank { "+ Catatan" }, Modifier.weight(1f), color = primaryAccent, maxLines = 1)
                 Text((if (date.toLocalDate() == LocalDate.now()) "Hari ini" else date.format(dateFmt)) +
                     " · " + date.format(clockFmt), fontSize = 14.sp)
                 Icon(Icons.Outlined.KeyboardArrowRight, "Ubah detail")

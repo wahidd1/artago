@@ -40,7 +40,7 @@ fun InboxStack(items: List<Suggestion>, names: Map<Long,String>, open: () -> Uni
         Row(Modifier.padding(bottom = (depth * 7).dp).fillMaxWidth().frost(22, true)
             .background(Color(0xFF244B72).copy(alpha = .87f)).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).background(green, CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(42.dp).background(primaryAccent, CircleShape), contentAlignment = Alignment.Center) {
                 Text(items.size.toString(), color = ink, fontWeight = FontWeight.Medium)
             }
             Spacer(Modifier.width(12.dp))
@@ -48,8 +48,8 @@ fun InboxStack(items: List<Suggestion>, names: Map<Long,String>, open: () -> Uni
                 Text("Perlu ditinjau", fontWeight = FontWeight.Medium, fontSize = 17.sp)
                 Text(first.title(names), maxLines = 1, overflow = TextOverflow.Ellipsis, color = muted, fontSize = 13.sp)
             }
-            Text("Lihat semua", color = green, fontSize = 14.sp)
-            Icon(Icons.Outlined.KeyboardArrowRight, null, tint = green)
+            Text("Lihat semua", color = primaryAccent, fontSize = 14.sp)
+            Icon(Icons.Outlined.KeyboardArrowRight, null, tint = primaryAccent)
         }
     }
 }
@@ -105,7 +105,7 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                     val checked = s.token in chosen
                     val time = Instant.ofEpochMilli(s.time).atZone(ZoneId.systemDefault())
                     Panel(Modifier.bounceOnChange(checked).animateContentSize(), padding = 0.dp, gap = 0.dp) {
-                        val color = when (s.kind) { Kind.IN -> green; Kind.MOVE -> Color(0xFF35578D); Kind.OUT -> coral }
+                        val color = when (s.kind) { Kind.IN -> primaryAccent; Kind.MOVE -> Color(0xFF35578D); Kind.OUT -> coral }
                         Row(Modifier.fillMaxWidth().background(if (checked || opened) tint else Color.Transparent).liquid().clickable(interactionSource = null, indication = null) {
                             if (selecting) {
                                 chosen = if (checked) chosen - s.token else chosen + s.token
@@ -113,7 +113,7 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                             } else expanded = if (opened) null else s.token
                         }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (selecting) Checkbox(checked, null, Modifier.bounceOnChange(checked).frost(12),
-                                colors = CheckboxDefaults.colors(checkedColor = green, uncheckedColor = muted, checkmarkColor = onAccent))
+                                colors = CheckboxDefaults.colors(checkedColor = primaryAccent, uncheckedColor = muted, checkmarkColor = onAccent))
                             else Box(Modifier.size(36.dp).background(color.copy(alpha = .15f), CircleShape),
                                 contentAlignment = Alignment.Center) {
                                 Text(when(s.kind) { Kind.IN -> "↙"; Kind.MOVE -> "⇄"; Kind.OUT -> "↗" }, color = color)
@@ -122,7 +122,7 @@ fun ReviewList(book: Book, pending: List<Suggestion>, names: Map<Long,String>, r
                             Column(Modifier.weight(1.35f)) {
                                 Text(s.title(names), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                                 Text(time.format(dateFmt) + " · " + time.format(clockFmt), color = muted, fontSize = 12.sp)
-                                if (s.own == true) Text("Nama pemilik cocok", color = green, fontSize = 12.sp)
+                                if (s.own == true) Text("Nama pemilik cocok", color = primaryAccent, fontSize = 12.sp)
                             }
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                                 Money(rupiah(s.amount), 16, color)
@@ -200,7 +200,7 @@ private fun QuickConfirm(book: Book, s: Suggestion, pending: List<Suggestion>, a
             Text("Tambahkan rekening kedua di Pengaturan.", color = muted, fontSize = 13.sp)
             return@Column
         }
-        if (matching != null) Text("Gabungkan dua notifikasi jadi satu transfer.", color = green, fontSize = 13.sp)
+        if (matching != null) Text("Gabungkan dua notifikasi jadi satu transfer.", color = primaryAccent, fontSize = 13.sp)
         if (similar != null) Text("Ada transaksi serupa. Periksa sebelum menyimpan.", color = coral, fontSize = 13.sp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {

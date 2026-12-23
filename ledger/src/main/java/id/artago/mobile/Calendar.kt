@@ -94,7 +94,7 @@ fun CustomDates(range: Period, close: () -> Unit, apply: (Period) -> Unit) {
                         end = last
                         month = YearMonth.from(day)
                     }.padding(13.dp)) {
-                    Text(if (last) "Sampai" else "Dari", color = if (active) green else muted, fontSize = 13.sp)
+                    Text(if (last) "Sampai" else "Dari", color = if (active) primaryAccent else muted, fontSize = 13.sp)
                     Text(day.format(dateFmt), fontWeight = FontWeight.Medium, fontSize = 16.sp)
                 }
             }
@@ -162,10 +162,10 @@ private fun MonthGrid(month: YearMonth, range: Period, move: (YearMonth) -> Unit
                                     if (inside && range.from != range.to) Box(Modifier.fillMaxWidth()
                                         .padding(start = if (day == range.from) 18.dp else 0.dp,
                                             end = if (day == range.to) 18.dp else 0.dp)
-                                        .height(34.dp).background(green.copy(alpha = .13f)))
+                                        .height(34.dp).background(primaryAccent.copy(alpha = .13f)))
                                     val style = when {
-                                        edge -> Modifier.clip(CircleShape).background(green)
-                                        day == today -> Modifier.border(1.dp, green, CircleShape)
+                                        edge -> Modifier.clip(CircleShape).background(primaryAccent)
+                                        day == today -> Modifier.border(1.dp, primaryAccent, CircleShape)
                                         else -> Modifier
                                     }
                                     Box(Modifier.size(37.dp).bounceOnChange(edge).then(style), contentAlignment = Alignment.Center) {

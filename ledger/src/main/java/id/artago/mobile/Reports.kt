@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.*
 import java.time.LocalDate
 import java.time.ZoneId
 
-private val swatches = listOf(Color(0xFF85F5D5), Color(0xFFA9B5FF), Color(0xFFFFBFB6), Color(0xFFFFD38B),
-    Color(0xFF7FD4FF), Color(0xFFE9ACFA), Color(0xFF9CE7AB), Color(0xFFFF93C3))
+private val swatches = listOf(Color(0xFFE1EDFF), Color(0xFFA9B5FF), Color(0xFFFFBFB6), Color(0xFFE8CC9D),
+    Color(0xFF93C3FC), Color(0xFFD6BEF9), Color(0xFF869DE2), Color(0xFFE8B2C7))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +51,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
                     Box(Modifier.weight(1f).clip(corners)
                         .clickable(interactionSource = null, indication = null) { choose(i) }
                         .heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
-                        Text(label, fontSize = 14.sp, color = if (i == preview) green else Color.White)
+                        Text(label, fontSize = 14.sp, color = if (i == preview) primaryAccent else Color.White)
                     }
                 }
             }
@@ -59,12 +59,12 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
         item {
             Column(Modifier.fillMaxWidth().liquidFrost(26, strong = true, passive = true).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(data.period.caption(), color = green)
+                Text(data.period.caption(), color = primaryAccent)
                 Text("Total pengeluaran", color = Color.White)
                 Money(rupiah(data.expense), 36, modifier = Modifier.fillMaxWidth())
                 HorizontalDivider(color = line)
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Summary(Modifier.weight(1f), "Pemasukan", rupiah(data.income), green)
+                    Summary(Modifier.weight(1f), "Pemasukan", rupiah(data.income), primaryAccent)
                     Summary(Modifier.weight(1f), "Arus kas bersih", signed(data.net), if (data.net < 0) coral else Color.White)
                 }
             }
@@ -85,7 +85,7 @@ fun Reports(modifier: Modifier, book: Book, rows: List<Entry>, names: Map<Long,S
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Section(group.title)
                 Text(data.period.caption(), color = muted)
-                Money(rupiah(group.amount), 28, green)
+                Money(rupiah(group.amount), 28, primaryAccent)
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(group.entries, key = { it.id }) { entry ->
@@ -132,7 +132,7 @@ private fun SpendChart(data: ReportData) {
         Section("Tren pengeluaran")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(bars[selected].range, Modifier.weight(1f), color = muted, fontSize = 14.sp)
-            Money(rupiah(bars[selected].amount), 18, green, Modifier.widthIn(max = 160.dp))
+            Money(rupiah(bars[selected].amount), 18, primaryAccent, Modifier.widthIn(max = 160.dp))
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val minWidth = if (bars.any { it.label.length > 3 }) 64.dp else 40.dp
@@ -167,8 +167,8 @@ private fun SpendChart(data: ReportData) {
                     lineTo(point(0).x, base)
                     close()
                 }
-                drawPath(area, Brush.verticalGradient(listOf(Color(0x409EF3EB), Color.Transparent), 0f, base))
-                drawPath(curve, Color(0xFFB9F2EC), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(area, Brush.verticalGradient(listOf(Color(0x40B7D3FF), Color.Transparent), 0f, base))
+                drawPath(curve, Color(0xFFE4EFFF), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                 val marker = point(selected)
                 drawLine(Color(0xA8D5ECFF), marker, Offset(marker.x, base), 1.dp.toPx(), pathEffect = dots)
             }) {
@@ -183,14 +183,14 @@ private fun SpendChart(data: ReportData) {
                                 IntOffset(0, (124.dp.toPx() - 108.dp.toPx() * growth.value.coerceIn(0f, 1f) *
                                     bar.amount / top).roundToInt())
                             }.size(16.dp).bounceOnChange(highlight)
-                                .background(if (highlight) Color(0x5085EBDD) else Color.Transparent, CircleShape),
+                                .background(if (highlight) Color(0x50BDD3FF) else Color.Transparent, CircleShape),
                                 contentAlignment = Alignment.Center) {
                                 Box(Modifier.size(if (highlight) 8.dp else 3.dp)
-                                    .background(if (highlight) Color.White else green, CircleShape))
+                                    .background(if (highlight) Color.White else primaryAccent, CircleShape))
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        Text(bar.label, color = if (highlight) green else muted, fontSize = 12.sp)
+                        Text(bar.label, color = if (highlight) primaryAccent else muted, fontSize = 12.sp)
                     }
                 }
             }
@@ -224,7 +224,7 @@ private fun Distribution(data: ReportData, select: (SpendGroup) -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Porsi terbesar", color = muted, fontSize = 13.sp)
                 Text(first.title, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                Money(rupiah(first.amount), 20, green)
+                Money(rupiah(first.amount), 20, primaryAccent)
             }
         }
         data.groups.forEachIndexed { index, group ->

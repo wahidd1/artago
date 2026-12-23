@@ -25,10 +25,10 @@ import androidx.compose.ui.unit.*
 
 val paper = Color(0xFF152F4C)
 val ink = Color(0xFF102844)
-private val mint = Color(0xFF85F5D5)
+private val iceBlue = Color(0xFFE1EDFF)
 private val salmon = Color(0xFFFFBFB6)
 private val mist = Color(0xFFB5CBE1)
-val green @Composable get() = MaterialTheme.colorScheme.primary
+val primaryAccent @Composable get() = MaterialTheme.colorScheme.primary
 val coral @Composable get() = MaterialTheme.colorScheme.error
 val muted @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 val line @Composable get() = MaterialTheme.colorScheme.outlineVariant
@@ -37,11 +37,11 @@ val foreground @Composable get() = MaterialTheme.colorScheme.onSurface
 val onAccent @Composable get() = MaterialTheme.colorScheme.onPrimary
 val LocalPorcelain = staticCompositionLocalOf { false }
 private val lightPalette = lightColorScheme(
-    primary = Color(0xFF066652), onPrimary = Color.White, error = Color(0xFFA63245),
+    primary = Color(0xFF224B79), onPrimary = Color.White, error = Color(0xFFA63245),
     surface = Color(0xFFEAF1FB), onSurface = ink, onSurfaceVariant = Color(0xFF455D77),
     surfaceVariant = Color(0x100E3869), outlineVariant = Color(0x24103256),
     outline = Color(0xFF607998), surfaceContainerHigh = Color(0xFFEAF1FB),
-    primaryContainer = Color(0xFFC0EADF), onPrimaryContainer = ink,
+    primaryContainer = Color(0xFFC8DDF7), onPrimaryContainer = ink,
     secondaryContainer = Color(0xFFCADDF5), onSecondaryContainer = ink)
 
 @Composable
@@ -83,11 +83,11 @@ val corners = RoundedCornerShape(18.dp)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = mint, onPrimary = ink, background = ink,
+    MaterialTheme(colorScheme = darkColorScheme(primary = iceBlue, onPrimary = ink, background = ink,
         onBackground = Color.White, surface = paper, onSurface = Color.White, onSurfaceVariant = mist,
         surfaceVariant = Color(0x1BD1E6FF), outlineVariant = Color(0x25D6E9FF),
         surfaceContainer = paper, surfaceContainerHigh = Color(0xFF1E3D60),
-        primaryContainer = Color(0xFF31577A), outline = Color(0x667DB4C6), error = salmon)) {
+        primaryContainer = Color(0xFF31577A), outline = Color(0x6695AFD2), error = salmon)) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(
             listOf(Color(0xFF091F3B), Color(0xFF173958), Color(0xFF102945))))) {
             Canvas(Modifier.fillMaxSize()) {
@@ -107,7 +107,7 @@ fun GlassTheme(font: FontFamily, content: @Composable () -> Unit) {
 @Composable
 fun Modifier.frost(radius: Int = 22, strong: Boolean = false): Modifier {
     val shape = RoundedCornerShape(radius.dp)
-    if (LocalPorcelain.current) return clip(shape).background(if (strong) Color(0xFFC6E7E5) else tint)
+    if (LocalPorcelain.current) return clip(shape).background(if (strong) Color(0xFFC4D9F3) else tint)
     val colors = if (strong) listOf(Color(0x523977AE), Color(0x644978A3))
         else listOf(Color(0x24BEDDFE), Color(0x16B2D4FF))
     return clip(shape).background(Brush.linearGradient(colors))
@@ -186,7 +186,7 @@ fun RangeControl(mode: Int, period: Period, pick: () -> Unit) {
 fun CashFlow(entries: List<Entry>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(true, false).forEach { incoming ->
-            val color = if (incoming) green else coral
+            val color = if (incoming) primaryAccent else Color(0xFFE6DCFF)
             Column(Modifier.weight(1f).liquidFrost(passive = true).padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (incoming) "↙" else "↗", color = color, fontSize = 18.sp)
@@ -206,7 +206,7 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = edit).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).frost(14, true), contentAlignment = Alignment.Center) {
-            Text(account.name.take(1).uppercase(), color = green, fontWeight = FontWeight.Medium)
+            Text(account.name.take(1).uppercase(), color = primaryAccent, fontWeight = FontWeight.Medium)
         }
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(account.name, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
@@ -216,9 +216,9 @@ fun WalletRow(account: Account, balance: Long?, edit: () -> Unit) {
                 else -> "Terhubung"
             }, color = muted, fontSize = 12.sp, lineHeight = 16.sp)
         }
-        if (balance == null) Text("Isi saldo awal", color = green, fontSize = 14.sp)
+        if (balance == null) Text("Isi saldo awal", color = primaryAccent, fontSize = 14.sp)
         else Box(Modifier.weight(.88f), contentAlignment = Alignment.CenterEnd) {
-            Money(if (balance < 0) signed(balance) else rupiah(balance), 18, green)
+            Money(if (balance < 0) signed(balance) else rupiah(balance), 18, primaryAccent)
         }
         Icon(Icons.Outlined.KeyboardArrowRight, "Ubah sumber dana", tint = muted)
     }
@@ -253,7 +253,7 @@ fun RecentPanel(entries: List<Entry>, names: Map<Long, String>, today: java.time
 @Composable
 fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Boolean,
              first: Boolean = false, last: Boolean = false, open: () -> Unit) {
-    val color = when(e.kind) { Kind.IN -> Color(0xFF066652); Kind.OUT -> Color(0xFFA63245); Kind.MOVE -> Color(0xFF35578D) }
+    val color = when(e.kind) { Kind.IN -> Color(0xFF224B79); Kind.OUT -> Color(0xFF514B78); Kind.MOVE -> Color(0xFF35578D) }
     val top = if (first) 24.dp else 0.dp
     val bottom = if (last) 24.dp else 0.dp
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(porcelain)) {
@@ -263,8 +263,8 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Bool
             .padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             val title = e.note.ifBlank { e.category.ifBlank { e.kind.label } }
             Box(Modifier.size(42.dp).background(when (e.kind) {
-                Kind.IN -> Color(0xFFC0EADF)
-                Kind.OUT -> Color(0xFFFFD9D7)
+                Kind.IN -> Color(0xFFC8DDF7)
+                Kind.OUT -> Color(0xFFE3DDF7)
                 Kind.MOVE -> Color(0xFFC8D8F5)
             }, CircleShape), contentAlignment = Alignment.Center) {
                 when {
@@ -304,7 +304,7 @@ fun Dock(tab: Int, backdrop: androidx.compose.ui.graphics.layer.GraphicsLayer?, 
         LensRow(order.indexOf(tab), 4, { switch(order[it]) }, dock = true, backdrop = backdrop) { preview, held ->
             order.forEach { i ->
                 val title = labels[i]
-                val color by animateColorAsState(if (order[preview] == i) green else Color(0xFFE2F1FA), tween(90), label = "tab")
+                val color by animateColorAsState(if (order[preview] == i) Color.White else Color(0xFFC5D6EC), tween(90), label = "tab")
                 val zoom = animateFloatAsState(if (held && order[preview] == i) 1.13f else 1f,
                     spring(.57f, 620f), label = "tab lift")
                 Column(Modifier.weight(1f).graphicsLayer {

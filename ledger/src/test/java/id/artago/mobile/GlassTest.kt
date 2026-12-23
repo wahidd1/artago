@@ -158,7 +158,7 @@ class GlassTest {
         File("build/previews").mkdirs()
         File("build/previews/launcher.png").outputStream().use { preview.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertEquals(ui.activity.getColor(R.color.launcher_navy), preview.getPixel(192, 192))
-        assertEquals(ui.activity.getColor(R.color.artago_mint), preview.getPixel(192, 278))
+        assertEquals(ui.activity.getColor(R.color.artago_ice), preview.getPixel(192, 278))
         assertEquals(ui.activity.getColor(R.color.artago_blue), preview.getPixel(292, 278))
         val small = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
         icon.setBounds(0, 0, 48, 48)

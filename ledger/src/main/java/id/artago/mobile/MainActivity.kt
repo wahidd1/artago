@@ -276,7 +276,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 9.dp)) {
                                         Text(day.format(dateFmt), Modifier.weight(1f), color = muted)
                                         val net = group.sumOf { e -> source?.let { e.delta(it.id) } ?: (e.incoming - e.outgoing) }
-                                        Text(visibleAmount(signed(net)), color = if (net < 0) coral else green)
+                                        Text(visibleAmount(signed(net)), color = if (net < 0) coral else primaryAccent)
                                     }
                                 }
                                 itemsIndexed(group, key = { _, e -> e.id }) { index, e ->

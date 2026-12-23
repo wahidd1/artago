@@ -60,7 +60,7 @@ fun Preferences(book: Book, accounts: List<Account>) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var showGuide by remember { mutableStateOf(false) }
     SettingsGroup("Keuangan & data") {
-        SettingRow(Icons.Outlined.DateRange, "Target pengeluaran", green) { book.planning.value = true }
+        SettingRow(Icons.Outlined.DateRange, "Target pengeluaran", primaryAccent) { book.planning.value = true }
         if (accounts.any { it.active }) {
             SettingDivider()
             SettingRow(Icons.Outlined.CheckCircle, "Cocokkan saldo", Color(0xFF315980)) { book.open(Reconcile) }
@@ -68,7 +68,7 @@ fun Preferences(book: Book, accounts: List<Account>) {
         SettingDivider()
         SettingRow(Icons.Outlined.Lock, "Cadangan & pemulihan", Color(0xFF574887)) { book.open(BackupPage) }
         SettingDivider()
-        SettingRow(Icons.Outlined.Home, "Tambah widget", green, "Arus kas di layar utama") {
+        SettingRow(Icons.Outlined.Home, "Tambah widget", primaryAccent, "Arus kas di layar utama") {
             val manager = android.appwidget.AppWidgetManager.getInstance(context)
             showGuide = !runCatching {
                 manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(
@@ -79,7 +79,7 @@ fun Preferences(book: Book, accounts: List<Account>) {
             Modifier.padding(16.dp), color = muted, fontSize = 14.sp)
     }
     SettingsGroup("Pencatatan pintar") {
-        SettingRow(Icons.Outlined.Refresh, "Pencatatan otomatis", green,
+        SettingRow(Icons.Outlined.Refresh, "Pencatatan otomatis", primaryAccent,
             if (auto) "Simpan pembayaran dan transfer yang cocok" else "Tinjau dulu setiap transaksi", end = { GlassSwitch(auto, ::change) }) { change(!auto) }
         SettingDivider()
         SettingRow(Icons.Outlined.Person, "Pemilik rekening", Color(0xFF315980),
@@ -120,7 +120,7 @@ fun ReconcileScreen(book: Book, accounts: List<Account>, balances: Map<Long,Long
             Text("Tercatat " + rupiah(balance))
             Text("Saldo aktual", color = muted)
             AmountInput(input, 34, Modifier.fillMaxWidth(), empty = "Rp—") { input = it }
-            if (diff != null) Text(if (diff == 0L) "Sudah sesuai" else "Selisih " + signed(diff), color = green)
+            if (diff != null) Text(if (diff == 0L) "Sudah sesuai" else "Selisih " + signed(diff), color = primaryAccent)
             Text("Penyesuaian mengubah saldo tanpa menambah pemasukan atau pengeluaran.", color = muted)
             Pad(48.dp) { k ->
                 input = input.press(k, allowZero = true)

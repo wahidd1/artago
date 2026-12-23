@@ -80,7 +80,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
     Form(book, "Cadangan & pemulihan") {
         when (step) {
             Step.HOME -> {
-                Text("Cadangan terenkripsi", color = green, fontSize = 20.sp)
+                Text("Cadangan terenkripsi", color = primaryAccent, fontSize = 20.sp)
                 Text("Simpan sumber dana, transaksi, penyesuaian saldo dan target pengeluaran ke file .artago.")
                 Text("Sebanyak $pending saran tertunda tidak disalin. Nama pemilik di Pengaturan, tautan aplikasi bank dan izin juga tidak disalin.", color = muted)
                 Action("Buat cadangan", hasData) {
@@ -97,7 +97,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
                 Text("Simpan kode pemulihan", fontSize = 20.sp)
                 Text("Kode ini hanya berlaku untuk file baru ini. Catat di tempat aman terpisah dari HP. Jika hilang, file tidak bisa dibuka.")
                 Glass {
-                    code.chunked(16).forEach { Text(it.chunked(4).joinToString(" "), color = green,
+                    code.chunked(16).forEach { Text(it.chunked(4).joinToString(" "), color = primaryAccent,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 19.sp) }
                 }
                 Action("Sudah dicatat") { step = Step.VERIFY }
@@ -134,7 +134,7 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
             }
             Step.PREVIEW -> {
                 val data = checkNotNull(preview)
-                Text("Cadangan terverifikasi", color = green, fontSize = 19.sp)
+                Text("Cadangan terverifikasi", color = primaryAccent, fontSize = 19.sp)
                 Glass {
                     Text("${data.accounts.size} sumber dana")
                     Text("${data.rows.size} transaksi")
@@ -154,10 +154,10 @@ fun BackupScreen(book: Book, pending: Int, hasData: Boolean) {
                     }
                 } else Text("Buku ini sudah berisi data. Pemulihan dinonaktifkan agar catatan tetap utuh.", color = muted)
             }
-            Step.DONE -> Text("Selesai", color = green, fontSize = 21.sp)
+            Step.DONE -> Text("Selesai", color = primaryAccent, fontSize = 21.sp)
         }
         if (book.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (message.isNotEmpty()) Text(message, color = if (step == Step.DONE) green else coral)
+        if (message.isNotEmpty()) Text(message, color = if (step == Step.DONE) primaryAccent else coral)
         if (step == Step.DONE || step == Step.PREVIEW) GlassButton({ book.open(null) }, enabled = !book.busy) { Text("Tutup") }
     }
 }

@@ -27,7 +27,7 @@
                     android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="2dp">
                     <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:layout_width="match_parent" android:layout_height="12dp"
                         android:gravity="center" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp"
-                        android:autoSizeMaxTextSize="12sp" android:text="@string/widget_in" android:textColor="#A0FFE3" android:textSize="12sp" android:maxLines="1" android:includeFontPadding="false"/>
+                        android:autoSizeMaxTextSize="12sp" android:text="@string/widget_in" android:textColor="#DCEBFF" android:textSize="12sp" android:maxLines="1" android:includeFontPadding="false"/>
                     <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_in" android:layout_width="match_parent" android:layout_height="20dp"
                         android:layout_marginTop="2dp" android:includeFontPadding="false"
                         android:text="@string/widget_empty" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium"
@@ -35,13 +35,13 @@
                         android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="18sp"/>
                 </LinearLayout>
                 <ImageView android:layout_width="1dp" android:layout_height="28dp" android:layout_marginHorizontal="12dp"
-                    android:layout_gravity="center_vertical" android:background="#56E0FFFF"
+                    android:layout_gravity="center_vertical" android:background="#56E1EEFF"
                     android:contentDescription="@null"/>
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                     android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="2dp">
                     <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:layout_width="match_parent" android:layout_height="12dp"
                         android:gravity="center" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp"
-                        android:autoSizeMaxTextSize="12sp" android:text="@string/widget_out" android:textColor="#FFCEC4" android:textSize="12sp" android:maxLines="1" android:includeFontPadding="false"/>
+                        android:autoSizeMaxTextSize="12sp" android:text="@string/widget_out" android:textColor="#E8DFFD" android:textSize="12sp" android:maxLines="1" android:includeFontPadding="false"/>
                     <TextView android:shadowColor="#80041423" android:shadowDy="1" android:shadowRadius="3" android:id="@+id/cash_out" android:layout_width="match_parent" android:layout_height="20dp"
                         android:layout_marginTop="2dp" android:includeFontPadding="false"
                         android:text="@string/widget_empty" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium"

@@ -25,7 +25,7 @@ private fun BalanceLine(title: String, amount: Long?, sign: Boolean = false) {
             amount == null -> "Rp—"
             sign || amount < 0 -> signed(amount)
             else -> rupiah(amount)
-        }, 19, if (sign && amount != null && amount < 0) coral else green, Modifier.widthIn(max = 180.dp))
+        }, 19, if (sign && amount != null && amount < 0) coral else primaryAccent, Modifier.widthIn(max = 180.dp))
     }
 }
 
@@ -79,11 +79,11 @@ fun PlanShortcut(plans: List<Plan>, data: ReportData, open: () -> Unit) {
             if (focus != null) {
                 val used = focus.used(data)
                 val prefix = if (focus.name == ALL) "" else focus.name + " · "
-                Text(prefix + visibleAmount(focus.status(used)), color = if (used >= focus.amount) coral else green,
+                Text(prefix + visibleAmount(focus.status(used)), color = if (used >= focus.amount) coral else primaryAccent,
                     fontSize = 14.sp)
             }
         }
-        Icon(Icons.Outlined.KeyboardArrowRight, "Buka target", tint = green)
+        Icon(Icons.Outlined.KeyboardArrowRight, "Buka target", tint = primaryAccent)
     }
 }
 
@@ -99,7 +99,7 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
                 GlassIcon(close) { Icon(Icons.Outlined.ArrowBack, "Kembali") }
                 Text("Target pengeluaran", fontSize = 22.sp, fontWeight = FontWeight.Medium)
             }
-            Text(today.format(monthFmt), color = green)
+            Text(today.format(monthFmt), color = primaryAccent)
             Text("Penghitungan dimulai lagi setiap tanggal 1.", color = muted, fontSize = 14.sp)
         }
         items(plans.sortedByDescending { it.used(data) - it.amount }, key = { it.id }) { p ->
@@ -108,7 +108,7 @@ fun PlansScreen(book: Book, plans: List<Plan>, data: ReportData, today: LocalDat
                 (used.toFloat() / p.amount).coerceIn(0f, 1f),
                 androidx.compose.animation.core.spring(.76f, 420f), label = "target")
             Panel(Modifier.liquid(radius = 24).clickable(interactionSource = null, indication = null) { book.open(p) }, gap = 5.dp) {
-                val color = if (used >= p.amount) coral else green
+                val color = if (used >= p.amount) coral else primaryAccent
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     Icon(Icons.Outlined.Edit, "Ubah " + p.name, tint = muted, modifier = Modifier.size(18.dp))
@@ -138,7 +138,7 @@ fun PlanForm(book: Book, plan: Plan, plans: List<Plan>) {
     Form(book, "Target pengeluaran") {
         Choice("Kategori", name, options) { name = options[it] }
         Text("Batas per bulan", color = muted)
-        AmountInput(input, 30, Modifier.fillMaxWidth(), color = green) { input = it }
+        AmountInput(input, 30, Modifier.fillMaxWidth(), color = primaryAccent) { input = it }
         Pad(48.dp) { input = input.press(it) }
         Action("Simpan", name in options && (amount.toLongOrNull() ?: 0) > 0 && !book.busy) {
             book.commit(plan.copy(name = name, amount = amount.toLong()))
