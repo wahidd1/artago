@@ -136,8 +136,48 @@ class GlassTest {
         ui.onNodeWithText("Transportasi").assertIsDisplayed()
     }
 
-    @Test fun recordExpense() {
+    private fun recentTransactionsShowOnlyDatesUnderAmounts() {
         val store = (ui.activity.application as Artago).database.store()
+        val now = java.time.ZonedDateTime.now()
+        val earlier = now.minusDays(if (now.dayOfMonth > 1) 1L else 0L)
+        val time = earlier.toInstant().toEpochMilli()
+        runBlocking {
+            store.save(Account(1, "GoPay", "Dompet digital", 430000))
+            store.save(Account(2, "QRIS", "Dompet digital", 0))
+            store.save(Account(3, "SeaBank", "Bank", 3000000))
+            store.save(Entry(1, 3, 2, Kind.MOVE, 10000, 0, "", "", time))
+            store.save(Entry(2, 2, 1, Kind.MOVE, 10000, 500, "", "", time,
+                origin = "example.test", automatic = true))
+            store.save(Entry(3, 1, null, Kind.OUT, 4000, 0, "", "", now.toInstant().toEpochMilli(),
+                origin = "example.test"))
+        }
+        awaitText(signed(-4000))
+        ui.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        val lastRow = ui.onNodeWithText("SeaBank → QRIS").fetchSemanticsNode().boundsInRoot
+        assertTrue(lastRow.bottom < ui.onNodeWithTag("dock").fetchSemanticsNode().boundsInRoot.top)
+        ui.onAllNodesWithText(" · ", substring = true).assertCountEquals(0)
+        ui.onNodeWithText("Biaya ", substring = true).assertDoesNotExist()
+        val rows = listOf("GoPay" to now, "QRIS → GoPay" to earlier, "SeaBank → QRIS" to earlier)
+        for ((label, date) in rows) {
+            ui.onNode(hasText(label) and hasText(date.format(dateFmt))).assertExists()
+        }
+        screenshot("terbaru")
+        ui.onNodeWithText("Lihat semua").performClick()
+        awaitText("Transaksi")
+        for (origin in listOf("Manual", "Notifikasi", "Otomatis")) {
+            ui.onNodeWithText(" · " + origin, substring = true).assertExists()
+        }
+        ui.onNodeWithText("Biaya " + rupiah(500)).assertExists()
+        ui.onNodeWithText("Beranda").performClick()
+        awaitText("Total saldo")
+    }
+
+    @Test fun recordExpense() {
+        recentTransactionsShowOnlyDatesUnderAmounts()
+        val testDatabase = (ui.activity.application as Artago).database
+        runBlocking(kotlinx.coroutines.Dispatchers.IO) { testDatabase.clearAllTables() }
+        awaitText("Tambah sumber dana")
+        val store = testDatabase.store()
         runBlocking {
             store.save(Account(1, "GoPay", "Dompet digital", 430000, appId = "example.test"))
             store.save(Account(2, "Bank Jago", "Bank", 3000000))

@@ -384,7 +384,7 @@ internal fun Modifier.matteGlass(radius: Int = 24): Modifier {
 }
 
 @Composable
-fun RecentPanel(entries: List<Entry>, names: Map<Long, String>, today: java.time.LocalDate,
+fun RecentPanel(entries: List<Entry>, names: Map<Long, String>,
                 all: () -> Unit, open: (Entry) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -398,13 +398,13 @@ fun RecentPanel(entries: List<Entry>, names: Map<Long, String>, today: java.time
         if (entries.isEmpty()) Text("Belum ada transaksi di periode ini.",
             Modifier.padding(vertical = 18.dp), color = muted)
         entries.forEachIndexed { index, e ->
-            Movement(e, names, e.local().toLocalDate() != today, divider = index > 0, first = index == 0, last = index == entries.lastIndex) { open(e) }
+            Movement(e, names, recent = true, divider = index > 0, first = index == 0, last = index == entries.lastIndex) { open(e) }
         }
     }
 }
 
 @Composable
-fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Boolean,
+fun Movement(e: Entry, names: Map<Long,String>, recent: Boolean, divider: Boolean,
              first: Boolean = false, last: Boolean = false, open: () -> Unit) {
     val color = ink
     val top = if (first) 24.dp else 0.dp
@@ -422,10 +422,10 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Bool
                 FinanceIcon(movementIcon(e.kind, e.category, e.adjustment == true), color, Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1.25f)) {
+            Column(Modifier.weight(1.25f).padding(end = 8.dp)) {
                 Text(title, color = sheetInk, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(names[e.source].orEmpty() + (e.target?.let { " → " + names[it] } ?: ""),
-                    color = secondaryInk, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    color = secondaryInk, fontSize = 12.sp, maxLines = if (recent) 1 else 2, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Money(when (e.kind) {
@@ -433,10 +433,19 @@ fun Movement(e: Entry, names: Map<Long,String>, showDate: Boolean, divider: Bool
                     Kind.OUT -> signed(-e.amount)
                     Kind.MOVE -> rupiah(e.amount)
                 }, 16, color)
-                Text((if (showDate) e.local().format(dateFmt) else e.local().format(clockFmt)) +
-                    when { e.automatic == true -> " · Otomatis"; e.origin != null -> " · Notifikasi"; else -> " · Manual" },
-                    color = secondaryInk, fontSize = 12.sp)
-                if (e.fee > 0) Money("Biaya " + rupiah(e.fee), 13, secondaryInk)
+                if (recent) {
+                    BasicText(e.local().format(dateFmt), maxLines = 1, softWrap = false,
+                        style = LocalTextStyle.current.copy(color = secondaryInk),
+                        autoSize = TextAutoSize.StepBased(11.sp, 12.sp, 1.sp))
+                } else {
+                    val origin = when {
+                        e.automatic == true -> "Otomatis"
+                        e.origin != null -> "Notifikasi"
+                        else -> "Manual"
+                    }
+                    Text(e.local().format(clockFmt) + " · " + origin, color = secondaryInk, fontSize = 12.sp)
+                    if (e.fee > 0) Money("Biaya " + rupiah(e.fee), 13, secondaryInk)
+                }
             }
         }
     }

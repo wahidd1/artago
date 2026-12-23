@@ -278,7 +278,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                 if (pending.isNotEmpty()) item { InboxStack(pending, names) { queue = true } }
                                 item { PlanShortcut(plans, spending) { planning = true } }
                                 item {
-                                    RecentPanel(filtered.take(5), names, today, { tab = 1 }) { book.open(it) }
+                                    RecentPanel(filtered.take(5), names, { tab = 1 }) { book.open(it) }
                                 }
                             }
                             if (tab == 1 && filtered.isEmpty()) item {
@@ -296,7 +296,7 @@ fun Dashboard(book: Book, accounts: List<Account>, rows: List<Entry>) {
                                     }
                                 }
                                 itemsIndexed(group, key = { _, e -> e.id }) { index, e ->
-                                    Movement(e, names, false, index > 0, index == 0, index == group.lastIndex) { book.open(e) }
+                                    Movement(e, names, recent = false, divider = index > 0, first = index == 0, last = index == group.lastIndex) { book.open(e) }
                                 }
                             }
                         }

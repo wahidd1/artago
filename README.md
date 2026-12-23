@@ -1,4 +1,4 @@
-# Artago 1.0.4
+# Artago 1.0.5
 
 Modul `ledger` adalah aplikasi Android utama untuk pencatatan manual dan tinjauan notifikasi. Modul `app` adalah alat uji terpisah.
 
